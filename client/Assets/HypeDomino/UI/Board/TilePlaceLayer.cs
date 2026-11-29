@@ -21,6 +21,7 @@ namespace HypeDomino.UI.Board
         float[] settlesAtMs = Array.Empty<float>();
         float[] fromAngles = Array.Empty<float>();
         EffectPlayer effects;
+        BoardShake shake;
         EffectLevel level = EffectLevel.Medium;
         bool reduceMotion;
 
@@ -53,13 +54,15 @@ namespace HypeDomino.UI.Board
 
         public void Attach(EffectPlayer player) => effects = player;
 
+        public void Attach(BoardShake boardShake) => shake = boardShake;
+
         public bool IsSettling(int tile) => settling[tile];
 
         public void Place(int tile, Vector3 fromPosition, float fromAngle, Vector3 toPosition, float toAngle, float nowMs)
         {
             queue.Place(pool, ref sink, tile, fromPosition, fromAngle, toPosition, toAngle, nowMs, reduceMotion);
             LastPlaced = placed[tile];
-            if (queue.SettledAtMs <= nowMs) SettleAllBy(nowMs);
+            if (queue.SettledAtMs <= nowMs) JumpToFinalState(nowMs);
             settling[tile] = true;
             settlesAtMs[tile] = queue.SettledAtMs;
             fromAngles[tile] = fromAngle;
@@ -84,6 +87,7 @@ namespace HypeDomino.UI.Board
         {
             pool.FinishAll(ref sink);
             Array.Clear(settling, 0, settling.Length);
+            LandShake();
         }
 
         public void Tick(float nowMs)
@@ -95,6 +99,17 @@ namespace HypeDomino.UI.Board
                 settling[tile] = false;
                 Settled?.Invoke(tile);
             }
+        }
+
+        void JumpToFinalState(float nowMs)
+        {
+            SettleAllBy(nowMs);
+            LandShake();
+        }
+
+        void LandShake()
+        {
+            if (shake != null) shake.Land();
         }
 
         void SettleAllBy(float nowMs)

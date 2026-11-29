@@ -150,12 +150,12 @@ func completedMatches(ctx context.Context, db Querier, from, today time.Time) ([
 
 func cohortCounts(ctx context.Context, db Querier, from, today time.Time) (map[string]CohortCount, error) {
 	rows, err := db.Query(ctx, `with sessions as (
-			select distinct analytics_id, (received_at at time zone 'UTC')::date as day from analytics_events
-			where name = $3 and analytics_id is not null),
-		firsts as (select analytics_id, min(day) as day from sessions group by analytics_id)
-		select f.day, count(*), count(d1.analytics_id), count(d7.analytics_id) from firsts f
-		left join sessions d1 on d1.analytics_id = f.analytics_id and d1.day = f.day + 1
-		left join sessions d7 on d7.analytics_id = f.analytics_id and d7.day = f.day + 7
+			select distinct i.account_id, (e.received_at at time zone 'UTC')::date as day from analytics_events e
+			join analytics_ids i on i.analytics_id = e.analytics_id where e.name = $3),
+		firsts as (select account_id, min(day) as day from sessions group by account_id)
+		select f.day, count(*), count(d1.account_id), count(d7.account_id) from firsts f
+		left join sessions d1 on d1.account_id = f.account_id and d1.day = f.day + 1
+		left join sessions d7 on d7.account_id = f.account_id and d7.day = f.day + 7
 		where f.day >= $1::date and f.day < $2::date group by f.day`, from, today, SessionEvent)
 	if err != nil {
 		return nil, err

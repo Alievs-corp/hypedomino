@@ -40,6 +40,17 @@ func (f fixture) analyticsID() string {
 	return id
 }
 
+func (f fixture) anotherIDOfTheSameAccount(analyticsID string) string {
+	f.t.Helper()
+	var id string
+	err := f.pool.QueryRow(context.Background(), `insert into analytics_ids (analytics_id, account_id, first_seen_at)
+		select gen_random_uuid(), account_id, now() from analytics_ids where analytics_id = $1 returning analytics_id::text`, analyticsID).Scan(&id)
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	return id
+}
+
 func (f fixture) event(analyticsID any, name string, received time.Time) {
 	f.t.Helper()
 	f.exec(`insert into analytics_events (analytics_id, name, label, value, client_time_ms, received_at) values ($1, $2, '', 0, 1, $3)`, analyticsID, name, received)
@@ -71,6 +82,11 @@ func TestTheReportCountsCompletedMatchesAndRetentionFromRawEvents(t *testing.T) 
 	returnsOnDayTwo := f.analyticsID()
 	f.event(returnsOnDayTwo, "app_open", at("2026-11-12", 8))
 	f.event(returnsOnDayTwo, "app_open", at("2026-11-14", 8))
+	rotatesItsID := f.analyticsID()
+	f.event(rotatesItsID, "app_open", at("2026-11-12", 9))
+	rotated := f.anotherIDOfTheSameAccount(rotatesItsID)
+	f.event(rotated, "app_open", at("2026-11-13", 9))
+	f.event(rotated, "app_open", at("2026-11-19", 9))
 	startedBeforeTheReport := f.analyticsID()
 	f.event(startedBeforeTheReport, "app_open", at("2026-10-01", 8))
 	f.event(startedBeforeTheReport, "app_open", at("2026-11-10", 8))
@@ -104,15 +120,15 @@ func TestTheReportCountsCompletedMatchesAndRetentionFromRawEvents(t *testing.T) 
 	for _, cohort := range report.DailyCohorts {
 		cohorts[cohort.Start] = cohort
 	}
-	if len(report.DailyCohorts) != 12 || cohorts["2026-11-10"].Size != 0 || cohorts["2026-11-21"].Start != "" {
+	if len(report.DailyCohorts) != 12 || cohorts["2026-11-10"].Size != 0 || cohorts["2026-11-13"].Size != 0 || cohorts["2026-11-21"].Start != "" {
 		t.Fatalf("daily cohorts %v", report.DailyCohorts)
 	}
 	first, second := cohorts["2026-11-09"], cohorts["2026-11-12"]
-	if first.Size != 2 || *first.D1 != 1 || *first.D7 != 1 || second.Size != 1 || *second.D1 != 0 || *second.D7 != 0 {
+	if first.Size != 2 || *first.D1 != 1 || *first.D7 != 1 || second.Size != 2 || *second.D1 != 1 || *second.D7 != 1 {
 		t.Fatalf("cohorts %+v %+v", first, second)
 	}
 	week := report.WeeklyCohorts[0]
-	if len(report.WeeklyCohorts) != 2 || week.Start != "2026-11-09" || week.Size != 3 || *week.D1 != 1 || week.D7 != nil {
+	if len(report.WeeklyCohorts) != 2 || week.Start != "2026-11-09" || week.Size != 4 || *week.D1 != 2 || week.D7 != nil {
 		t.Fatalf("weekly cohorts %+v", report.WeeklyCohorts)
 	}
 }

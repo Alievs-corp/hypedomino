@@ -49,8 +49,12 @@ func TestClientHookReportsAreRecordedWithTheHookWeight(t *testing.T) {
 	}{
 		{"no hook signals", weighted, nil, nil, nil},
 		{"unknown and device names are ignored", weighted, nil, []string{"root", strings.Repeat("x", 4096)}, nil},
-		{"known names are recorded once in a fixed order", weighted, nil, []string{"debugger", "instrumentation", "debugger", "hook_framework"},
-			[]recordedSignal{{"account-1", PurposeClientReport, "hook_signal", 8, []string{"instrumentation", "hook_framework", "debugger"}}}},
+		{"each known name is recorded once in a fixed order", weighted, nil, []string{"debugger", "instrumentation", "debugger", "hook_framework"},
+			[]recordedSignal{
+				{"account-1", PurposeClientReport, "hook_signal", 8, []string{"instrumentation"}},
+				{"account-1", PurposeClientReport, "hook_signal", 8, []string{"hook_framework"}},
+				{"account-1", PurposeClientReport, "hook_signal", 8, []string{"debugger"}},
+			}},
 		{"an unset weight still records the evidence", unweighted, nil, []string{"debugger"},
 			[]recordedSignal{{"account-1", PurposeClientReport, "hook_signal", 0, []string{"debugger"}}}},
 		{"the device risk action does not silence hooks", warn, []string{"root"}, []string{"instrumentation"},

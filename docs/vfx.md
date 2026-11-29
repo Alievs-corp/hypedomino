@@ -99,7 +99,7 @@ How the estimate counts:
 | `emoji` | medium | 32 / 32 | star 8, spark 24 | 2 / 2 | 5 / 8 | 4 |
 | `emoji` | high | 64 / 64 | star 16, spark 48 | 2 / 2 | 5 / 8 | 4 |
 
-Score combo steps (5, 10, 15, 20, 25 and 30 or more points, `docs/ui-motion.md` section 8). Particles per level are `effects.budgets.scoreCascade` times the step's `particleShare`, rounded half up as `ScoreCascade.Burst` does, then split by the `stepMix` of `effects.json` (stars 20%, streaks 20%, sparks the rest). The glow is the step's `glow` level, tinted `color.role.score.fill`; shake comes from the step as before.
+Score combo steps (5, 10, 15, 20, 25 and 30 or more points, `docs/ui-motion.md` section 8). Particles per level are `effects.budgets.scoreCascade` times the step's `particleShare`, rounded half up as `ScoreCascade.Burst` does, then split by the `stepMix` of `effects.json` (stars 20%, streaks 20%, sparks the rest). The glow is the step's `glow` level, tinted `color.role.score.fill`; the step's shake moves only the board (`docs/ui-motion.md` section 6, Board shake).
 
 | Step | Points | Glow | low: star / streak / spark | medium: star / streak / spark | high: star / streak / spark |
 |---|---|---|---|---|---|

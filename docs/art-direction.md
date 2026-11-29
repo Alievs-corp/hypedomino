@@ -159,7 +159,7 @@ Effects are named and budgeted in ui-motion section 7 (`effects.budgets`, `effec
 | Glow | A soft round halo behind its owner, tinted by the event's token | Levels only from `glow`; strength by score step comes from `scoreCascade.steps`; one overdraw layer |
 | Burst | Gold sparks and four-point stars for scoring and wins, warm dust for a tile settling (`tilePlace`) | Count per level from the effect's budget, for example `effects.budgets.tilePlace` and `effects.budgets.scoreCascade`. Score bursts tinted by `color.role.score`, team events by the team fill |
 | Trail | A tapered gold streak behind a moving thing: points flying to the meter, a tile travelling to its end | Part of its effect's particle and draw call budget; it ends when the motion ends (`motion.duration.base` for tile travel) |
-| Impact | Settle with a small squash, ring pulse (`spinnerFormation`), stamp (`block`) | Shake only from `motion.shake.small` or `motion.shake.medium`; full-screen flashes at most `motion.maxFullScreenFlashesPerSecond` |
+| Impact | Settle with a small squash, ring pulse (`spinnerFormation`), stamp (`block`) | Shake only from `motion.shake.small` or `motion.shake.medium`, and only the board shakes (ui-motion section 6, Board shake); full-screen flashes at most `motion.maxFullScreenFlashesPerSecond` |
 | Confetti | Paper and gold-leaf flakes in the winning team fill and `color.gold.default` (`matchWin`) | No coins, cash, chips or reel motion (localization 6) |
 | Ambient | Slow warm dust motes in the lamp light over the table | Part of the table's animation or the base scene, measured with it; off on the low level |
 

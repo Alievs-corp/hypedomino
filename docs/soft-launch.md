@@ -86,11 +86,11 @@ Mitigate first with the fastest step that stops the harm, in this order (`docs/l
 | KPI | Definition | Where | Population | State |
 |---|---|---|---|---|
 | Completed matches per day | Ended, not cancelled matches per economy day of their end and mode | Admin `/analytics/kpis` (`GET /admin/analytics/kpis`) | All players | Computed |
-| New players per day and week | Size of the daily and weekly cohort: analytics ids with their first `app_open` in that economy day or week | Same | Players with `analytics` consent | Computed |
+| New players per day and week | Size of the daily and weekly cohort: accounts with their first `app_open`, under any of their analytics ids, in that economy day or week (`docs/analytics.md` 5) | Same | Players with `analytics` consent | Computed |
 | D1 retention | Share of a daily or weekly cohort with an `app_open` on day 1 | Same | Players with `analytics` consent | Computed |
 | D7 retention | Same, on day 7 | Same | Players with `analytics` consent | Computed |
-| Matches per active player per day | Completed matches divided by daily active accounts | Not computed | All players | Waits on the DAU definition (#852, #147) |
-| ARPDAU | Revenue per daily active account | Not computed | All players | Waits on the revenue price source decision (#852, #147): purchase records keep no price or currency (`docs/analytics.md` section 3), and on the DAU definition |
+| Matches per active player per day | Completed matches divided by daily active accounts: accounts with at least one authenticated request, a session refresh included, in that economy day (`docs/analytics.md` 5) | Not computed | All players | Waits on the per-day activity record of `docs/analytics.md` 5 (#147) |
+| ARPDAU | Revenue per daily active account | Not computed | All players | Waits on the revenue price source decision (#852, #147): purchase records keep no price or currency (`docs/analytics.md` section 3), and on the per-day activity record of `docs/analytics.md` 5 |
 | Crash-free sessions and users | Sessions or users without a fatal error, per platform and app version | Sentry release health (#182) | Players with `diagnostics` consent | Needs owner input OI-6 |
 | Android vitals | Crash rate and ANR rate | Play Console | Devices sharing usage data with Google | Available at T-0 |
 | Move round-trip p99 | `move_roundtrip_seconds` | Server `/metrics` (#28) | All matches | Computed; dashboards need OI-7 |
@@ -178,9 +178,8 @@ The analyst prepares it once per economy week (Monday 00:00 UTC to Monday 00:00 
 
 | Item | Needed for | Owner of the work |
 |---|---|---|
-| DAU definition | Matches per active player, ARPDAU | Owner decision on #852 (#147) |
+| Per-day activity record for DAU (defined by owner decision of 2026-11-29, `docs/analytics.md` 5) | Matches per active player, ARPDAU | #147 |
 | Revenue price source | ARPDAU | Owner decision on #852 (#147), then #147 |
-| Cohorts by analytics id or by account | Cohort counts | Owner decision on #852 (#147) |
 | Match completion metric | G-4 | #28, #50 |
 | Crash reporting account | G-1 | Owner input OI-6 |
 | Dashboards, alert thresholds | G-3, step 5 | Owner inputs OI-7, OI-8 |
