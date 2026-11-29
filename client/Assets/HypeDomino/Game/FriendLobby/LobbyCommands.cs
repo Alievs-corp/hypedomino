@@ -30,7 +30,9 @@ namespace HypeDomino.Game.FriendLobby
 
         public bool TryAdd(Session session, string account, Seat seat) => TrySend(session, LobbyCommand.Add, account: account, seat: seat);
 
-        bool TrySend(Session session, LobbyCommand command, string code = "", Mode mode = Mode.Unspecified, string account = "", Seat seat = Seat.Unspecified)
+        public bool TryReady(Session session, bool ready) => TrySend(session, LobbyCommand.Ready, ready: ready);
+
+        bool TrySend(Session session, LobbyCommand command, string code = "", Mode mode = Mode.Unspecified, string account = "", Seat seat = Seat.Unspecified, bool ready = false)
         {
             if (!session.Accepted) return false;
             intent.Command = command;
@@ -38,6 +40,7 @@ namespace HypeDomino.Game.FriendLobby
             intent.Mode = mode;
             intent.AccountId = account ?? string.Empty;
             intent.Seat = seat;
+            intent.Ready = ready;
             session.Send(Envelope.PayloadOneofCase.LobbyIntent, intent);
             return true;
         }
