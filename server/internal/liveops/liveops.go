@@ -63,32 +63,53 @@ func Keys() []Key {
 type Values map[string]int
 
 func Parse(raw []byte) (Values, error) {
+	config, err := ParseConfig(raw)
+	return config.Values, err
+}
+
+func ParseConfig(raw []byte) (Config, error) {
 	var fields map[string]json.RawMessage
 	if err := json.Unmarshal(raw, &fields); err != nil || fields == nil {
-		return nil, fmt.Errorf("%w: not a JSON object: %v", ErrInvalid, err)
+		return Config{}, fmt.Errorf("%w: not a JSON object: %v", ErrInvalid, err)
 	}
-	values := Values{}
+	config := Config{Values: Values{}, Flags: map[string]FlagRule{}}
 	for name, field := range fields {
-		key, known := lookup(name)
-		if !known {
-			return nil, fmt.Errorf("%w: unknown key %s", ErrInvalid, name)
+		if flag, known := lookupFlag(name); known {
+			rule, err := parseFlagRule(flag, field)
+			if err != nil {
+				return Config{}, err
+			}
+			config.Flags[name] = rule
+			continue
 		}
-		number, err := strconv.Atoi(string(field))
+		number, err := parseKey(name, field)
 		if err != nil {
-			return nil, fmt.Errorf("%w: %s is not an integer: %s", ErrInvalid, name, field)
+			return Config{}, err
 		}
-		if number < key.Min {
-			return nil, fmt.Errorf("%w: %s %d below %d", ErrInvalid, name, number, key.Min)
-		}
-		if key.Max != nil && number > *key.Max {
-			return nil, fmt.Errorf("%w: %s %d above %d", ErrInvalid, name, number, *key.Max)
-		}
-		values[name] = number
+		config.Values[name] = number
 	}
-	if analytics := values.Analytics(); analytics.QueueLimit < analytics.BatchSize {
-		return nil, fmt.Errorf("%w: %s %d below %s %d", ErrInvalid, AnalyticsQueueLimit, analytics.QueueLimit, AnalyticsBatchSize, analytics.BatchSize)
+	if analytics := config.Analytics(); analytics.QueueLimit < analytics.BatchSize {
+		return Config{}, fmt.Errorf("%w: %s %d below %s %d", ErrInvalid, AnalyticsQueueLimit, analytics.QueueLimit, AnalyticsBatchSize, analytics.BatchSize)
 	}
-	return values, nil
+	return config, nil
+}
+
+func parseKey(name string, field json.RawMessage) (int, error) {
+	key, known := lookup(name)
+	if !known {
+		return 0, fmt.Errorf("%w: unknown key %s", ErrInvalid, name)
+	}
+	number, err := strconv.Atoi(string(field))
+	if err != nil {
+		return 0, fmt.Errorf("%w: %s is not an integer: %s", ErrInvalid, name, field)
+	}
+	if number < key.Min {
+		return 0, fmt.Errorf("%w: %s %d below %d", ErrInvalid, name, number, key.Min)
+	}
+	if key.Max != nil && number > *key.Max {
+		return 0, fmt.Errorf("%w: %s %d above %d", ErrInvalid, name, number, *key.Max)
+	}
+	return number, nil
 }
 
 type Analytics struct {

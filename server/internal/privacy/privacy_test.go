@@ -2,6 +2,7 @@ package privacy_test
 
 import (
 	"errors"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -25,6 +26,8 @@ func TestParseReadsThePublishedPrivacyConfig(t *testing.T) {
 		{"highest retention", `{"ConsentRecordRetentionYears":10}`, privacy.Config{ConsentRecordRetentionYears: 10}, 10},
 		{"longest version", `{"TermsVersion":"abcdefghijklmnopqrstuvwxyz012345"}`, privacy.Config{TermsVersion: "abcdefghijklmnopqrstuvwxyz012345"}, 3},
 		{"legal links", `{"PrivacyPolicyUrl":"https://hypedomino.example/privacy?lang=az","TermsOfUseUrl":"https://hypedomino.example/terms#top"}`, privacy.Config{PrivacyPolicyURL: "https://hypedomino.example/privacy?lang=az", TermsOfUseURL: "https://hypedomino.example/terms#top"}, 3},
+		{"minimum account ages", `{"MinAccountAgeByCountry":{"default":13,"DE":16,"XK":0,"AZ":21}}`, privacy.Config{MinAccountAges: map[string]int{"default": 13, "DE": 16, "XK": 0, "AZ": 21}}, 3},
+		{"no minimum account ages", `{"MinAccountAgeByCountry":{}}`, privacy.Config{MinAccountAges: map[string]int{}}, 3},
 		{"longest link", `{"TermsOfUseUrl":"https://a.example/` + strings.Repeat("x", privacy.MaxURLLength-18) + `"}`, privacy.Config{TermsOfUseURL: "https://a.example/" + strings.Repeat("x", privacy.MaxURLLength-18)}, 3},
 	}
 	for _, test := range tests {
@@ -33,7 +36,7 @@ func TestParseReadsThePublishedPrivacyConfig(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if got != test.want || got.RetentionYears() != test.years {
+			if !reflect.DeepEqual(got, test.want) || got.RetentionYears() != test.years {
 				t.Fatalf("got %+v retention %d, want %+v retention %d", got, got.RetentionYears(), test.want, test.years)
 			}
 		})
@@ -58,6 +61,15 @@ func TestParseRefusesAnInvalidPrivacyConfig(t *testing.T) {
 		`{"ConsentRecordRetentionYears":"3"}`,
 		`{"privacyPolicyVersion":"2026-11-01"}`,
 		`{"MinAccountAgeByCountry":13}`,
+		`{"MinAccountAgeByCountry":null}`,
+		`{"MinAccountAgeByCountry":{"DE":"16"}}`,
+		`{"MinAccountAgeByCountry":{"DE":15.5}}`,
+		`{"MinAccountAgeByCountry":{"DE":-1}}`,
+		`{"MinAccountAgeByCountry":{"DE":22}}`,
+		`{"MinAccountAgeByCountry":{"de":16}}`,
+		`{"MinAccountAgeByCountry":{"DEU":16}}`,
+		`{"MinAccountAgeByCountry":{"Default":13}}`,
+		`{"DigitalConsentAgeByCountry":{"default":16}}`,
 		`{"PrivacyPolicyUrl":""}`,
 		`{"PrivacyPolicyUrl":"http://hypedomino.example/privacy"}`,
 		`{"PrivacyPolicyUrl":"hypedomino.example/privacy"}`,

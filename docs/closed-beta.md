@@ -108,7 +108,7 @@ Measured per platform and per app version (version and build number) unless stat
 | BS-2 | Crash-free users | Testers without a fatal error on the build, divided by all testers on it | Sentry release health (#182) | `diagnostics` consented | Report |
 | BS-3 | Android vitals | User-perceived crash rate and ANR rate | Play Console | Devices that share usage data with Google | BX-2 |
 | BS-4 | TestFlight crashes | Crash reports and crash feedback | App Store Connect | TestFlight testers | Triage (3.1) |
-| BS-5 | Active testers, matches per day | Daily active accounts; completed matches per daily active account, per mode | Server aggregates without ids (#28, #147, `docs/privacy.md` 6.4) | All testers | Report; BT inputs |
+| BS-5 | Active testers, matches per day | Daily active accounts; completed matches per daily active account, per mode | Server aggregates without ids (#28, #147, `docs/privacy.md` 6.4): `activity_days` and completed matches at `/analytics/kpis` (`docs/analytics.md` 5) | All testers | Report; BT inputs |
 | BS-6 | D1 retention | Share of a day-0 cohort (first session on an economy day, server UTC) with a session on day 1 | #181 events, #147 cohorts | `analytics` consented | Report; BX-7 |
 | BS-7 | D7 retention | As BS-6, session on day 7 | #181 events, #147 cohorts | `analytics` consented | Report; BX-7 |
 | BS-8 | Match completion | Matches with a result row divided by matches started (dealt after the loading phase, R-57), per mode. A leaver does not lower it, since the bot finishes the seat (R-52) | #50, #28 | All | BX-3 |

@@ -2,10 +2,15 @@ export type MatchDay = { day: string; mode: string; completed: number };
 
 export type Cohort = { start: string; size: number; d1: number | null; d7: number | null };
 
+export type ActiveDay = { day: string; accounts: number; matchesPerAccount: Record<string, number> };
+
+export const totalMatches = "total";
+
 export type KpiReport = {
   from: string;
   to: string;
   matches: MatchDay[];
+  activeAccounts: ActiveDay[];
   dailyCohorts: Cohort[];
   weeklyCohorts: Cohort[];
 };
@@ -59,6 +64,7 @@ const csvHeader = "table,start,mode,metric,value";
 export function kpisCsv(report: KpiReport): string {
   const lines = [
     ...report.matches.map((match) => ["matches", match.day, match.mode, "completed", String(match.completed)]),
+    ...report.activeAccounts.flatMap(activeLines),
     ...report.dailyCohorts.flatMap((cohort) => cohortLines("daily_cohort", cohort)),
     ...report.weeklyCohorts.flatMap((cohort) => cohortLines("weekly_cohort", cohort)),
   ];
@@ -67,6 +73,19 @@ export function kpisCsv(report: KpiReport): string {
 
 export function kpisCsvFileName(report: KpiReport): string {
   return `kpis-${report.from}-${report.to}.csv`;
+}
+
+function activeLines(active: ActiveDay): string[][] {
+  return [
+    ["active", active.day, "", "accounts", String(active.accounts)],
+    ...Object.entries(active.matchesPerAccount).map(([mode, perAccount]) => [
+      "active",
+      active.day,
+      mode === totalMatches ? "" : mode,
+      "matches_per_account",
+      String(perAccount),
+    ]),
+  ];
 }
 
 function cohortLines(table: string, cohort: Cohort): string[][] {

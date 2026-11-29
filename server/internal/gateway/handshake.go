@@ -64,8 +64,9 @@ func (a Admission) Admits(version, build string) bool {
 }
 
 type clientBuild struct {
-	version string
-	hash    string
+	version  string
+	hash     string
+	platform pb.Platform
 }
 
 func (c *Conn) admission() Admission {
@@ -121,6 +122,10 @@ func (c *Conn) serverHello(status pb.HelloStatus, acked uint64, inMatch bool) *p
 	}
 	if status == pb.HelloStatus_HELLO_STATUS_ACCEPTED && c.options.Privacy != nil {
 		hello.PrivacyVersions = c.options.Privacy()
+	}
+	if status == pb.HelloStatus_HELLO_STATUS_ACCEPTED && c.options.Flags != nil {
+		build := c.build.Load()
+		hello.FeatureFlags = c.options.Flags(build.platform, build.version)
 	}
 	return &pb.Envelope{
 		ProtocolVersion: ProtocolVersion,

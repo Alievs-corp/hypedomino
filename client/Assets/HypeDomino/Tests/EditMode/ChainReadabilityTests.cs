@@ -59,19 +59,23 @@ namespace HypeDomino.Tests.EditMode
             var top = new List<Domino>(SetSize);
             var bottom = new List<Domino>(SetSize);
             var smallest = float.MaxValue;
+            var largest = 0f;
+            var cap = BoardTileCap.Units(SmallestPhoneShortPixels / ScreenView.ReferenceShortSide);
 
             for (var played = 0; played < BoardsPerShape; played++)
             {
                 int anchor;
                 while (!TryPlayBoard(random, tiles, line, top, bottom, out anchor)) { }
-                layout.Arrange(line, anchor, top, bottom, board, float.MaxValue);
+                layout.Arrange(line, anchor, top, bottom, board, cap);
                 Assert.AreEqual(tiles, layout.Count);
                 Assert.LessOrEqual(layout.Bounds.width * layout.Scale, board.x + 0.01f);
                 Assert.LessOrEqual(layout.Bounds.height * layout.Scale, board.y + 0.01f);
                 smallest = Mathf.Min(smallest, layout.Scale);
+                largest = Mathf.Max(largest, layout.Scale);
             }
 
             Assert.GreaterOrEqual(smallest, Units(ReadableShortSidePixels), $"smallest tile short side on a {board.x} x {board.y} board");
+            Assert.Less(largest, cap, $"largest tile short side on a {board.x} x {board.y} board");
         }
 
         static bool TryPlayBoard(System.Random random, int count, List<Domino> line, List<Domino> top, List<Domino> bottom, out int anchor)

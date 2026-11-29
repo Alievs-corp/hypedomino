@@ -18,6 +18,7 @@ import (
 	"github.com/Alievs-corp/hypedomino/server/internal/mission"
 	"github.com/Alievs-corp/hypedomino/server/internal/objectstore"
 	"github.com/Alievs-corp/hypedomino/server/internal/pass"
+	"github.com/Alievs-corp/hypedomino/server/internal/rarity"
 	"github.com/Alievs-corp/hypedomino/server/internal/rbac"
 	"github.com/Alievs-corp/hypedomino/server/internal/shop"
 )
@@ -49,11 +50,16 @@ func (h *Handler) cosmeticCatalog(w http.ResponseWriter, r *http.Request, p prin
 		h.refuse(w, err)
 		return
 	}
+	tiers, err := rarity.Published(r.Context(), h.pool)
+	if err != nil {
+		h.refuse(w, err)
+		return
+	}
 	reply(w, http.StatusOK, cosmeticCatalogView{
 		catalogView: viewCatalog(version, raw),
 		Rules: cosmeticRulesView{
 			Types:        cosmetics.Types,
-			Rarities:     rarityOrder(cosmetics.DefaultRarities()),
+			Rarities:     rarityOrder(tiers.ActiveTiers()),
 			Availability: []string{cosmetics.Live, cosmetics.Retired, cosmetics.Disabled},
 			SourceTypes:  cosmetics.SourceTypes,
 			ArtSources:   cosmetics.ArtSources,
@@ -97,7 +103,11 @@ func (h *Handler) cosmeticsDomain(rollback, incident bool, publisher string) con
 			if err != nil {
 				return nil, err
 			}
-			if err := cosmetics.ValidateManifest(next, cosmetics.DefaultRarities()); err != nil {
+			tiers, err := rarity.Published(ctx, tx)
+			if err != nil {
+				return nil, err
+			}
+			if err := cosmetics.ValidateManifest(next, tiers.ActiveTiers()); err != nil {
 				return nil, err
 			}
 			if err := cosmetics.CheckSuccessor(previous, next); err != nil {

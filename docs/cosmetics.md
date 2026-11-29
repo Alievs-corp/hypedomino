@@ -230,7 +230,7 @@ Rules that need more than one manifest or other admin data, checked by the admin
 |---|---|
 | V-12 | No item of the previous manifest is missing; an id keeps its `type` |
 | V-13 | `revision` never decreases and increases on every change to the item |
-| V-14 | `rarityId` exists in the rarity table (`docs/rarity.md` section 7) |
+| V-14 | `rarityId` is an active tier of the newest published rarity table, or of the built-in table before the first publish (`docs/rarity.md` section 7) |
 | V-15 | Every `ref` resolves to an existing record of its source type, and every record that grants an item is listed in that item's `sources` (section 5) |
 | V-16 | `nameKey` has an approved `en` value (`docs/localization.md` 2.1) |
 | V-17 | Every address resolves to an asset in the Addressables build of the target catalog version |

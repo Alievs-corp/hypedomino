@@ -35,6 +35,7 @@ namespace HypeDomino.Game.FriendLobby
 
         public IReadOnlyList<Friend> Friends => loader.Friends;
         public string Code => room.Code;
+        public string Link => room.InRoom ? RoomLink.Of(room.Code) : string.Empty;
         public bool Loading => loader.Busy;
 
         public event Action Changed;

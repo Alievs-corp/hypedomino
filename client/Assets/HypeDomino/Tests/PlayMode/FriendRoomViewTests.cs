@@ -109,6 +109,9 @@ namespace HypeDomino.Tests.PlayMode
         Button back;
         GameObject invitePanel;
         TMP_Text inviteCode;
+        TMP_Text inviteLink;
+        Button copyInvite;
+        InvitePanelView invites;
         FriendRoomView view;
         Api api;
         FakeTransport transport;
@@ -140,8 +143,10 @@ namespace HypeDomino.Tests.PlayMode
             back = NewButton("Back", teamsPanel.transform);
             invitePanel = Child("Invites", root.transform);
             inviteCode = Text("Room code", invitePanel.transform);
-            var invites = Child("Invite view", root.transform).AddComponent<InvitePanelView>();
-            invites.Configure(invitePanel, NewList(invitePanel.transform), FriendRow(invitePanel.transform), inviteCode, NewButton("Close", invitePanel.transform));
+            inviteLink = Text("Room link", invitePanel.transform);
+            copyInvite = NewButton("Copy", invitePanel.transform);
+            invites = Child("Invite view", root.transform).AddComponent<InvitePanelView>();
+            invites.Configure(invitePanel, NewList(invitePanel.transform), FriendRow(invitePanel.transform), inviteCode, inviteLink, copyInvite, NewButton("Close", invitePanel.transform));
             view = Child("View", root.transform).AddComponent<FriendRoomView>();
             view.Configure(lobbyPanel, teamsPanel, members, code, message, leave, invite, invites);
             view.ConfigureStart(startOneVsOne, startTwoVsTwo);
@@ -370,6 +375,18 @@ namespace HypeDomino.Tests.PlayMode
             leave.onClick.Invoke();
 
             Assert.AreEqual(LobbyCommand.Leave, LastIntent().Command);
+        }
+
+        [Test]
+        public void TheInvitePanelShowsTheRoomLinkAndSharesTheLinkWithTheCode()
+        {
+            Lobby();
+
+            invite.onClick.Invoke();
+
+            Assert.AreEqual("hypedomino://room/" + Code, inviteLink.text);
+            Assert.AreEqual("HypeDomino otağıma qoşul: hypedomino://room/" + Code + " (otaq kodu " + Code + ")", invites.ShareText());
+            Assert.DoesNotThrow(() => copyInvite.onClick.Invoke());
         }
 
         [Test]

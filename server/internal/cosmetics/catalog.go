@@ -199,6 +199,14 @@ func (c *Catalog) Items() []Item {
 	return items
 }
 
+func (c *Catalog) RarityUse() map[string]string {
+	use := make(map[string]string, len(c.items))
+	for id, item := range c.items {
+		use[id] = item.Rarity
+	}
+	return use
+}
+
 func (c *Catalog) Default(t string) (Item, bool) {
 	for _, id := range c.order {
 		item := c.items[id]
