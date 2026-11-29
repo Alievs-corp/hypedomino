@@ -277,6 +277,8 @@ Promo locks and spikes are implemented in `server/internal/promo` (#211, `docs/e
 
 `build_hash` is reported by the client. The allowlist stops builds we distributed, which report their real hash; a re-signed build that lies about it is stopped by the signing digest of section 5.1.
 
+The build hash is the player's `Application.buildGUID` in lowercase (owner decision, 2026-11-29). Unity makes a new one for every build, even of the same commit, so only the hash of the very package that is distributed belongs on the allowlist. `client/Assets/HypeDomino/Net/BuildHash` reads it and `Game/NetBoot` puts it in every `ClientHello.build_hash`. The editor sends an empty hash, so an editor client is turned away wherever the allowlist is enforced. The `Release build` workflow writes the hash of each build to its run summary and to `build-hash.txt` in the `android-release-<catalog>` artifact, next to the AAB (`client/README.md`, Release build). To admit a build, the owner copies that hash into `build_allowlist` on the admin Live controls page (or `PUT /admin/live-controls`) before the build is distributed. `build_allowlist_enforced` stays off until every distributed build is listed. Removing a hash, or raising the minimum version, cuts that build off (`docs/launch-runbook.md`).
+
 ### 5.3 Risk score and ban waves (#209)
 
 The score of an account is the sum of the weights of its signals from the last `RiskDecayDays`. Values are owner decisions of 2026-11-05.

@@ -92,7 +92,7 @@ namespace HypeDomino.Game
             Lobby = new LobbyCommands();
             Room = new FriendRoom();
             session.LobbyStateReceived += state => Room.Read(state, Auth.AccountId);
-            FriendLobbyBoot.Start(session, Room, Lobby, Api);
+            FriendLobbyBoot.Start(session, Room, Lobby, Api, Auth);
             BuildLoaders(Api);
             Checkout = new ShopCheckout(new ShopBuyer(Api), new ShopPurchase(Api, new NoStoreBilling(), Integrity.Request, AnalyticsBoot.Queue));
             Language = new LanguageSync(Api, LanguageBoot.Choice);
@@ -114,9 +114,10 @@ namespace HypeDomino.Game
             start.Begin();
         }
 
-        public static ClientHello Hello(string accessToken, RuntimePlatform platform, ulong clientTimeUnixMs) => new()
+        public static ClientHello Hello(string accessToken, RuntimePlatform platform, ulong clientTimeUnixMs, string buildHash) => new()
         {
             AppVersion = Application.version,
+            BuildHash = buildHash ?? string.Empty,
             Platform = PlatformOf(platform),
             OsVersion = SystemInfo.operatingSystem,
             DeviceModel = SystemInfo.deviceModel,
@@ -133,7 +134,7 @@ namespace HypeDomino.Game
 
         static ClientHello NextHello()
         {
-            var hello = Hello(Auth.AccessToken, Application.platform, (ulong)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+            var hello = Hello(Auth.AccessToken, Application.platform, (ulong)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), BuildHash.Current);
             startProof.Attach(hello);
             return hello;
         }
@@ -191,6 +192,7 @@ namespace HypeDomino.Game
         public static void SignedOut()
         {
             Connection.Stop();
+            FriendLobbyBoot.SignedOut();
             AppBoot.Flow.SignInNeeded();
         }
 
@@ -207,6 +209,7 @@ namespace HypeDomino.Game
                 phases.Tick();
                 Connection.Tick();
                 Maintenance.Tick();
+                FriendLobbyBoot.Tick();
             }
         }
     }
