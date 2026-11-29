@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/Alievs-corp/hypedomino/server/internal/bot"
+	"github.com/Alievs-corp/hypedomino/server/internal/cosmetics"
 	"github.com/Alievs-corp/hypedomino/server/internal/matchmaking"
 	"github.com/Alievs-corp/hypedomino/server/internal/matchqueue"
 	"github.com/Alievs-corp/hypedomino/server/internal/matchstart"
@@ -73,13 +74,21 @@ func placement() matchqueue.Placement {
 	return matchqueue.Placement{Match: match, Tickets: tickets}
 }
 
+func starterTable([]string, cosmetics.Draw) string {
+	return "table.starter"
+}
+
 func host(f *fakes, roster matchstart.RosterFunc) *matchstart.Host {
+	return hostPicking(f, roster, starterTable)
+}
+
+func hostPicking(f *fakes, roster matchstart.RosterFunc, tables matchstart.TableFunc) *matchstart.Host {
 	config := func() matchmaking.Config {
 		c := matchmaking.DefaultConfig()
 		c.CasualBotLevel = bot.Easy
 		return c
 	}
-	return matchstart.NewHost(f, f, f, f, f, f, roster, config, clock{}, rand.New(rand.NewPCG(1, 2)), slog.New(slog.NewTextHandler(io.Discard, nil)))
+	return matchstart.NewHost(f, f, f, f, f, f, roster, tables, config, clock{}, rand.New(rand.NewPCG(1, 2)), slog.New(slog.NewTextHandler(io.Discard, nil)))
 }
 
 func TestAPlacementOpensARoomSeatsEveryPlayerAndAnnouncesIt(t *testing.T) {

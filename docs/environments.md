@@ -101,7 +101,7 @@ Today no code on `main` reads an environment variable. The server variables belo
 | `HD_REPORT_REJECTED_LIMIT` | No | server | `5` | `5` | No | from #155 |
 | `HD_REPORT_REJECTED_WINDOW` | No | server | `720h` | `720h` | No | from #155 |
 | `HD_REPORT_REJECTED_SILENCE` | No | server | `168h` | `168h` | No | from #155 |
-| `HD_RARITY_ORDINALS` | No | server | `common:1,rare:2,epic:3,legendary:4,mythic:5` | same | No | from #98 |
+| `HD_RARITY_ORDINALS` | No | server | `common:1,rare:2,epic:3,legendary:4,mythic:5` | same | No | from #98; fallback for table background selection before the first `rarity` publish only (`docs/rarity.md` section 5) |
 | `HD_SHOP_CATALOG` | No | server | empty (shop closed until a publish) | `/etc/hypedomino/shop.json` | No | from #104 |
 | `HD_SHOP_DAILY_SLOTS` | No | server, admin-api | `4` | `4` | No | from #104; admin-api from #139 |
 | `HD_SHOP_WEEKLY_SLOTS` | No | server, admin-api | `2` | `2` | No | from #104; admin-api from #139 |

@@ -38,14 +38,15 @@ type Host struct {
 	archive  Archive
 	penalty  Penalties
 	roster   RosterFunc
+	tables   TableFunc
 	config   func() matchmaking.Config
 	clock    room.Clock
 	random   *rand.Rand
 	logger   *slog.Logger
 }
 
-func NewHost(rooms Rooms, seats Seater, notifier Notifier, queue Queue, archive Archive, penalty Penalties, roster RosterFunc, config func() matchmaking.Config, clock room.Clock, random *rand.Rand, logger *slog.Logger) *Host {
-	return &Host{rooms: rooms, seats: seats, notifier: notifier, queue: queue, archive: archive, penalty: penalty, roster: roster, config: config, clock: clock, random: random, logger: logger}
+func NewHost(rooms Rooms, seats Seater, notifier Notifier, queue Queue, archive Archive, penalty Penalties, roster RosterFunc, tables TableFunc, config func() matchmaking.Config, clock room.Clock, random *rand.Rand, logger *slog.Logger) *Host {
+	return &Host{rooms: rooms, seats: seats, notifier: notifier, queue: queue, archive: archive, penalty: penalty, roster: roster, tables: tables, config: config, clock: clock, random: random, logger: logger}
 }
 
 func kind(queue matchmaking.Queue) room.Kind {
@@ -68,7 +69,9 @@ func (h *Host) Open(ctx context.Context, placement matchqueue.Placement) {
 		h.requeue(ctx, placement, err)
 		return
 	}
-	r, err := h.rooms.Open(room.Options{Kind: kind(match.Queue), MatchID: begun.ID, Mode: match.Mode, Config: rules.DefaultConfig(), Bot: bot.DefaultConfig(), BotLevel: h.config().BotLevel(match.Queue), Seed: seed, Clock: h.clock, Roster: roster})
+	options := room.Options{Kind: kind(match.Queue), MatchID: begun.ID, Mode: match.Mode, Config: rules.DefaultConfig(), Bot: bot.DefaultConfig(), BotLevel: h.config().BotLevel(match.Queue), Seed: seed, Clock: h.clock, Roster: roster}
+	chooseTable(&options, h.tables)
+	r, err := h.rooms.Open(options)
 	if err != nil {
 		h.abandon(begun)
 		h.requeue(ctx, placement, err)

@@ -28,7 +28,7 @@ func LobbyMember(freeze FreezeFunc, muted MutedFunc) func(ctx context.Context, a
 	}
 }
 
-func LobbyOpener(rooms Rooms, roster RosterFunc, config func() matchmaking.Config, clock room.Clock, random Random) custom.Opener {
+func LobbyOpener(rooms Rooms, roster RosterFunc, tables TableFunc, config func() matchmaking.Config, clock room.Clock, random Random) custom.Opener {
 	return func(options room.Options, seats []custom.SeatState) (*room.Room, error) {
 		match := matchmaking.Match{Mode: options.Mode}
 		for _, seat := range seats {
@@ -40,6 +40,7 @@ func LobbyOpener(rooms Rooms, roster RosterFunc, config func() matchmaking.Confi
 		}
 		options.Config, options.Bot, options.BotLevel = rules.DefaultConfig(), bot.DefaultConfig(), config().BotLevel(matchmaking.QueueCasual)
 		options.Seed, options.Clock, options.Roster = random.Uint64(), clock, players
+		chooseTable(&options, tables)
 		return rooms.Open(options)
 	}
 }
