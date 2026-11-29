@@ -203,6 +203,42 @@ namespace HypeDomino.Tests.PlayMode
             Assert.AreEqual(0, layer.MovingCount);
         }
 
+        BoardShake AttachShake()
+        {
+            var shake = root.AddComponent<BoardShake>();
+            layer.Attach(shake);
+            shake.Shake(6, 0f);
+            layer.Tick(10f);
+            shake.Tick(10f);
+            Assert.AreNotEqual(Vector3.zero, root.transform.localPosition);
+            return shake;
+        }
+
+        [Test]
+        public void APlacementPastThePresentationLagLandsTheBoardShakeAtRest()
+        {
+            var shake = AttachShake();
+
+            layer.Place(0, Hand, 0f, Slot, 90f, 10f);
+            layer.Place(1, Hand, 0f, Slot, 90f, 10f);
+            Assert.IsTrue(shake.IsShaking);
+            layer.Place(2, Hand, 0f, Slot, 90f, 10f);
+
+            Assert.IsFalse(shake.IsShaking);
+            Assert.AreEqual(Vector3.zero, root.transform.localPosition);
+        }
+
+        [Test]
+        public void LandingTheBoardLandsTheShakeAtRest()
+        {
+            var shake = AttachShake();
+
+            layer.Land();
+
+            Assert.IsFalse(shake.IsShaking);
+            Assert.AreEqual(Vector3.zero, root.transform.localPosition);
+        }
+
         [Test]
         public void AMovingTileFollowsItsSlotWhenTheBoardIsLaidOutAgain()
         {

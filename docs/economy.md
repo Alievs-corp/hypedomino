@@ -125,7 +125,7 @@ guide price = GuidePriceCoins[rarity] x GuidePriceTypePercent[type] / 100
 
 ### 3.3 Rename
 
-`RenameCoinPrice` (1000) for each rename after the free one at setup. Cooldown and forced renames: `docs/localization.md` 5.6. A forced rename is free.
+`RenameCoinPrice` (1000, confirmed by owner decision of 2026-11-29, #852 item 16) for each rename after the free one at setup. Cooldown and forced renames: `docs/localization.md` 5.6. A forced rename is free.
 
 ### 3.4 Chests
 
