@@ -26,62 +26,65 @@ namespace Hypedomino.V1 {
           string.Concat(
             "ChloeXBlZG9taW5vL3YxL2xvYmJ5LnByb3RvEg1oeXBlZG9taW5vLnYxGhlo",
             "eXBlZG9taW5vL3YxL21hdGNoLnByb3RvGhloeXBlZG9taW5vL3YxL3F1ZXVl",
-            "LnByb3RvIuUBCgtMb2JieUludGVudBI1Cgdjb21tYW5kGAEgASgOMhsuaHlw",
+            "LnByb3RvIvsBCgtMb2JieUludGVudBI1Cgdjb21tYW5kGAEgASgOMhsuaHlw",
             "ZWRvbWluby52MS5Mb2JieUNvbW1hbmRSB2NvbW1hbmQSEgoEY29kZRgCIAEo",
             "CVIEY29kZRInCgRtb2RlGAMgASgOMhMuaHlwZWRvbWluby52MS5Nb2RlUgRt",
             "b2RlEh0KCmFjY291bnRfaWQYBCABKAlSCWFjY291bnRJZBInCgRzZWF0GAUg",
             "ASgOMhMuaHlwZWRvbWluby52MS5TZWF0UgRzZWF0EhoKBmFjdGlvbhgGIAEo",
-            "CUICGAFSBmFjdGlvbiJTCglMb2JieVNlYXQSJwoEc2VhdBgBIAEoDjITLmh5",
-            "cGVkb21pbm8udjEuU2VhdFIEc2VhdBIdCgphY2NvdW50X2lkGAIgASgJUglh",
-            "Y2NvdW50SWQi2wMKCkxvYmJ5U3RhdGUSEgoEY29kZRgBIAEoCVIEY29kZRIq",
-            "ChFsZWFkZXJfYWNjb3VudF9pZBgCIAEoCVIPbGVhZGVyQWNjb3VudElkEiwK",
-            "Em1lbWJlcl9hY2NvdW50X2lkcxgDIAMoCVIQbWVtYmVyQWNjb3VudElkcxIv",
-            "CgVwaGFzZRgEIAEoDjIZLmh5cGVkb21pbm8udjEuTG9iYnlQaGFzZVIFcGhh",
-            "c2USJwoEbW9kZRgFIAEoDjITLmh5cGVkb21pbm8udjEuTW9kZVIEbW9kZRIu",
-            "CgVzZWF0cxgGIAMoCzIYLmh5cGVkb21pbm8udjEuTG9iYnlTZWF0UgVzZWF0",
-            "cxI1CgdyZWZ1c2FsGAcgASgOMhsuaHlwZWRvbWluby52MS5Mb2JieVJlZnVz",
-            "YWxSB3JlZnVzYWwSMQoVcmVmdXNlZF91bnRpbF91bml4X21zGAggASgEUhJy",
-            "ZWZ1c2VkVW50aWxVbml4TXMSNwoKYmFuX3JlYXNvbhgJIAEoDjIYLmh5cGVk",
-            "b21pbm8udjEuQmFuUmVhc29uUgliYW5SZWFzb24SMgoGYXBwZWFsGAogASgL",
-            "MhouaHlwZWRvbWluby52MS5BcHBlYWxHcmFudFIGYXBwZWFsIpwBCgpMb2Ji",
-            "eVJlbGF5Eh0KCmFjY291bnRfaWQYASABKAlSCWFjY291bnRJZBIaCgZhY3Rp",
-            "b24YAiABKAlCAhgBUgZhY3Rpb24SFwoHaXRlbV9pZBgDIAEoCVIGaXRlbUlk",
-            "EjoKDnJlcXVlc3RlZF9zZWF0GAQgASgOMhMuaHlwZWRvbWluby52MS5TZWF0",
-            "Ug1yZXF1ZXN0ZWRTZWF0IkkKC0xvYmJ5SW52aXRlEhIKBGNvZGUYASABKAlS",
-            "BGNvZGUSJgoPZnJvbV9hY2NvdW50X2lkGAIgASgJUg1mcm9tQWNjb3VudElk",
-            "KuECCgxMb2JieUNvbW1hbmQSHQoZTE9CQllfQ09NTUFORF9VTlNQRUNJRklF",
-            "RBAAEhgKFExPQkJZX0NPTU1BTkRfQ1JFQVRFEAESFgoSTE9CQllfQ09NTUFO",
-            "RF9KT0lOEAISFwoTTE9CQllfQ09NTUFORF9MRUFWRRADEhcKE0xPQkJZX0NP",
-            "TU1BTkRfVEVBTVMQBBIWChJMT0JCWV9DT01NQU5EX0JBQ0sQBRIXChNMT0JC",
-            "WV9DT01NQU5EX1BMQUNFEAYSGAoUTE9CQllfQ09NTUFORF9SRU1PVkUQBxIX",
-            "ChNMT0JCWV9DT01NQU5EX1NUQVJUEAgSGQoRTE9CQllfQ09NTUFORF9BQ1QQ",
-            "CRoCCAESGAoUTE9CQllfQ09NTUFORF9JTlZJVEUQChIeChpMT0JCWV9DT01N",
-            "QU5EX1JFUVVFU1RfU0VBVBALEhUKEUxPQkJZX0NPTU1BTkRfQUREEAwqbgoK",
-            "TG9iYnlQaGFzZRIbChdMT0JCWV9QSEFTRV9VTlNQRUNJRklFRBAAEhUKEUxP",
-            "QkJZX1BIQVNFX0xPQkJZEAESFQoRTE9CQllfUEhBU0VfVEVBTVMQAhIVChFM",
-            "T0JCWV9QSEFTRV9NQVRDSBADKrUECgxMb2JieVJlZnVzYWwSHQoZTE9CQllf",
-            "UkVGVVNBTF9VTlNQRUNJRklFRBAAEh0KGUxPQkJZX1JFRlVTQUxfVU5BVkFJ",
-            "TEFCTEUQARIeChpMT0JCWV9SRUZVU0FMX1VOS05PV05fQ09ERRACEhwKGExP",
-            "QkJZX1JFRlVTQUxfTk9UX0xFQURFUhADEhwKGExPQkJZX1JFRlVTQUxfU0VB",
-            "VF9UQUtFThAEEh4KGkxPQkJZX1JFRlVTQUxfTk9UX0lOX0xPQkJZEAUSIgoe",
-            "TE9CQllfUkVGVVNBTF9BTFJFQURZX0lOX0xPQkJZEAYSFgoSTE9CQllfUkVG",
-            "VVNBTF9GVUxMEAcSHAoYTE9CQllfUkVGVVNBTF9TRUFUU19PUEVOEAgSGQoV",
-            "TE9CQllfUkVGVVNBTF9TVEFSVEVEEAkSHgoaTE9CQllfUkVGVVNBTF9JTlZB",
-            "TElEX1NFQVQQChIeChpMT0JCWV9SRUZVU0FMX0lOVkFMSURfTU9ERRALEhoK",
-            "FkxPQkJZX1JFRlVTQUxfSU5fTUFUQ0gQDBIdChlMT0JCWV9SRUZVU0FMX1dS",
-            "T05HX1BIQVNFEA0SGQoVTE9CQllfUkVGVVNBTF9CTE9DS0VEEA4SJAocTE9C",
-            "QllfUkVGVVNBTF9VTktOT1dOX0FDVElPThAPGgIIARIcChhMT0JCWV9SRUZV",
-            "U0FMX05PVF9GUklFTkQQEBIcChhMT0JCWV9SRUZVU0FMX1JBTktFRF9CQU4Q",
-            "EULFAQoRY29tLmh5cGVkb21pbm8udjFCCkxvYmJ5UHJvdG9QAVpPZ2l0aHVi",
-            "LmNvbS9BbGlldnMtY29ycC9oeXBlZG9taW5vL3NlcnZlci9pbnRlcm5hbC9w",
-            "Yi9oeXBlZG9taW5vL3YxO2h5cGVkb21pbm92MaICA0hYWKoCDUh5cGVkb21p",
-            "bm8uVjHKAg1IeXBlZG9taW5vXFYx4gIZSHlwZWRvbWlub1xWMVxHUEJNZXRh",
-            "ZGF0YeoCDkh5cGVkb21pbm86OlYxYgZwcm90bzM="));
+            "CUICGAFSBmFjdGlvbhIUCgVyZWFkeRgHIAEoCFIFcmVhZHkiaQoJTG9iYnlT",
+            "ZWF0EicKBHNlYXQYASABKA4yEy5oeXBlZG9taW5vLnYxLlNlYXRSBHNlYXQS",
+            "HQoKYWNjb3VudF9pZBgCIAEoCVIJYWNjb3VudElkEhQKBXJlYWR5GAMgASgI",
+            "UgVyZWFkeSLbAwoKTG9iYnlTdGF0ZRISCgRjb2RlGAEgASgJUgRjb2RlEioK",
+            "EWxlYWRlcl9hY2NvdW50X2lkGAIgASgJUg9sZWFkZXJBY2NvdW50SWQSLAoS",
+            "bWVtYmVyX2FjY291bnRfaWRzGAMgAygJUhBtZW1iZXJBY2NvdW50SWRzEi8K",
+            "BXBoYXNlGAQgASgOMhkuaHlwZWRvbWluby52MS5Mb2JieVBoYXNlUgVwaGFz",
+            "ZRInCgRtb2RlGAUgASgOMhMuaHlwZWRvbWluby52MS5Nb2RlUgRtb2RlEi4K",
+            "BXNlYXRzGAYgAygLMhguaHlwZWRvbWluby52MS5Mb2JieVNlYXRSBXNlYXRz",
+            "EjUKB3JlZnVzYWwYByABKA4yGy5oeXBlZG9taW5vLnYxLkxvYmJ5UmVmdXNh",
+            "bFIHcmVmdXNhbBIxChVyZWZ1c2VkX3VudGlsX3VuaXhfbXMYCCABKARSEnJl",
+            "ZnVzZWRVbnRpbFVuaXhNcxI3CgpiYW5fcmVhc29uGAkgASgOMhguaHlwZWRv",
+            "bWluby52MS5CYW5SZWFzb25SCWJhblJlYXNvbhIyCgZhcHBlYWwYCiABKAsy",
+            "Gi5oeXBlZG9taW5vLnYxLkFwcGVhbEdyYW50UgZhcHBlYWwinAEKCkxvYmJ5",
+            "UmVsYXkSHQoKYWNjb3VudF9pZBgBIAEoCVIJYWNjb3VudElkEhoKBmFjdGlv",
+            "bhgCIAEoCUICGAFSBmFjdGlvbhIXCgdpdGVtX2lkGAMgASgJUgZpdGVtSWQS",
+            "OgoOcmVxdWVzdGVkX3NlYXQYBCABKA4yEy5oeXBlZG9taW5vLnYxLlNlYXRS",
+            "DXJlcXVlc3RlZFNlYXQiSQoLTG9iYnlJbnZpdGUSEgoEY29kZRgBIAEoCVIE",
+            "Y29kZRImCg9mcm9tX2FjY291bnRfaWQYAiABKAlSDWZyb21BY2NvdW50SWQq",
+            "+gIKDExvYmJ5Q29tbWFuZBIdChlMT0JCWV9DT01NQU5EX1VOU1BFQ0lGSUVE",
+            "EAASGAoUTE9CQllfQ09NTUFORF9DUkVBVEUQARIWChJMT0JCWV9DT01NQU5E",
+            "X0pPSU4QAhIXChNMT0JCWV9DT01NQU5EX0xFQVZFEAMSFwoTTE9CQllfQ09N",
+            "TUFORF9URUFNUxAEEhYKEkxPQkJZX0NPTU1BTkRfQkFDSxAFEhcKE0xPQkJZ",
+            "X0NPTU1BTkRfUExBQ0UQBhIYChRMT0JCWV9DT01NQU5EX1JFTU9WRRAHEhcK",
+            "E0xPQkJZX0NPTU1BTkRfU1RBUlQQCBIZChFMT0JCWV9DT01NQU5EX0FDVBAJ",
+            "GgIIARIYChRMT0JCWV9DT01NQU5EX0lOVklURRAKEh4KGkxPQkJZX0NPTU1B",
+            "TkRfUkVRVUVTVF9TRUFUEAsSFQoRTE9CQllfQ09NTUFORF9BREQQDBIXChNM",
+            "T0JCWV9DT01NQU5EX1JFQURZEA0qbgoKTG9iYnlQaGFzZRIbChdMT0JCWV9Q",
+            "SEFTRV9VTlNQRUNJRklFRBAAEhUKEUxPQkJZX1BIQVNFX0xPQkJZEAESFQoR",
+            "TE9CQllfUEhBU0VfVEVBTVMQAhIVChFMT0JCWV9QSEFTRV9NQVRDSBADKvAE",
+            "CgxMb2JieVJlZnVzYWwSHQoZTE9CQllfUkVGVVNBTF9VTlNQRUNJRklFRBAA",
+            "Eh0KGUxPQkJZX1JFRlVTQUxfVU5BVkFJTEFCTEUQARIeChpMT0JCWV9SRUZV",
+            "U0FMX1VOS05PV05fQ09ERRACEhwKGExPQkJZX1JFRlVTQUxfTk9UX0xFQURF",
+            "UhADEhwKGExPQkJZX1JFRlVTQUxfU0VBVF9UQUtFThAEEh4KGkxPQkJZX1JF",
+            "RlVTQUxfTk9UX0lOX0xPQkJZEAUSIgoeTE9CQllfUkVGVVNBTF9BTFJFQURZ",
+            "X0lOX0xPQkJZEAYSFgoSTE9CQllfUkVGVVNBTF9GVUxMEAcSHAoYTE9CQllf",
+            "UkVGVVNBTF9TRUFUU19PUEVOEAgSGQoVTE9CQllfUkVGVVNBTF9TVEFSVEVE",
+            "EAkSHgoaTE9CQllfUkVGVVNBTF9JTlZBTElEX1NFQVQQChIeChpMT0JCWV9S",
+            "RUZVU0FMX0lOVkFMSURfTU9ERRALEhoKFkxPQkJZX1JFRlVTQUxfSU5fTUFU",
+            "Q0gQDBIdChlMT0JCWV9SRUZVU0FMX1dST05HX1BIQVNFEA0SGQoVTE9CQllf",
+            "UkVGVVNBTF9CTE9DS0VEEA4SJAocTE9CQllfUkVGVVNBTF9VTktOT1dOX0FD",
+            "VElPThAPGgIIARIcChhMT0JCWV9SRUZVU0FMX05PVF9GUklFTkQQEBIcChhM",
+            "T0JCWV9SRUZVU0FMX1JBTktFRF9CQU4QERIbChdMT0JCWV9SRUZVU0FMX05P",
+            "VF9SRUFEWRASEhwKGExPQkJZX1JFRlVTQUxfTk9UX1NFQVRFRBATQsUBChFj",
+            "b20uaHlwZWRvbWluby52MUIKTG9iYnlQcm90b1ABWk9naXRodWIuY29tL0Fs",
+            "aWV2cy1jb3JwL2h5cGVkb21pbm8vc2VydmVyL2ludGVybmFsL3BiL2h5cGVk",
+            "b21pbm8vdjE7aHlwZWRvbWlub3YxogIDSFhYqgINSHlwZWRvbWluby5WMcoC",
+            "DUh5cGVkb21pbm9cVjHiAhlIeXBlZG9taW5vXFYxXEdQQk1ldGFkYXRh6gIO",
+            "SHlwZWRvbWlubzo6VjFiBnByb3RvMw=="));
       descriptor = pbr::FileDescriptor.FromGeneratedCode(descriptorData,
           new pbr::FileDescriptor[] { global::Hypedomino.V1.MatchReflection.Descriptor, global::Hypedomino.V1.QueueReflection.Descriptor, },
           new pbr::GeneratedClrTypeInfo(new[] {typeof(global::Hypedomino.V1.LobbyCommand), typeof(global::Hypedomino.V1.LobbyPhase), typeof(global::Hypedomino.V1.LobbyRefusal), }, null, new pbr::GeneratedClrTypeInfo[] {
-            new pbr::GeneratedClrTypeInfo(typeof(global::Hypedomino.V1.LobbyIntent), global::Hypedomino.V1.LobbyIntent.Parser, new[]{ "Command", "Code", "Mode", "AccountId", "Seat", "Action" }, null, null, null, null),
-            new pbr::GeneratedClrTypeInfo(typeof(global::Hypedomino.V1.LobbySeat), global::Hypedomino.V1.LobbySeat.Parser, new[]{ "Seat", "AccountId" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::Hypedomino.V1.LobbyIntent), global::Hypedomino.V1.LobbyIntent.Parser, new[]{ "Command", "Code", "Mode", "AccountId", "Seat", "Action", "Ready" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::Hypedomino.V1.LobbySeat), global::Hypedomino.V1.LobbySeat.Parser, new[]{ "Seat", "AccountId", "Ready" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Hypedomino.V1.LobbyState), global::Hypedomino.V1.LobbyState.Parser, new[]{ "Code", "LeaderAccountId", "MemberAccountIds", "Phase", "Mode", "Seats", "Refusal", "RefusedUntilUnixMs", "BanReason", "Appeal" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Hypedomino.V1.LobbyRelay), global::Hypedomino.V1.LobbyRelay.Parser, new[]{ "AccountId", "Action", "ItemId", "RequestedSeat" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Hypedomino.V1.LobbyInvite), global::Hypedomino.V1.LobbyInvite.Parser, new[]{ "Code", "FromAccountId" }, null, null, null, null)
@@ -106,6 +109,7 @@ namespace Hypedomino.V1 {
     [pbr::OriginalName("LOBBY_COMMAND_INVITE")] Invite = 10,
     [pbr::OriginalName("LOBBY_COMMAND_REQUEST_SEAT")] RequestSeat = 11,
     [pbr::OriginalName("LOBBY_COMMAND_ADD")] Add = 12,
+    [pbr::OriginalName("LOBBY_COMMAND_READY")] Ready = 13,
   }
 
   public enum LobbyPhase {
@@ -135,6 +139,8 @@ namespace Hypedomino.V1 {
     [pbr::OriginalName("LOBBY_REFUSAL_UNKNOWN_ACTION")] UnknownAction = 15,
     [pbr::OriginalName("LOBBY_REFUSAL_NOT_FRIEND")] NotFriend = 16,
     [pbr::OriginalName("LOBBY_REFUSAL_RANKED_BAN")] RankedBan = 17,
+    [pbr::OriginalName("LOBBY_REFUSAL_NOT_READY")] NotReady = 18,
+    [pbr::OriginalName("LOBBY_REFUSAL_NOT_SEATED")] NotSeated = 19,
   }
 
   #endregion
@@ -181,6 +187,7 @@ namespace Hypedomino.V1 {
       accountId_ = other.accountId_;
       seat_ = other.seat_;
       action_ = other.action_;
+      ready_ = other.ready_;
       _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
     }
 
@@ -263,6 +270,18 @@ namespace Hypedomino.V1 {
       }
     }
 
+    /// <summary>Field number for the "ready" field.</summary>
+    public const int ReadyFieldNumber = 7;
+    private bool ready_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Ready {
+      get { return ready_; }
+      set {
+        ready_ = value;
+      }
+    }
+
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public override bool Equals(object other) {
@@ -284,6 +303,7 @@ namespace Hypedomino.V1 {
       if (AccountId != other.AccountId) return false;
       if (Seat != other.Seat) return false;
       if (Action != other.Action) return false;
+      if (Ready != other.Ready) return false;
       return Equals(_unknownFields, other._unknownFields);
     }
 
@@ -297,6 +317,7 @@ namespace Hypedomino.V1 {
       if (AccountId.Length != 0) hash ^= AccountId.GetHashCode();
       if (Seat != global::Hypedomino.V1.Seat.Unspecified) hash ^= Seat.GetHashCode();
       if (Action.Length != 0) hash ^= Action.GetHashCode();
+      if (Ready != false) hash ^= Ready.GetHashCode();
       if (_unknownFields != null) {
         hash ^= _unknownFields.GetHashCode();
       }
@@ -339,6 +360,10 @@ namespace Hypedomino.V1 {
         output.WriteRawTag(50);
         output.WriteString(Action);
       }
+      if (Ready != false) {
+        output.WriteRawTag(56);
+        output.WriteBool(Ready);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(output);
       }
@@ -373,6 +398,10 @@ namespace Hypedomino.V1 {
         output.WriteRawTag(50);
         output.WriteString(Action);
       }
+      if (Ready != false) {
+        output.WriteRawTag(56);
+        output.WriteBool(Ready);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(ref output);
       }
@@ -400,6 +429,9 @@ namespace Hypedomino.V1 {
       }
       if (Action.Length != 0) {
         size += 1 + pb::CodedOutputStream.ComputeStringSize(Action);
+      }
+      if (Ready != false) {
+        size += 1 + 1;
       }
       if (_unknownFields != null) {
         size += _unknownFields.CalculateSize();
@@ -430,6 +462,9 @@ namespace Hypedomino.V1 {
       }
       if (other.Action.Length != 0) {
         Action = other.Action;
+      }
+      if (other.Ready != false) {
+        Ready = other.Ready;
       }
       _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
     }
@@ -474,6 +509,10 @@ namespace Hypedomino.V1 {
             Action = input.ReadString();
             break;
           }
+          case 56: {
+            Ready = input.ReadBool();
+            break;
+          }
         }
       }
     #endif
@@ -515,6 +554,10 @@ namespace Hypedomino.V1 {
           }
           case 50: {
             Action = input.ReadString();
+            break;
+          }
+          case 56: {
+            Ready = input.ReadBool();
             break;
           }
         }
@@ -561,6 +604,7 @@ namespace Hypedomino.V1 {
     public LobbySeat(LobbySeat other) : this() {
       seat_ = other.seat_;
       accountId_ = other.accountId_;
+      ready_ = other.ready_;
       _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
     }
 
@@ -594,6 +638,18 @@ namespace Hypedomino.V1 {
       }
     }
 
+    /// <summary>Field number for the "ready" field.</summary>
+    public const int ReadyFieldNumber = 3;
+    private bool ready_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Ready {
+      get { return ready_; }
+      set {
+        ready_ = value;
+      }
+    }
+
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public override bool Equals(object other) {
@@ -611,6 +667,7 @@ namespace Hypedomino.V1 {
       }
       if (Seat != other.Seat) return false;
       if (AccountId != other.AccountId) return false;
+      if (Ready != other.Ready) return false;
       return Equals(_unknownFields, other._unknownFields);
     }
 
@@ -620,6 +677,7 @@ namespace Hypedomino.V1 {
       int hash = 1;
       if (Seat != global::Hypedomino.V1.Seat.Unspecified) hash ^= Seat.GetHashCode();
       if (AccountId.Length != 0) hash ^= AccountId.GetHashCode();
+      if (Ready != false) hash ^= Ready.GetHashCode();
       if (_unknownFields != null) {
         hash ^= _unknownFields.GetHashCode();
       }
@@ -646,6 +704,10 @@ namespace Hypedomino.V1 {
         output.WriteRawTag(18);
         output.WriteString(AccountId);
       }
+      if (Ready != false) {
+        output.WriteRawTag(24);
+        output.WriteBool(Ready);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(output);
       }
@@ -664,6 +726,10 @@ namespace Hypedomino.V1 {
         output.WriteRawTag(18);
         output.WriteString(AccountId);
       }
+      if (Ready != false) {
+        output.WriteRawTag(24);
+        output.WriteBool(Ready);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(ref output);
       }
@@ -679,6 +745,9 @@ namespace Hypedomino.V1 {
       }
       if (AccountId.Length != 0) {
         size += 1 + pb::CodedOutputStream.ComputeStringSize(AccountId);
+      }
+      if (Ready != false) {
+        size += 1 + 1;
       }
       if (_unknownFields != null) {
         size += _unknownFields.CalculateSize();
@@ -697,6 +766,9 @@ namespace Hypedomino.V1 {
       }
       if (other.AccountId.Length != 0) {
         AccountId = other.AccountId;
+      }
+      if (other.Ready != false) {
+        Ready = other.Ready;
       }
       _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
     }
@@ -725,6 +797,10 @@ namespace Hypedomino.V1 {
             AccountId = input.ReadString();
             break;
           }
+          case 24: {
+            Ready = input.ReadBool();
+            break;
+          }
         }
       }
     #endif
@@ -750,6 +826,10 @@ namespace Hypedomino.V1 {
           }
           case 18: {
             AccountId = input.ReadString();
+            break;
+          }
+          case 24: {
+            Ready = input.ReadBool();
             break;
           }
         }

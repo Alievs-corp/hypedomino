@@ -83,6 +83,8 @@ var refusals = []struct {
 	{custom.ErrInMatch, pb.LobbyRefusal_LOBBY_REFUSAL_IN_MATCH},
 	{custom.ErrWrongPhase, pb.LobbyRefusal_LOBBY_REFUSAL_WRONG_PHASE},
 	{custom.ErrBlocked, pb.LobbyRefusal_LOBBY_REFUSAL_BLOCKED},
+	{custom.ErrNotReady, pb.LobbyRefusal_LOBBY_REFUSAL_NOT_READY},
+	{custom.ErrNotSeated, pb.LobbyRefusal_LOBBY_REFUSAL_NOT_SEATED},
 	{errNotFriend, pb.LobbyRefusal_LOBBY_REFUSAL_NOT_FRIEND},
 }
 
@@ -106,7 +108,7 @@ func refusalOf(err error) pb.LobbyRefusal {
 func stateMessage(state custom.State) *pb.LobbyState {
 	out := &pb.LobbyState{Code: state.Code, LeaderAccountId: state.Leader, MemberAccountIds: state.Members, Phase: pb.LobbyPhase(state.Phase), Mode: pb.Mode(state.Mode)}
 	for _, seat := range state.Seats {
-		out.Seats = append(out.Seats, &pb.LobbySeat{Seat: pb.Seat(seat.Seat) + 1, AccountId: seat.Account})
+		out.Seats = append(out.Seats, &pb.LobbySeat{Seat: pb.Seat(seat.Seat) + 1, AccountId: seat.Account, Ready: seat.Ready})
 	}
 	return out
 }
@@ -287,6 +289,8 @@ func (c *connection) inLobby(r *custom.Room, intent *pb.LobbyIntent) error {
 		return r.Request(account, seatOf(intent.GetSeat()))
 	case pb.LobbyCommand_LOBBY_COMMAND_ADD:
 		return c.add(r, intent.GetAccountId(), seatOf(intent.GetSeat()))
+	case pb.LobbyCommand_LOBBY_COMMAND_READY:
+		return r.Ready(account, intent.GetReady())
 	}
 	return errUnknownCommand
 }

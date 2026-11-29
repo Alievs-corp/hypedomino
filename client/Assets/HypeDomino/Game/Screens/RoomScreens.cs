@@ -26,6 +26,9 @@ namespace HypeDomino.Game.Screens
         public const string TeamBKey = "ui.plain.room.team_b";
         public const string WaitingKey = "ui.plain.room.waiting";
         public const string StartMatchKey = "ui.plain.room.start_match";
+        public const string ReadyKey = "ui.plain.room.ready";
+        public const string UnreadyKey = "ui.plain.room.unready";
+        public const string IsReadyKey = "ui.plain.room.is_ready";
         public const string InviteFriendKey = "ui.plain.room.invite_friend";
         public const string CopyInviteKey = "ui.plain.room.copy_invite";
         public const string AcceptInviteKey = "ui.plain.lobby.accept_invite";
@@ -57,7 +60,7 @@ namespace HypeDomino.Game.Screens
             var lobby = PlainUi.Column(column);
             var teams = PlainUi.Column(column);
             var view = screen.gameObject.AddComponent<FriendRoomView>();
-            view.Configure(lobby, teams, Members(lobby.transform), code, message, leave, invite, invites);
+            view.Configure(lobby, teams, Members(lobby.transform, strings), code, message, leave, invite, invites);
             LobbyPanel(view, screen.transform, lobby.transform, strings);
             TeamsPanel(view, teams.transform, strings);
             teams.SetActive(false);
@@ -114,16 +117,18 @@ namespace HypeDomino.Game.Screens
             var teamB = Seats(teams, TeamBKey, TeamSeats, strings);
             var waiting = Seats(teams, WaitingKey, WaitingSeats, strings);
             var start = PlainUi.Button(teams, StartMatchKey, strings);
+            var ready = PlainUi.Button(teams, ReadyKey, strings);
+            var unready = PlainUi.Button(teams, UnreadyKey, strings);
             var back = PlainUi.Button(teams, ScreenHost.BackKey, strings);
-            view.ConfigureTeams(teamA, teamB, waiting, start, back);
+            view.ConfigureTeams(teamA, teamB, waiting, start, ready, unready, back);
         }
 
-        static RoomMemberCell[] Members(Transform lobby)
+        static RoomMemberCell[] Members(Transform lobby, GameStrings strings)
         {
             var cells = new RoomMemberCell[FriendRoom.Capacity];
             for (var at = 0; at < cells.Length; at++)
             {
-                cells[at] = Cell(lobby);
+                cells[at] = Cell(lobby, strings);
                 var emoji = Art(cells[at].transform, "Emoji");
                 emoji.gameObject.SetActive(false);
                 cells[at].ConfigureEmoji(emoji);
@@ -135,11 +140,11 @@ namespace HypeDomino.Game.Screens
         {
             PlainUi.Text(parent, TokenTextStyle.Label, titleKey, strings);
             var cells = new RoomMemberCell[count];
-            for (var at = 0; at < count; at++) cells[at] = Cell(parent);
+            for (var at = 0; at < count; at++) cells[at] = Cell(parent, strings);
             return cells;
         }
 
-        static RoomMemberCell Cell(Transform parent)
+        static RoomMemberCell Cell(Transform parent, GameStrings strings)
         {
             var row = PlainUi.Row(parent);
             var fill = row.AddComponent<Image>();
@@ -152,8 +157,10 @@ namespace HypeDomino.Game.Screens
             var leader = PlainUi.Mark(at);
             var selected = PlainUi.Mark(at);
             selected.GetComponent<Image>().color = TokenColor.RolePrimaryFill;
+            var ready = PlainUi.Text(at, TokenTextStyle.Caption, IsReadyKey, strings).gameObject;
+            ready.SetActive(false);
             var cell = row.AddComponent<RoomMemberCell>();
-            cell.Configure(avatar, nickname, leader, selected, tap);
+            cell.Configure(avatar, nickname, leader, selected, ready, tap);
             return cell;
         }
 
