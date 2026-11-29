@@ -41,7 +41,7 @@ var outcomes = map[string]error{
 	"NSEASN22": promo.ErrNoPassSeason, "WNED2345": promo.ErrPassOwned,
 }
 
-func (f *fakePromos) Redeem(_ context.Context, account, code string, at time.Time) (promo.Redemption, error) {
+func (f *fakePromos) Redeem(ctx context.Context, account, code string, at time.Time) (promo.Redemption, error) {
 	f.calls = append(f.calls, account+" "+code+" "+at.Format(time.RFC3339))
 	normalized, err := promo.Normalize(code)
 	if err != nil {
@@ -52,6 +52,9 @@ func (f *fakePromos) Redeem(_ context.Context, account, code string, at time.Tim
 	}
 	if normalized == "SPKE2345" {
 		return promo.Redemption{Promo: "promo.leaky", Campaign: "campaign.launch_week", Spiked: true}, nil
+	}
+	if normalized == "PREM2345" && promo.PassClosed(ctx) {
+		return promo.Redemption{}, promo.ErrPassDisabled
 	}
 	if normalized == "PREM2345" {
 		return promo.Redemption{Promo: "promo.backer_sky", Campaign: "campaign.ideyanest_2026", Grant: reward.Report{Coins: 300}, PassPremium: true}, nil
@@ -158,5 +161,38 @@ func TestASpikeIsLoggedOnceAndNeverShownToThePlayer(t *testing.T) {
 	}
 	if strings.Count(logs.String(), "promo redemption spike") != 1 || !strings.Contains(logs.String(), "promo=promo.leaky") {
 		t.Fatalf("logs %q", logs.String())
+	}
+}
+
+func TestAPassPremiumCodeIsRefusedWhileThePassIsOff(t *testing.T) {
+	handler := promo.NewHandler(fakeVerifier{}, &fakePromos{}, slog.New(slog.NewTextHandler(io.Discard, nil)), time.Now)
+	open := false
+	handler.PassOpenWhen(func(r *http.Request) bool { return open || r.Header.Get("X-HD-Platform") == "android" })
+	redeem := func(code, platform string) (int, string) {
+		request := httptest.NewRequest(http.MethodPost, "/promo/redeem", strings.NewReader(`{"code":"`+code+`"}`))
+		request.Header.Set("Authorization", "Bearer access:acc-1")
+		if platform != "" {
+			request.Header.Set("X-HD-Platform", platform)
+		}
+		recorder := httptest.NewRecorder()
+		handler.ServeHTTP(recorder, request)
+		var body struct {
+			Error string `json:"error"`
+		}
+		json.Unmarshal(recorder.Body.Bytes(), &body)
+		return recorder.Code, body.Error
+	}
+	if code, refusal := redeem("PREM2345", "ios"); code != http.StatusServiceUnavailable || refusal != "pass.disabled" {
+		t.Fatalf("pass premium code with the pass off: %d %s", code, refusal)
+	}
+	if code, refusal := redeem("HYPE2345", "ios"); code != http.StatusOK {
+		t.Fatalf("plain code with the pass off: %d %s", code, refusal)
+	}
+	if code, refusal := redeem("PREM2345", "android"); code != http.StatusOK {
+		t.Fatalf("pass premium code outside the switch's audience: %d %s", code, refusal)
+	}
+	open = true
+	if code, refusal := redeem("PREM2345", "ios"); code != http.StatusOK {
+		t.Fatalf("pass premium code with the pass on: %d %s", code, refusal)
 	}
 }

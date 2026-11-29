@@ -26,12 +26,17 @@ type Handler struct {
 	logger   *slog.Logger
 	now      func() time.Time
 	mux      *http.ServeMux
+	passOpen func(*http.Request) bool
 }
 
 func NewHandler(verifier token.Verifier, promos Promos, logger *slog.Logger, now func() time.Time) *Handler {
 	h := &Handler{verifier: verifier, promos: promos, logger: logger, now: now, mux: http.NewServeMux()}
 	h.mux.HandleFunc("POST /promo/redeem", h.redeem)
 	return h
+}
+
+func (h *Handler) PassOpenWhen(open func(*http.Request) bool) {
+	h.passOpen = open
 }
 
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -65,7 +70,11 @@ func (h *Handler) redeem(w http.ResponseWriter, r *http.Request) {
 		reply(w, http.StatusBadRequest, errorResponse{Error: "malformed"})
 		return
 	}
-	redemption, err := h.promos.Redeem(r.Context(), claims.Account, request.Code, h.now())
+	ctx := r.Context()
+	if h.passOpen != nil && !h.passOpen(r) {
+		ctx = WithPassClosed(ctx)
+	}
+	redemption, err := h.promos.Redeem(ctx, claims.Account, request.Code, h.now())
 	if err != nil {
 		h.refuse(w, err)
 		return
@@ -91,6 +100,7 @@ var statuses = []struct {
 	{ErrAlreadyRedeemed, http.StatusConflict},
 	{ErrNoPassSeason, http.StatusConflict},
 	{ErrPassOwned, http.StatusConflict},
+	{ErrPassDisabled, http.StatusServiceUnavailable},
 	{inventory.ErrSourceNotListed, http.StatusConflict},
 	{ErrRateLimited, http.StatusTooManyRequests},
 	{ErrLocked, http.StatusTooManyRequests},

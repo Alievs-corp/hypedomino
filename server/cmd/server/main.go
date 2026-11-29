@@ -481,7 +481,9 @@ func build(ctx context.Context, config app.Config, logger *slog.Logger, sessions
 		pool.Close()
 		return nil, nil, err
 	}
-	a.Handle("POST /promo/redeem", liveops.Require(liveops.FlagPromoCodes, flags, casualOnly(critical(promo.NewHandler(tokens, promos, logger, time.Now)))))
+	promoHandler := promo.NewHandler(tokens, promos, logger, time.Now)
+	promoHandler.PassOpenWhen(func(r *http.Request) bool { return flags().EnabledFor(r, liveops.FlagPass) })
+	a.Handle("POST /promo/redeem", liveops.Require(liveops.FlagPromoCodes, flags, casualOnly(critical(promoHandler))))
 	return a, pool.Close, nil
 }
 
