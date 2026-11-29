@@ -322,6 +322,8 @@ What the match screen says about the connection (#87). `Net/ConnectionNotices` d
 | `small` | 6 | 180 |
 | `medium` | 12 | 240 |
 
+Every shake swings at `motion.shakeFrequencyHz` (25) and moves only the board (Board shake below).
+
 Rules:
 1. Animate only transform (position, rotation, scale) and opacity or vertex colour. Never animate layout (size, anchors, layout groups), text size, or a material property that creates a material instance; per-renderer values go through a property block.
 2. Animated UI sits on its own sub-canvas so a tween does not re-batch static UI.
@@ -375,6 +377,20 @@ The motion of `tilePlace` (section 7) for every placement, the local player's an
 - Each view lays the chain out again, so a tile still travelling or waiting keeps its timing and ends on its new slot.
 - Until the travelling shadow level is decided (`docs/tiles.md` section 6), a tile's shadow moves with it at the resting `elevation.e1` offset.
 - The moment a tile's settle ends (its travel, with reduce motion) is when `tile_place` plays (`docs/sound.md` 6.1).
+
+### Board shake
+
+Owner decision 2026-11-29 (#84, https://github.com/Alievs-corp/hypedomino/issues/852#issuecomment-7253077559). A score cascade step whose shake is not `none` (section 8) shakes the board, and only the board: the HUD, the seat boxes, the hand, the score popups, the effects layer and the table behind the regions stay still.
+
+- **Waveform.** A damped sine along one line: offset = d × A × (1 − t / D) × sin(2π × f × t), for t from 0 to D ms after the shake starts. A and D are the step's shake amplitude (UI units) and duration (ms) from the shake table, `small` 6 and 180, `medium` 12 and 240; f is `motion.shakeFrequencyHz` (25 Hz, a 40 ms swing). The offset is 0 at both ends and its reach falls linearly to 0 over the duration.
+- **Direction.** d is a unit vector at a random angle, drawn anew for every shake from the board's own xorshift source. Its seed is injected, so tests see the same directions every run.
+- **When.** A shake starts with its step's popup, at the same start time as the score cascade (section 8): board points when the placed tile has settled, hand points after the hand-end banner's `emphasis` delay.
+- **Transform only** (rule 1). The board's local position is its rest position plus the offset; nothing is laid out again. The rest is the board's position when a shake starts with none running.
+- **With the zoom.** The board zoom (Board) changes only the board's scale and the shake only its position, so a shake during a zoom swings the zooming board around the same rest. The offset is in the units of the board's parent, so its reach does not grow or shrink with the zoom.
+- **Replace.** A new shake replaces a running or waiting one and keeps the rest that one started from; a step without shake leaves a running shake alone. When both teams score in one view, the later request wins.
+- **Jump to final** (rule 5). Every jump of the board to its final state ends a shake at the rest position: a tile place jump, a snap of the board, an effect level change and leaving the match. A shake that ends between frames lands exactly on the rest.
+- **Reduce motion.** No shake (Reduce motion table); turning reduce motion on lands a running shake at the rest. The effect level does not change the shake.
+- `UI/Board/BoardShake` sits on the board's tiles view and holds the rule; `UI/Motion/ShakeWave` is the waveform. `UI/Board/TilePlaceLayer` lands it on each tile place jump and snap, a level change or reduce motion lands it through the effect settings (`EffectSettingsLink`), and `Game/Match/MatchEffects` starts it with each score cascade. Starting, stepping and landing a shake allocate nothing.
 
 ### Haptics
 
@@ -553,7 +569,7 @@ Worked from `docs/rules.md`:
 | 7 | B scores 15 hand points and 35 carry-over | 3, then 6; roll of 50 points 400 ms |
 | 8 | B scores 80 from a block | 6; roll 640 ms (the 1200 ms cap starts at 150 points) |
 
-The step table, chain boost and roll timings are admin config with these defaults, so they can be tuned without a release. Until that config reaches the client, `UI/Motion/ScoreCascade` reads the defaults from `TokenScoreCascade`. Particle counts round half up, and a step's text size is the `score` size times its text scale, rounded. With reduce motion a popup fades in and out instead of scaling, the shake is dropped and particles use the low level's counts.
+The step table, chain boost and roll timings are admin config with these defaults, so they can be tuned without a release. Until that config reaches the client, `UI/Motion/ScoreCascade` reads the defaults from `TokenScoreCascade`. Particle counts round half up, and a step's text size is the `score` size times its text scale, rounded. A step's shake moves the board (section 6, Board shake). With reduce motion a popup fades in and out instead of scaling, the shake is dropped and particles use the low level's counts.
 
 In the client, `UI/Effects/ScorePopupView` draws the "+N" text: `scorePopup`'s pooled TextMeshPro texts, slots from `UI/Motion/EffectPool` (the oldest is reused when all are live), size from the step's burst, colour `role.score.text`, and motion from `UI/Motion/ScorePopup`. `MatchEffects` requires one and shows a popup with each score cascade, at the same place and start time, with the points the server added. `MatchSceneViews` keeps its effect level and reduce motion current through `EffectSettingsLink`. A hidden popup has alpha 0 and culls its transparent mesh, so no text is enabled or disabled. The "+N" strings are cached per value; a value's first popup allocates its string once, later ones allocate nothing.
 

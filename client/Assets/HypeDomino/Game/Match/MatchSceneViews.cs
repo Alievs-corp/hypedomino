@@ -12,6 +12,7 @@ using HypeDomino.UI.Match;
 using HypeDomino.UI.Motion;
 using HypeDomino.UI.Rarity;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace HypeDomino.Game.Match
 {
@@ -40,6 +41,7 @@ namespace HypeDomino.Game.Match
         MatchTable matchTable;
         TilePlaceLayer tilePlacing;
         BoardZoom boardZoom;
+        BoardShake boardShake;
         LoadingScreen loading;
         ActiveCosmeticManifest cosmetics;
         GameStrings texts;
@@ -54,6 +56,7 @@ namespace HypeDomino.Game.Match
         public CosmeticArtCache<Sprite> Stills => stage?.Stills;
         public MatchEmoji Emoji { get; private set; }
         public TilePlaceLayer TilePlacing => tilePlacing;
+        public BoardShake BoardShake => boardShake;
 
         public void Configure(MatchLayoutView layoutView, ScorePanelView scorePanel, BoardTilesView boardTiles, AvatarView[] seatAvatars, TableView tableView,
             LoadingScreenView loadingView, MatchHudView hudView, SeatEmojiLayer seatEmoji, EmojiPopup popup, Sprite avatar, Sprite frame,
@@ -75,6 +78,7 @@ namespace HypeDomino.Game.Match
             effectPlayer = player;
             banner = bannerAnchor;
             tilePlacing = null;
+            boardShake = null;
         }
 
         public void Attach(MatchHost matchHost, Connection connection, ActiveCosmeticManifest manifest, ActiveRarityTable rarities, GameStrings strings,
@@ -164,6 +168,15 @@ namespace HypeDomino.Game.Match
             tilePlacing.Build(moved, shadows);
             if (effectPlayer != null) tilePlacing.Attach(effectPlayer);
             if (!tiles.TryGetComponent(out boardZoom)) boardZoom = tiles.gameObject.AddComponent<BoardZoom>();
+            EnsureOwnCanvas(tiles.gameObject);
+            if (!tiles.TryGetComponent(out boardShake)) boardShake = tiles.gameObject.AddComponent<BoardShake>();
+            tilePlacing.Attach(boardShake);
+        }
+
+        static void EnsureOwnCanvas(GameObject target)
+        {
+            if (!target.TryGetComponent<Canvas>(out _)) target.AddComponent<Canvas>();
+            if (!target.TryGetComponent<GraphicRaycaster>(out _)) target.AddComponent<GraphicRaycaster>();
         }
 
         Transform[] SeatOrigins()
@@ -176,13 +189,13 @@ namespace HypeDomino.Game.Match
         MatchEffects NewEffects()
         {
             if (effectPlayer == null || banner == null || scorePopups == null) return null;
-            return new MatchEffects(effectPlayer, tilePlacing, (RectTransform)tiles.transform, banner, score.Mine.Meter, score.Theirs.Meter, scorePopups);
+            return new MatchEffects(effectPlayer, tilePlacing, (RectTransform)tiles.transform, banner, score.Mine.Meter, score.Theirs.Meter, scorePopups, boardShake);
         }
 
         IEffectSettingsTarget[] EffectTargets() =>
             effectPlayer != null
-                ? new IEffectSettingsTarget[] { hud, emojiLayer, tilePlacing, boardZoom, effectPlayer }
-                : new IEffectSettingsTarget[] { hud, emojiLayer, tilePlacing, boardZoom };
+                ? new IEffectSettingsTarget[] { hud, emojiLayer, tilePlacing, boardZoom, boardShake, effectPlayer }
+                : new IEffectSettingsTarget[] { hud, emojiLayer, tilePlacing, boardZoom, boardShake };
 
         void BuildEmoji()
         {

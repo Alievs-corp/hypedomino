@@ -150,6 +150,32 @@ namespace HypeDomino.Tests.PlayMode
         }
 
         [Test]
+        public void AShakeDuringAZoomSwingsAroundTheSameRestAndTheZoomKeepsItsScale()
+        {
+            var rest = new Vector3(40f, -20f, 0f);
+            board.transform.localPosition = rest;
+            var shake = board.AddComponent<BoardShake>();
+            shake.Seed(7u);
+            zoom.Show(100f, 0f, false);
+            zoom.Show(50f, 0f, false);
+
+            shake.Shake(4, 0f);
+            zoom.Tick(10f);
+            shake.Tick(10f);
+
+            Assert.IsTrue(shake.IsShaking);
+            Assert.AreEqual(rest, shake.Rest);
+            Assert.AreNotEqual(rest, board.transform.localPosition);
+            Assert.AreEqual(Expected(2f, 10f), Shown, Tolerance);
+
+            zoom.Tick(TokenDurationMs.Slow);
+            shake.Tick(TokenDurationMs.Slow);
+
+            Assert.AreEqual(rest, board.transform.localPosition);
+            Assert.AreEqual(Vector3.one, board.transform.localScale);
+        }
+
+        [Test]
         public void ZoomingAllocatesNothing()
         {
             var nowMs = 0f;

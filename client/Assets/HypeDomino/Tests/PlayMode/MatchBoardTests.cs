@@ -324,6 +324,38 @@ namespace HypeDomino.Tests.PlayMode
             Assert.AreEqual(1, player.PoolOf(TokenEffectKind.ScoreCascade).LiveCount);
         }
 
+        [TestCase(10u, false)]
+        [TestCase(20u, true)]
+        public void AScoreStepWithAShakeShakesOnlyTheBoardWhenItsTileSettles(uint points, bool shakes)
+        {
+            var player = NewEffectPlayer();
+            var shake = tiles.gameObject.AddComponent<BoardShake>();
+            placing.Attach(shake);
+            var mine = NewAnchor("Mine");
+            var effects = new MatchEffects(player, placing, (RectTransform)tiles.transform, NewAnchor("Banner"), mine, NewAnchor("Theirs"), NewPopups(), shake);
+            board.Dispose();
+            board = new MatchBoard(tiles, placing, origins, effects, () => nowMs, Hear);
+            board.StartConnection();
+            Show(View(6, 6, 6, 6, O(2, 3)));
+            board.ShowEffects(snapshot);
+            var rest = tiles.transform.localPosition;
+            var meterAt = mine.localPosition;
+
+            var scored = View(5, 6, 6, 6, O(2, 3), O(3, 6));
+            scored.Scores = new TeamPoints { TeamA = points };
+            Show(scored);
+            board.ShowEffects(snapshot);
+
+            Assert.AreEqual(shakes, shake.IsShaking);
+            if (!shakes) return;
+            Assert.AreEqual(PlaceMs, shake.Wave.StartMs, Tolerance);
+            shake.Tick(PlaceMs + 10f);
+            Assert.AreNotEqual(rest, tiles.transform.localPosition);
+            Assert.AreEqual(meterAt, mine.localPosition);
+            shake.Tick(PlaceMs + 240f);
+            Assert.AreEqual(rest, tiles.transform.localPosition);
+        }
+
         [Test]
         public void PlacingATileAndLettingItSettleAllocatesNothing()
         {

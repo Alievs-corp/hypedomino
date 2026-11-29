@@ -144,6 +144,7 @@
       "small": { "amplitude": 6, "durationMs": 180 },
       "medium": { "amplitude": 12, "durationMs": 240 }
     },
+    "shakeFrequencyHz": 25,
     "pressScale": 0.94,
     "panelEnterScale": 0.92,
     "maxPresentationLagMs": 600,

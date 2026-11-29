@@ -307,6 +307,27 @@ namespace HypeDomino.Tests.PlayMode
         }
 
         [Test]
+        public void AttachingGivesOnlyTheBoardOneShakeThatFollowsReduceMotion()
+        {
+            views.Attach(host, connection, manifest, rarities, strings, stills, new FakeArtSource<LoopArt>(), new GraphicsQuality(DeviceTier.Mid, null, 0, false), new MotionPreference(null, true));
+            var first = views.BoardShake;
+
+            Assert.AreSame(boardTiles.GetComponent<BoardShake>(), first);
+            Assert.AreEqual(1, root.GetComponentsInChildren<BoardShake>().Length);
+            Assert.IsTrue(boardTiles.TryGetComponent<Canvas>(out _));
+            Assert.IsTrue(boardTiles.TryGetComponent<GraphicRaycaster>(out _));
+            first.Shake(6, 0f);
+            Assert.IsFalse(first.IsShaking);
+
+            views.Detach();
+            Attach();
+            Assert.AreSame(first, views.BoardShake);
+            Assert.AreEqual(1, boardTiles.GetComponents<BoardShake>().Length);
+            first.Shake(6, 0f);
+            Assert.IsTrue(first.IsShaking);
+        }
+
+        [Test]
         public void DetachingTearsTheMatchDown()
         {
             Attach();
