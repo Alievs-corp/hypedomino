@@ -1,3 +1,4 @@
+using HypeDomino.Content;
 using HypeDomino.UI.Rarity;
 using Hypedomino.V1;
 
@@ -5,15 +6,15 @@ namespace HypeDomino.Game
 {
     public sealed class RarityDelivery
     {
-        readonly ActiveRarityTable active;
+        readonly DeliveredConfig config;
 
-        public RarityDelivery(ActiveRarityTable active) => this.active = active;
+        public RarityDelivery(DeliveredConfig config) => this.config = config;
 
         public void Read(ServerHello hello)
         {
             var delivered = hello.RarityTable;
             if (hello.Status != HelloStatus.Accepted || delivered == null) return;
-            active.Apply(RarityTable.From(FileOf(delivered)));
+            config.ApplyRarity(FileOf(delivered));
         }
 
         static RarityTableFile FileOf(RarityTableConfig delivered)
