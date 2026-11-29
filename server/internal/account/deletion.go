@@ -60,6 +60,7 @@ var erasures = map[string]erasure{
 	"ratings":              eraseRows,
 	"analytics_ids":        eraseRows,
 	"activity_days":        eraseRows,
+	"sign_in_networks":     eraseRows,
 	"appeals":              eraseRows,
 	"match_participants":   moveToTombstone,
 	"rating_changes":       moveToTombstone,
