@@ -75,7 +75,7 @@ export const az: Messages = {
   "anticheat.title": "Anti-cheat konfiqurasiyası",
   "anticheat.load_failed": "Anti-cheat konfiqurasiyasını yükləmək mümkün olmadı.",
   "anticheat.intro": "Qaydaların rədd etdiyi matç intent-ləri və setdən kənar daşın qoyulması hər hesab üzrə sayılır. IllegalIntentWindowMinutes ərzində onların sayı IllegalIntentThreshold-a çatanda IllegalIntentWeight çəkili bir illegal_intent risk siqnalı yazılır, hər pəncərədə ən çox bir dəfə. Threshold 0 siqnalı söndürür; 0-dan böyük threshold ən azı bir dəqiqəlik pəncərə tələb edir. Weight 0 siqnalı review üçün sübut kimi saxlayır, amma skoru dəyişmir. Oyun serverləri nəşri config poll müddətində tətbiq edir.",
-  "anticheat.history_empty": "Hələ heç bir anti-cheat konfiqurasiyası nəşr olunmayıb; bütün açarlar default dəyərdədir və illegal intent siqnalı sönülüdür.",
+  "anticheat.history_empty": "Hələ heç bir anti-cheat konfiqurasiyası nəşr olunmayıb; bütün açarlar launch default dəyərindədir.",
   "nav.privacy": "Məxfilik konfiqurasiyası",
   "privacy.title": "Məxfilik konfiqurasiyası",
   "privacy.load_failed": "Məxfilik konfiqurasiyasını yükləmək mümkün olmadı.",

@@ -11,9 +11,19 @@ namespace HypeDomino.UI.Match
         [SerializeField] int seatCount = 4;
 
         readonly MatchLayout layout = new();
+        Canvas canvas;
 
         public MatchLayout Layout => layout;
         public int SeatCount => seatCount;
+
+        public float PixelsPerUnit
+        {
+            get
+            {
+                if (canvas == null) canvas = GetComponentInParent<Canvas>();
+                return canvas != null ? canvas.rootCanvas.scaleFactor : 1f;
+            }
+        }
 
         public void Bind(RectTransform boardRect, RectTransform handRect, RectTransform[] seatRects)
         {
