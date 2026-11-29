@@ -96,7 +96,7 @@ Published config is a sequence of immutable snapshots per environment. A snapsho
 | Domain | Content | Delivered to the client |
 |---|---|---|
 | `cosmetics` | Cosmetics manifest (`manifestVersion`, `docs/cosmetics.md` 7.3) | Manifest file on the CDN |
-| `rarity` | Rarity table (`docs/rarity.md` section 7) | With client config |
+| `rarity` | Rarity table (`docs/rarity.md` section 7) | In `ServerHello.rarity_table` of every accepted hello (O-16) |
 | `economy` | `docs/economy/balance.csv` keys of kind `config`, reward bundles, shop offers and rotations, store product mapping, daily login | Shop and reward views from the server |
 | `store_prices` | Reference USD price of every real-money product, price tiers, country tiers and per-country overrides (`docs/economy.md` 7.4) | Never; pushed to the stores, or exported as CSV for the store consoles (5.6) |
 | `progression` | Pass seasons, missions, medals | From the server |
@@ -108,7 +108,7 @@ Published config is a sequence of immutable snapshots per environment. A snapsho
 | `privacy` | `docs/privacy.md` section 4 and section 11 | Policy and age values only |
 | `moderation` | Word filter, reserved names, confusables table version, nickname and report keys (`docs/localization.md` section 5) | Never |
 | `localization` | Active bundle version per language, `LocaleFallbackChains` | Bundle files on the CDN |
-| `liveops` | Live events, banners, push campaign definitions, feature flags, effect level and motion config (`docs/ui-motion.md` sections 7, 8), content gate minimums (`docs/launch-content-gate.md` section 5), client analytics queue (`docs/analytics.md` section 6), moderation queue SLA (6.4) | With client config, except the content gate minimums and the queue SLA |
+| `liveops` | Live events, banners, push campaign definitions, feature flags, effect level and motion config (`docs/ui-motion.md` sections 7, 8), content gate minimums (`docs/launch-content-gate.md` section 5), client analytics queue (`docs/analytics.md` section 6), moderation queue SLA (6.4) | With client config, except the content gate minimums and the queue SLA; feature flags in `ServerHello.feature_flags` (5.14, O-16) |
 
 - The game server loads a snapshot, validates it again (`docs/cosmetics.md` section 9) and swaps it in without a restart. A server that rejects a snapshot keeps its current one and alerts.
 - A snapshot records its parent version, its change set, author, approver, activation time and the revision of every domain. Files it references on the CDN (manifest, string bundles) are immutable and content-hashed (ADR 0002).
@@ -453,7 +453,14 @@ Remote config (#145) is one editor over every key of the domains in 3.1. The `ru
 
 Feature flags are boolean or enum keys of the `liveops` domain with an optional audience filter by platform and app version. Who edits which domain is the matrix in 2.3; anti-cheat values are hidden from every role but `super_admin` because they describe detection (`docs/privacy.md` 8.3).
 
-Built so far (#145): `rules` at `/config/rules`, `matchmaking` and `penalties` at their screens, and of `liveops` the content gate minimums, the three analytics queue keys and the three moderation queue SLA keys (6.4) at `/config/liveops` (9.1), and of `anticheat` the illegal intent keys of `docs/anti-cheat.md` V-1 at `/config/anticheat`, `super_admin` only (2.3, #212). The `privacy` domain (A-39, `docs/privacy.md` section 11) is at `/config/privacy`, `super_admin` only (#187). The history of `rules`, `liveops` and `anticheat` shows each key a version changed against the version before. No feature flag key is defined yet, so the `liveops` domain has no flags; of it only the analytics queue keys reach the client, in `ServerHello.analytics_config` (`docs/analytics.md` 6).
+Feature flags (O-16):
+
+- The repo schema (`liveops.Flags` in `server/internal/liveops`) gives each flag its key, its kind (boolean, or enum with its variants) and its default. It ships empty; a flag key is added with the feature it guards, never in the panel (AP-3).
+- In the `liveops` snapshot a flag is an object next to the integer keys: `{"value": true, "platforms": ["android", "ios"], "minAppVersion": "1.2.0", "maxAppVersion": "1.4.0"}`. `value` is required: a JSON boolean for a boolean flag, one of its variants for an enum flag. The other fields are optional. `platforms` names each of `android` and `ios` at most once; the versions are numeric `major.minor.patch`, both bounds inclusive, with `maxAppVersion` at least `minAppVersion`. An unknown flag, a value of the wrong kind or an unknown field refuses the snapshot.
+- A client inside the audience (its platform listed, or no list; its app version within the bounds) gets `value`; every other client gets the default, as does every client before the flag is published. A version bound never matches an app version that is not numeric.
+- Delivery: every accepted `ServerHello` carries `feature_flags`, every flag of the schema in schema order with the value the server resolved for the `platform` and `app_version` of that hello (`enabled` for a boolean flag, `variant` for an enum flag). The hello carries the values, not a version and hash to download as the cosmetics manifest does: the list is small, and resolving it per client keeps the audience rules on the server. While the schema is empty the set is empty; a server without a database sends none. The client keeps the last set it received on the device and reads a key it does not find as its own default. The rarity table (5.3) is delivered the same way, as values in `ServerHello.rarity_table` (`docs/rarity.md` section 7).
+
+Built so far (#145): `rules` at `/config/rules`, `matchmaking` and `penalties` at their screens, and of `liveops` the content gate minimums, the three analytics queue keys and the three moderation queue SLA keys (6.4) at `/config/liveops` (9.1), and of `anticheat` the illegal intent keys of `docs/anti-cheat.md` V-1 at `/config/anticheat`, `super_admin` only (2.3, #212). The `privacy` domain (A-39, `docs/privacy.md` section 11) is at `/config/privacy`, `super_admin` only (#187). The history of `rules`, `liveops` and `anticheat` shows each key a version changed against the version before. The flag mechanism is built with no flag key, so no snapshot can hold a flag yet; the panel's flag editor and the flag columns of the `liveops` history come with the first key. Of `liveops` the analytics queue keys reach the client in `ServerHello.analytics_config` (`docs/analytics.md` 6) and the flags in `ServerHello.feature_flags`.
 
 ### 5.15 Game strings
 
@@ -908,7 +915,7 @@ Used here and defined elsewhere: `PromoCoinsApprovalThreshold`, `PromoCodeLength
 
 ## 13. Decisions
 
-Owner decisions of 2026-10-26 (O-1 to O-4); O-5 and O-6 taken as proposed by the lead. O-8 to O-14 are owner decisions of 2026-11-20; O-15 of 2026-11-28.
+Owner decisions of 2026-10-26 (O-1 to O-4); O-5 and O-6 taken as proposed by the lead. O-8 to O-14 are owner decisions of 2026-11-20; O-15 of 2026-11-28; O-16 of 2026-11-29.
 
 | Id | Question | Decision |
 |---|---|---|
@@ -927,3 +934,4 @@ Owner decisions of 2026-10-26 (O-1 to O-4); O-5 and O-6 taken as proposed by the
 | O-13 | Where a reward bundle with new content is created (#139) | On the `/rewards` page, through a new admin API endpoint (`POST /admin/reward-bundles`, 5.4) |
 | O-14 | What an A/B variant of a shop offer may change, and how players are split (#139) | Only `nameKey` and display order; players are split between variants by a stable hash of the account id (5.5) |
 | O-15 | Who may break-glass and what a rejection does (section 8, #754, owner decision 2026-11-28) | `super_admin` only, at most `AdminRateBreakGlassPerHour` per admin per hour; a rejected break-glass is switched back to the version before it by the admin API, audited with the rejection reason |
+| O-16 | How feature flags and the rarity table reach the client (5.14, #145, #92, #852 item 5, owner decision 2026-11-29) | In every accepted `ServerHello`, kept by the client on the device like the cosmetics manifest; the flag mechanism ships with an empty key list. Both are small, so the hello carries their values (flags already resolved for the client's platform and app version) instead of a version and hash to download |

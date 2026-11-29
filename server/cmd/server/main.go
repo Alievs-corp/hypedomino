@@ -203,11 +203,15 @@ func build(ctx context.Context, config app.Config, logger *slog.Logger, sessions
 		}
 		return published.Hello()
 	})
-	liveopsConfig := snapshot.New(pool, liveops.Domain, liveops.Parse, logger)
+	liveopsConfig := snapshot.New(pool, liveops.Domain, liveops.ParseConfig, logger)
 	watchConfig(ctx, a.AwaitBeforeReady, "liveops", config.ConfigPoll, liveopsConfig)
 	a.AnnounceAnalytics(func() *pb.AnalyticsConfig {
 		current, _, _ := liveopsConfig.Current()
 		return current.AnalyticsConfig()
+	})
+	a.AnnounceFlags(func(platform pb.Platform, appVersion string) *pb.FeatureFlagSet {
+		current, _, _ := liveopsConfig.Current()
+		return current.FeatureFlags(platform, appVersion)
 	})
 	appealGrants := enableAppeals(a, pool, tokens, liveopsConfig, signIn, profiles, logger)
 	sessions.GrantAppeals(appealGrants)
