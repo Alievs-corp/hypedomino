@@ -1,3 +1,4 @@
+using HypeDomino.Core.Config;
 using HypeDomino.Game.Privacy;
 using HypeDomino.UI.Audio;
 using HypeDomino.UI.Screens;
@@ -54,7 +55,10 @@ namespace HypeDomino.Game.Screens
             var clearCache = PlainUi.Button(list, ClearCacheKey, host.Strings);
             var message = PlainUi.Text(list, TokenTextStyle.Body);
             var promoCode = PlainUi.Button(list, PromoScreens.NavKey, host.Strings);
-            PlainUi.Button(list, ReplayTutorialKey, host.Strings).onClick.AddListener(host.Tutorial.Replay);
+            host.Sections.Show(promoCode.gameObject, FeatureFlagKeys.PromoCodes);
+            var replayTutorial = PlainUi.Button(list, ReplayTutorialKey, host.Strings);
+            replayTutorial.onClick.AddListener(host.Tutorial.Replay);
+            host.Sections.Show(replayTutorial.gameObject, FeatureFlagKeys.Tutorial);
             var view = screen.gameObject.AddComponent<SettingsScreenView>();
             view.Configure(language, volumes, reduceMotion, haptics, autoFrameRate, frameRate, batterySaver, cacheSize, clearCache, promoCode, message);
             view.Bind(model, host.Strings, () => host.Open(host.Promo));

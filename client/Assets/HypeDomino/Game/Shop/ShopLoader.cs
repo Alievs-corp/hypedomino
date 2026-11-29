@@ -1,4 +1,5 @@
 using System;
+using HypeDomino.Core.Config;
 using HypeDomino.Net.Api;
 using HypeDomino.UI.Shop;
 
@@ -61,10 +62,12 @@ namespace HypeDomino.Game.Shop
         public const string WalletPath = "/wallet";
 
         readonly ApiClient api;
+        readonly FeatureFlags flags;
 
-        public ShopLoader(ApiClient api)
+        public ShopLoader(ApiClient api, FeatureFlags flags = null)
         {
             this.api = api;
+            this.flags = flags;
         }
 
         public bool Busy { get; private set; }
@@ -87,7 +90,7 @@ namespace HypeDomino.Game.Shop
                 Finish(ShopLoadResult.Refused(reply), done);
                 return;
             }
-            if (!ShopShowcase.TryRead(reply.Body, out var showcase))
+            if (!ShopShowcase.TryRead(reply.Body, flags.IsOn(FeatureFlagKeys.Pass), out var showcase))
             {
                 Finish(ShopLoadResult.Unreadable(), done);
                 return;

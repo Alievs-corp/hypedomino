@@ -7,7 +7,7 @@ import (
 	"github.com/Alievs-corp/hypedomino/server/internal/rbac"
 )
 
-func TestTheIllegalIntentKeysStartAtTheLaunchDefaultsForASuperAdmin(t *testing.T) {
+func TestTheAntiCheatKeysStartAtTheLaunchDefaultsForASuperAdmin(t *testing.T) {
 	a := newAPI(t)
 	a.create("leyla@example.com", rbac.LiveOps)
 	a.create("orxan@example.com", rbac.Support)
@@ -16,10 +16,10 @@ func TestTheIllegalIntentKeysStartAtTheLaunchDefaultsForASuperAdmin(t *testing.T
 
 	status, body := a.call("GET", path, root, nil)
 	keys := body["keys"].([]any)
-	if status != http.StatusOK || body["config_version"] != float64(0) || len(keys) != 3 {
+	if status != http.StatusOK || body["config_version"] != float64(0) || len(keys) != 7 {
 		t.Fatalf("defaults %d %v", status, body)
 	}
-	launch := []float64{5, 60, 5}
+	launch := []float64{5, 60, 5, 4, 43200, 10, 1440}
 	for i, key := range keys {
 		view := key.(map[string]any)
 		if view["default"] != launch[i] || view["value"] != launch[i] || view["min"] != float64(0) || view["set"] != false {

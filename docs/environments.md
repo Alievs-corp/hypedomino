@@ -64,6 +64,7 @@ Today no code on `main` reads an environment variable. The server variables belo
 | `HD_READ_TIMEOUT` | No | server, admin-api | `15s` | `15s` | No | from #184 |
 | `HD_IDLE_TIMEOUT` | No | server, admin-api | `60s` | `60s` | No | from #184 |
 | `HD_CLIENT_IP_HEADER` | No | server | empty (connection address) | `CF-Connecting-IP` | No | from #184; only a header the edge overwrites on every request |
+| `HD_NETWORK_HASH_KEY` | No | server | empty (no network farm signal, no IP stored) | `<base64 of 32 random bytes>` | Yes | #110; HMAC-SHA256 key of the sign-in network hashes of `docs/anti-cheat.md` V-9, at least 32 bytes; rotating it starts the network counts over |
 | `HD_PING_INTERVAL` | No | server | `15s` | `15s` | No | from #264 (default from #262) |
 | `HD_PONG_TIMEOUT` | No | server | `5s` | `5s` | No | from #264 (default from #262) |
 | `HD_RECONNECT_GRACE` | No | server | `60s` | `60s` | No | from #264 |
@@ -135,6 +136,8 @@ Today no code on `main` reads an environment variable. The server variables belo
 | `HD_DELETION_LOG_SECRET_KEY` | Yes | account-deletion | none | `<deletion-log-secret-key>` | Yes | from #601 |
 | `HD_DELETION_LOG_RETENTION` | No | account-deletion | `840h` | `840h` | No | from #601; `BackupRetentionDays` of `docs/privacy.md` section 4 |
 | `HD_ANALYTICS_RAW_RETENTION` | No | account-deletion | `9480h` | `9480h` | No | from #181; `AnalyticsRawRetentionDays` of `docs/privacy.md` section 4, for raw analytics events and account activity days |
+| `HD_NETWORK_SIGNAL_RETENTION` | No | account-deletion | `2160h` | `2160h` | No | #110; `NetworkSignalRetentionDays` of `docs/privacy.md` section 4, for the sign-in network hashes of `docs/anti-cheat.md` V-9 |
+| `HD_DEVICE_RECORD_RETENTION` | No | account-deletion | `4320h` | `4320h` | No | #852; `DeviceRecordRetentionDays` of `docs/privacy.md` section 4: revoked or expired `auth_sessions` rows (install ids, D-5) last used before this are deleted |
 | `HD_EXPORT_STORE_URL` | No | server | none: `POST /account/export` is not served | `https://<object-store-host>/<private-export-bucket>` | No | from #63; a private bucket, never the public asset bucket |
 | `HD_EXPORT_STORE_REGION` | With `HD_EXPORT_STORE_URL` | server | none | `<store-region>` | No | from #63 |
 | `HD_EXPORT_STORE_ACCESS_KEY` | With `HD_EXPORT_STORE_URL` | server | none | `<export-store-access-key>` | Yes | from #63 |
@@ -282,6 +285,7 @@ Where the player connects is fixed when it is built. `Editor/ReleaseBuild` takes
 | PostgreSQL superuser and `walg` role passwords, PostgreSQL TLS key | Secrets `postgres-superuser`, `walg-credentials` and `postgres-tls` of each cluster (`docs/backup-restore.md` 3.4), from the environment secrets above | Environment variables and mounted files of the `postgres` pod and the backup CronJobs |
 | Deletion job: database URL and deletion log key (`HD_DATABASE_URL`, `HD_DELETION_LOG_ACCESS_KEY`, `HD_DELETION_LOG_SECRET_KEY`) | The `account-deletion-env` secret of each cluster, from the environment secrets above; never in `server-env` (`docs/backup-restore.md` 3.7) | Environment variables of the `account-deletion` CronJob only |
 | Access token signing keys (`HD_TOKEN_KEYS`) | The `server-env` secret of each cluster; generated with `openssl rand -base64 32` per key id, never derived from a password | Environment variable of the server pods; rotated with overlap (section 5 step 3) |
+| Network hash key (`HD_NETWORK_HASH_KEY`) | The `server-env` secret of each cluster; generated with `openssl rand -base64 32`, one per environment | Environment variable of the server pods |
 | Bot token secret (`HD_BOT_TOKEN_SECRET`), `staging` and `dev` only | The `server-env` secret of the staging cluster, from the `staging` environment secrets; generated with `openssl rand -base64 32`; never in any `production` secret (E-3) | Environment variable of the staging server pods, and of the shell or CI job that runs `server/cmd/bot-token` or the bot clients against staging |
 | Client crash report DSN (`CLIENT_SENTRY_DSN`) | GitHub Actions repository secret; one DSN for the builds of a tag, from the Sentry EU data region project the owner creates | Written by the `Release build` workflow to `client/Signing/crash-reporting.json`, removed after the build, and built into the player as `Resources/CrashReporting.json`; unset until the Sentry account exists (section 7) |
 | Infrastructure as code: cloud API token, object storage keys, state passphrase, k3s join token, game TLS private key (section 8.3) | The password vaults of the owner and the server lead, one set per environment | Environment variables of the operator's shell for `tofu plan` and `tofu apply` only; never a GitHub secret, because no workflow applies infrastructure |

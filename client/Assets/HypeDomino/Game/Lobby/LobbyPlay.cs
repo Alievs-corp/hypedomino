@@ -1,4 +1,5 @@
 using System;
+using HypeDomino.Core.Config;
 using HypeDomino.Net;
 using HypeDomino.Net.Integrity;
 using Hypedomino.V1;
@@ -17,20 +18,25 @@ namespace HypeDomino.Game.Lobby
     {
         readonly MatchQueue queue;
         readonly Action<IntegrityPurpose, Action<IntegrityProof>> requestProof;
+        readonly FeatureFlags flags;
         ProofRequest proving;
         int joiningCard = -1;
 
-        public LobbyPlay(MatchQueue queue, Action<IntegrityPurpose, Action<IntegrityProof>> requestProof)
+        public LobbyPlay(MatchQueue queue, Action<IntegrityPurpose, Action<IntegrityProof>> requestProof, FeatureFlags flags = null)
         {
             this.queue = queue;
             this.requestProof = requestProof;
+            this.flags = flags;
             queue.Changed += OnQueueChanged;
+            if (flags != null) flags.Changed += OnFlagsChanged;
         }
 
         public bool ProvingDevice => proving != null;
         public bool CanCancel => proving != null || queue.CanLeave;
 
         public event Action Changed;
+
+        public bool Offered(int card) => PlayModes.IsCard(card) && (PlayModes.At(card).Kind != QueueKind.Ranked || flags.IsOn(FeatureFlagKeys.Ranked));
 
         public PlayCardState StateOf(int card)
         {
@@ -43,7 +49,7 @@ namespace HypeDomino.Game.Lobby
 
         public bool Play(Session session, int card)
         {
-            if (!session.Accepted || !PlayModes.IsCard(card) || StateOf(card) != PlayCardState.Ready) return false;
+            if (!session.Accepted || !Offered(card) || StateOf(card) != PlayCardState.Ready) return false;
             var request = new ProofRequest(this, session, card);
             proving = request;
             Changed?.Invoke();
@@ -77,6 +83,12 @@ namespace HypeDomino.Game.Lobby
         void OnQueueChanged()
         {
             if (!queue.AwaitingReply) joiningCard = -1;
+            Changed?.Invoke();
+        }
+
+        void OnFlagsChanged()
+        {
+            if (proving != null && !Offered(proving.Card)) proving = null;
             Changed?.Invoke();
         }
 
