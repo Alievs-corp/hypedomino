@@ -342,5 +342,46 @@ namespace HypeDomino.Tests.PlayMode
             Assert.That(move, Allocates.Nothing);
             Assert.AreEqual(3, tilePlaces);
         }
+
+        BoardZoom ZoomTheBoard()
+        {
+            board.Dispose();
+            var zoom = tiles.gameObject.AddComponent<BoardZoom>();
+            board = new MatchBoard(tiles, placing, origins, null, () => nowMs, Hear, zoom);
+            return zoom;
+        }
+
+        [Test]
+        public void APlacementThatShrinksTheChainZoomsTheBoardOutInSlow()
+        {
+            var zoom = ZoomTheBoard();
+            Show(View(6, 6, 6, 6, O(2, 3)));
+            var single = chain.Layout.Scale;
+            Assert.AreEqual(Vector3.one, tiles.transform.localScale, "the first view snaps");
+
+            Show(View(6, 5, 6, 6, O(2, 3), O(3, 6)));
+
+            Assert.Less(chain.Layout.Scale, single);
+            Assert.IsTrue(zoom.IsZooming);
+            Assert.AreEqual(single / chain.Layout.Scale, tiles.transform.localScale.x, Tolerance);
+            zoom.Tick(nowMs + TokenDurationMs.Slow);
+            Assert.AreEqual(Vector3.one, tiles.transform.localScale);
+        }
+
+        [Test]
+        public void ANewHandSnapsTheBoardScaleWithoutAZoom()
+        {
+            var zoom = ZoomTheBoard();
+            Show(View(6, 6, 6, 6, O(2, 3), O(3, 6)));
+
+            var shown = chain.Layout.Scale;
+            var dealt = View(7, 7, 7, 6, O(1, 4));
+            dealt.HandsPlayed = 2;
+            Show(dealt);
+
+            Assert.AreNotEqual(shown, chain.Layout.Scale);
+            Assert.IsFalse(zoom.IsZooming);
+            Assert.AreEqual(Vector3.one, tiles.transform.localScale);
+        }
     }
 }
