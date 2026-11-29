@@ -44,11 +44,21 @@ func (a *api) nameItems(status gamestrings.Status, items ...any) {
 
 func (a *api) passCosmeticArt(items ...any) {
 	a.t.Helper()
+	a.passArt(`{"median": 9.2, "p90": 8.3, "minimum": {"median": 7, "p90": 4.5}}`, items...)
+}
+
+func (a *api) passUnmeasuredArt(items ...any) {
+	a.t.Helper()
+	a.passArt("", items...)
+}
+
+func (a *api) passArt(tableContrast string, items ...any) {
+	a.t.Helper()
 	for _, item := range items {
 		id := item.(map[string]any)["id"].(string)
 		address := "cosmetic/" + strings.Replace(id, ".", "/", 1) + "/static"
-		_, err := a.pool.Exec(context.Background(), `insert into cosmetic_assets (id, item_id, slot, address, object_key, status, uploaded_by, created_at)
-			values (gen_random_uuid(), $1, 'static', $2, $2 || '/' || gen_random_uuid() || '.png', 'passed', 'art', $3)`, id, address, start)
+		_, err := a.pool.Exec(context.Background(), `insert into cosmetic_assets (id, item_id, slot, address, object_key, status, uploaded_by, created_at, contrast)
+			values (gen_random_uuid(), $1, 'static', $2, $2 || '/' || gen_random_uuid() || '.png', 'passed', 'art', $3, case when starts_with($1, 'table.') then nullif($4, '')::jsonb end)`, id, address, start, tableContrast)
 		if err != nil {
 			a.t.Fatal(err)
 		}

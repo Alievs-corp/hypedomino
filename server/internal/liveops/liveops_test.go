@@ -8,7 +8,40 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/Alievs-corp/hypedomino/server/internal/tablecontrast"
 )
+
+func TestTheTableContrastKeysMatchTheConfigTableOfTheAssetWorkflow(t *testing.T) {
+	documented := documentedRows(t, "../../../docs/asset-workflow.md", "| Key | Default | Min | Max | Rule |\n|---|---|---|---|---|\n")
+	contrastKeys := keysWithPrefix("TableContrast")
+	if len(documented) != 2 || len(contrastKeys) != 2 {
+		t.Fatalf("asset-workflow.md lists %d keys, code has %d", len(documented), len(contrastKeys))
+	}
+	for _, key := range contrastKeys {
+		row := documented[key.Name]
+		if len(row) < 3 || key.Max == nil || key.Unit != "tenths" || row[0] != strconv.Itoa(key.Default) || row[1] != strconv.Itoa(key.Min) || row[2] != strconv.Itoa(*key.Max) {
+			t.Fatalf("%s: spec %v, code default %d min %d max %v unit %s", key.Name, row, key.Default, key.Min, key.Max, key.Unit)
+		}
+	}
+}
+
+func TestTheTableContrastMinimumIsInTenthsWithTheDecidedDefaults(t *testing.T) {
+	tests := []struct {
+		name   string
+		values Values
+		want   tablecontrast.Thresholds
+	}{
+		{"none published", nil, tablecontrast.Thresholds{Median: 7, P90: 4.5}},
+		{"median published", Values{TableContrastMedian: 80}, tablecontrast.Thresholds{Median: 8, P90: 4.5}},
+		{"both published", Values{TableContrastMedian: 55, TableContrastP90: 30}, tablecontrast.Thresholds{Median: 5.5, P90: 3}},
+	}
+	for _, test := range tests {
+		if got := test.values.TableContrast(); got != test.want {
+			t.Errorf("%s: %+v, want %+v", test.name, got, test.want)
+		}
+	}
+}
 
 func documentedRows(t *testing.T, path, header string) map[string][]string {
 	t.Helper()
@@ -188,6 +221,8 @@ func TestSnapshotsAreCheckedAgainstTheKeys(t *testing.T) {
 		{"queue sla bounds", `{"ReviewSlaHours": 1, "ReportSlaHours": 720, "AppealSlaHours": 1}`, Values{"ReviewSlaHours": 1, "ReportSlaHours": 720, "AppealSlaHours": 1}},
 		{"appeal bounds", `{"AppealTextMaxLength": 2000, "AppealTokenMinutes": 5}`, Values{"AppealTextMaxLength": 2000, "AppealTokenMinutes": 5}},
 		{"queue limit equal to the batch", `{"AnalyticsBatchSize": 1, "AnalyticsQueueLimit": 1, "AnalyticsFlushSeconds": 10}`, Values{"AnalyticsBatchSize": 1, "AnalyticsQueueLimit": 1, "AnalyticsFlushSeconds": 10}},
+		{"table contrast bounds", `{"TableContrastMedianTenths": 210, "TableContrastP90Tenths": 10}`, Values{"TableContrastMedianTenths": 210, "TableContrastP90Tenths": 10}},
+		{"table contrast percentile equal to the median", `{"TableContrastMedianTenths": 45}`, Values{"TableContrastMedianTenths": 45}},
 	}
 	for _, test := range tests {
 		got, err := Parse([]byte(test.raw))
@@ -222,6 +257,12 @@ func TestSnapshotsAreCheckedAgainstTheKeys(t *testing.T) {
 		"appeal text above its maximum": `{"AppealTextMaxLength": 2001}`,
 		"appeal token below 5 minutes":  `{"AppealTokenMinutes": 4}`,
 		"appeal token above a day":      `{"AppealTokenMinutes": 1441}`,
+		"table median below 1:1":        `{"TableContrastMedianTenths": 9}`,
+		"table median above 21:1":       `{"TableContrastMedianTenths": 211}`,
+		"fractional table median":       `{"TableContrastMedianTenths": 70.5}`,
+		"table percentile above median": `{"TableContrastMedianTenths": 70, "TableContrastP90Tenths": 71}`,
+		"percentile above the default":  `{"TableContrastP90Tenths": 75}`,
+		"median below the default p90":  `{"TableContrastMedianTenths": 44}`,
 	} {
 		if _, err := Parse([]byte(raw)); !errors.Is(err, ErrInvalid) {
 			t.Errorf("%s accepted: %v", name, err)

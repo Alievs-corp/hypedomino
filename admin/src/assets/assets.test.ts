@@ -19,6 +19,7 @@ const asset: Asset = {
   checks: { format: false, alpha: false },
   texture_bytes: null,
   texture_limit: null,
+  contrast: null,
   created_at: "2026-11-06T10:00:00Z",
 };
 
@@ -39,6 +40,9 @@ test("only failed checks are named, and an unknown check still shows", () => {
   assert.deepEqual(failedCheckLabels({ ...asset, checks: null }, t), []);
   const wide = { ...asset, item_id: "frame.gold", checks: { format: true, alpha: true, size: false }, texture_bytes: 129_600, texture_limit: 125_000 };
   assert.deepEqual(failedCheckLabels(wide, t), ["<assets.check.size>: 129,600 B, <assets.check.size_limit> 125,000 B"]);
+  const pale = { ...asset, item_id: "table.oak", checks: { format: true, alpha: true, size: true, contrast: false }, contrast: { median: 6.98, p90: 4.456, minimum: { median: 7, p90: 4.5 } } };
+  assert.deepEqual(failedCheckLabels(pale, t), ["<assets.check.contrast>: 6.98:1 / 4.46:1, <assets.check.contrast_minimum> 7.0:1 / 4.5:1"]);
+  assert.deepEqual(failedCheckLabels({ ...pale, contrast: null }, t), ["contrast"]);
 });
 
 test("every status has its own label", () => {

@@ -108,6 +108,8 @@ T-0 is the moment the release is made available in the stores. Server and config
 
 A threshold breach with player impact is an incident (section 6). Alert severities: `page` and `sev2` go to the on-call pager, `warning` to the incident channel without paging (routing is owner input OI-9); a page and its warning on the same signal fire together, and the OI-9 routing inhibits the warning while its page fires.
 
+The server signals come from Prometheus metrics and the structured logs (`server/README.md`); there is no distributed tracing. OpenTelemetry is not adopted for launch: Prometheus metrics and structured logs with the request correlation id are enough, and it is looked at again after soft launch (#196) (owner decision 2026-11-29, #852 ninth set item 12, #28).
+
 ## 5. Procedures
 
 ### 5.1 Server deploy

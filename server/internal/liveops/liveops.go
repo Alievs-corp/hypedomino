@@ -8,6 +8,7 @@ import (
 	"time"
 
 	pb "github.com/Alievs-corp/hypedomino/server/internal/pb/hypedomino/v1"
+	"github.com/Alievs-corp/hypedomino/server/internal/tablecontrast"
 )
 
 const Domain = "liveops"
@@ -33,6 +34,9 @@ const (
 	MaxSlaHours           = 720
 	AppealTextMaxLength   = "AppealTextMaxLength"
 	AppealTokenMinutes    = "AppealTokenMinutes"
+	TableContrastMedian   = "TableContrastMedianTenths"
+	TableContrastP90      = "TableContrastP90Tenths"
+	MaxContrastTenths     = 210
 )
 
 var keys = []Key{
@@ -50,6 +54,8 @@ var keys = []Key{
 	{Name: AppealSlaHours, Unit: "hours", Min: 1, Max: bound(MaxSlaHours), Default: 72},
 	{Name: AppealTextMaxLength, Unit: "characters", Min: 50, Max: bound(2000), Default: 500},
 	{Name: AppealTokenMinutes, Unit: "minutes", Min: 5, Max: bound(1440), Default: 30},
+	{Name: TableContrastMedian, Unit: "tenths", Min: 10, Max: bound(MaxContrastTenths), Default: 70},
+	{Name: TableContrastP90, Unit: "tenths", Min: 10, Max: bound(MaxContrastTenths), Default: 45},
 }
 
 func bound(limit int) *int {
@@ -90,6 +96,9 @@ func ParseConfig(raw []byte) (Config, error) {
 	}
 	if analytics := config.Analytics(); analytics.QueueLimit < analytics.BatchSize {
 		return Config{}, fmt.Errorf("%w: %s %d below %s %d", ErrInvalid, AnalyticsQueueLimit, analytics.QueueLimit, AnalyticsBatchSize, analytics.BatchSize)
+	}
+	if contrast := config.Values.TableContrast(); contrast.P90 > contrast.Median {
+		return Config{}, fmt.Errorf("%w: %s %d above %s %d", ErrInvalid, TableContrastP90, config.Values.value(TableContrastP90), TableContrastMedian, config.Values.value(TableContrastMedian))
 	}
 	return config, nil
 }
@@ -144,6 +153,10 @@ type Appeals struct {
 
 func (v Values) Appeals() Appeals {
 	return Appeals{TextMaxLength: v.value(AppealTextMaxLength), TokenLifetime: time.Duration(v.value(AppealTokenMinutes)) * time.Minute}
+}
+
+func (v Values) TableContrast() tablecontrast.Thresholds {
+	return tablecontrast.Thresholds{Median: float64(v.value(TableContrastMedian)) / 10, P90: float64(v.value(TableContrastP90)) / 10}
 }
 
 func (v Values) hours(name string) time.Duration {
