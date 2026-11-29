@@ -322,6 +322,17 @@ namespace HypeDomino.Tests.EditMode
         }
 
         [Test]
+        public void TheLinkIsTheRoomLinkOnlyInARoom()
+        {
+            Assert.AreEqual(string.Empty, panel.Link);
+
+            EnterRoom();
+
+            Assert.AreEqual("hypedomino://room/" + Code, panel.Link);
+            Assert.AreEqual(Code, panel.Code);
+        }
+
+        [Test]
         public void ReadingAFriendsStateAllocatesNothing()
         {
             EnterRoom();

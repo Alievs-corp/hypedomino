@@ -140,7 +140,7 @@ namespace HypeDomino.Game.FriendLobby
             link.Members.Changed += Redraw;
             strings.Changed += Redraw;
             manifest.Changed += Redraw;
-            invitePanel.Bind(link);
+            invitePanel.Bind(link, strings);
             Redraw();
         }
 

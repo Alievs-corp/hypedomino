@@ -140,7 +140,7 @@ namespace HypeDomino.Tests.EditMode
             }
             var invitePanel = Child("Invites", root.transform);
             var invites = Child("Invite view", root.transform).AddComponent<InvitePanelView>();
-            invites.Configure(invitePanel, NewList(invitePanel.transform), FriendRow(invitePanel.transform), Text("Room code", invitePanel.transform), NewButton("Close", invitePanel.transform));
+            invites.Configure(invitePanel, NewList(invitePanel.transform), FriendRow(invitePanel.transform), Text("Room code", invitePanel.transform), Text("Room link", invitePanel.transform), NewButton("Copy", invitePanel.transform), NewButton("Close", invitePanel.transform));
             view = Child("View", root.transform).AddComponent<FriendRoomView>();
             view.Configure(lobbyPanel, teamsPanel, members, Text("Code", root.transform), Text("Message", root.transform), NewButton("Leave", root.transform), NewButton("Invite", root.transform), invites);
             view.ConfigureStart(NewButton("1v1", lobbyPanel.transform), NewButton("2v2", lobbyPanel.transform));
