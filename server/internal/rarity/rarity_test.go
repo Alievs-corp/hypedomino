@@ -3,10 +3,12 @@ package rarity
 import (
 	"encoding/json"
 	"errors"
+	"maps"
 	"testing"
 
 	"google.golang.org/protobuf/proto"
 
+	"github.com/Alievs-corp/hypedomino/server/internal/cosmetics"
 	pb "github.com/Alievs-corp/hypedomino/server/internal/pb/hypedomino/v1"
 )
 
@@ -38,19 +40,6 @@ func TestTheBuiltinDefaultsAreAValidTable(t *testing.T) {
 	}
 }
 
-func TestGlowLevelsRunFromNoneToIntense(t *testing.T) {
-	levels := GlowLevels()
-	want := []string{"none", "soft", "strong", "intense"}
-	if len(levels) != len(want) {
-		t.Fatalf("levels %v", levels)
-	}
-	for at := range want {
-		if levels[at] != want[at] {
-			t.Fatalf("levels %v, want %v", levels, want)
-		}
-	}
-}
-
 func TestParseRefusesATableThatBreaksASectionSevenRule(t *testing.T) {
 	cases := []struct {
 		name   string
@@ -60,28 +49,28 @@ func TestParseRefusesATableThatBreaksASectionSevenRule(t *testing.T) {
 		{"not positive flow period", func(table map[string]any) { table["flowPeriodMs"] = -1 }},
 		{"unknown field", func(table map[string]any) { table["colour"] = "red" }},
 		{"unknown tier field", func(table map[string]any) { tier(table, "rare")["shine"] = true }},
+		{"active not a boolean", func(table map[string]any) { tier(table, "rare")["active"] = "yes" }},
 		{"no tiers", func(table map[string]any) { table["tiers"] = map[string]any{} }},
-		{"bad id", func(table map[string]any) {
+		{"sixth tier added", func(table map[string]any) {
 			tiers := table["tiers"].(map[string]any)
-			tiers["Cosmic"] = map[string]any{"ordinal": 6, "nameKey": "rarity.Cosmic.name", "fill": "#FF4530", "on": "#0B0605", "text": "#FF9C8F", "pips": 6, "glow": "intense", "flow": true}
+			tiers["cosmic"] = map[string]any{"ordinal": 6, "nameKey": "rarity.cosmic.name", "fill": "#FF4530", "on": "#0B0605", "text": "#FF9C8F", "pips": 6, "glow": "intense", "flow": true}
 		}},
+		{"tier removed", func(table map[string]any) { delete(table["tiers"].(map[string]any), "mythic") }},
+		{"tier renamed", func(table map[string]any) {
+			tiers := table["tiers"].(map[string]any)
+			tiers["ultra"] = tiers["mythic"]
+			delete(tiers, "mythic")
+		}},
+		{"ordinal changed", func(table map[string]any) { tier(table, "mythic")["ordinal"] = 4 }},
 		{"name key of another tier", func(table map[string]any) { tier(table, "epic")["nameKey"] = "rarity.rare.name" }},
+		{"pips changed", func(table map[string]any) { tier(table, "mythic")["pips"] = 6 }},
+		{"glow changed", func(table map[string]any) { tier(table, "legendary")["glow"] = "strong" }},
+		{"flow changed", func(table map[string]any) { tier(table, "common")["flow"] = true }},
 		{"fill not a hex colour", func(table map[string]any) { tier(table, "epic")["fill"] = "purple" }},
 		{"short hex", func(table map[string]any) { tier(table, "epic")["text"] = "#FFF" }},
-		{"no pips", func(table map[string]any) { tier(table, "common")["pips"] = 0 }},
-		{"seven pips", func(table map[string]any) { tier(table, "mythic")["pips"] = 7 }},
-		{"unknown glow", func(table map[string]any) { tier(table, "rare")["glow"] = "blinding" }},
 		{"fill too dark on the ground", func(table map[string]any) { tier(table, "rare")["fill"] = "#202040" }},
 		{"text too dark on the ground", func(table map[string]any) { tier(table, "rare")["text"] = "#5C78FF" }},
 		{"pips too close to the fill", func(table map[string]any) { tier(table, "legendary")["on"] = "#FFD98A" }},
-		{"ordinal gap", func(table map[string]any) { tier(table, "mythic")["ordinal"] = 6 }},
-		{"ordinal repeat", func(table map[string]any) { tier(table, "mythic")["ordinal"] = 4 }},
-		{"shared pips", func(table map[string]any) { tier(table, "mythic")["pips"] = 4 }},
-		{"glow weaker than a lower tier", func(table map[string]any) { tier(table, "legendary")["glow"] = "soft" }},
-		{"builtin tier removed", func(table map[string]any) {
-			tiers := table["tiers"].(map[string]any)
-			delete(tiers, "mythic")
-		}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -100,7 +89,7 @@ func TestParseRefusesSomethingThatIsNotATable(t *testing.T) {
 	}
 }
 
-func TestParseAcceptsATunedTableAndASixthTier(t *testing.T) {
+func TestParseAcceptsNewColoursAndActiveFlags(t *testing.T) {
 	cases := []struct {
 		name   string
 		change func(table map[string]any)
@@ -116,12 +105,19 @@ func TestParseAcceptsATunedTableAndASixthTier(t *testing.T) {
 				t.Fatalf("rare %+v", table.Tiers["rare"])
 			}
 		}},
-		{"sixth tier", func(table map[string]any) {
-			tiers := table["tiers"].(map[string]any)
-			tiers["cosmic"] = map[string]any{"ordinal": 6, "nameKey": "rarity.cosmic.name", "fill": "#FF4530", "on": "#0B0605", "text": "#FF9C8F", "pips": 6, "glow": "intense", "flow": true}
-		}, func(t *testing.T, table Table) {
-			if len(table.Tiers) != 6 || table.Tiers["cosmic"].Ordinal != 6 {
+		{"lighter label", func(table map[string]any) { tier(table, "epic")["text"] = "#E0C0FF" }, func(t *testing.T, table Table) {
+			if table.Tiers["epic"].Text != "#E0C0FF" {
+				t.Fatalf("epic %+v", table.Tiers["epic"])
+			}
+		}},
+		{"inactive tier", func(table map[string]any) { tier(table, "mythic")["active"] = false }, func(t *testing.T, table Table) {
+			if table.Tiers["mythic"].IsActive() || !table.Tiers["rare"].IsActive() {
 				t.Fatalf("tiers %+v", table.Tiers)
+			}
+		}},
+		{"explicitly active tier", func(table map[string]any) { tier(table, "rare")["active"] = true }, func(t *testing.T, table Table) {
+			if !table.Tiers["rare"].IsActive() {
+				t.Fatalf("rare %+v", table.Tiers["rare"])
 			}
 		}},
 	}
@@ -132,6 +128,55 @@ func TestParseAcceptsATunedTableAndASixthTier(t *testing.T) {
 				t.Fatal(err)
 			}
 			c.check(t, table)
+		})
+	}
+}
+
+func withInactiveMythic(t *testing.T) Table {
+	t.Helper()
+	table, err := Parse(defaultsWith(t, func(table map[string]any) { tier(table, "mythic")["active"] = false }))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return table
+}
+
+func TestAnInactiveTierKeepsItsOrdinalButIsNotUsable(t *testing.T) {
+	table := withInactiveMythic(t)
+	if ordinals := table.Ordinals(); len(ordinals) != 5 || ordinals["mythic"] != 5 || ordinals["common"] != 1 {
+		t.Fatalf("ordinals %v", ordinals)
+	}
+	if active := table.ActiveTiers(); len(active) != 4 || active["legendary"] != 4 {
+		t.Fatalf("active %v", active)
+	} else if _, ok := active["mythic"]; ok {
+		t.Fatalf("active %v", active)
+	}
+	if err := table.CheckInUse(map[string]string{"frame.gold": "legendary", "medal.wins_50": "rare"}); err != nil {
+		t.Fatal(err)
+	}
+	for _, use := range []map[string]string{{"frame.flame": "mythic"}, {"medal.ghost": "cosmic"}} {
+		if err := table.CheckInUse(use); !errors.Is(err, ErrInvalid) {
+			t.Fatalf("%v: %v, want ErrInvalid", use, err)
+		}
+	}
+}
+
+func TestTableSelectionFollowsThePublishedTableAndFallsBackBeforeIt(t *testing.T) {
+	fallback := cosmetics.Rarities{"common": 1, "rare": 2, "epic": 3, "legendary": 4, "mythic": 5, "cosmic": 6}
+	published := withInactiveMythic(t)
+	cases := []struct {
+		name    string
+		current func() (Table, int64, bool)
+		want    cosmetics.Rarities
+	}{
+		{"nothing published", func() (Table, int64, bool) { return Table{}, 0, false }, fallback},
+		{"published", func() (Table, int64, bool) { return published, 3, true }, published.Ordinals()},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if got := Following(c.current, fallback)(); !maps.Equal(got, c.want) {
+				t.Fatalf("ordinals %v, want %v", got, c.want)
+			}
 		})
 	}
 }

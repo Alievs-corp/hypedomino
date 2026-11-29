@@ -57,7 +57,7 @@ func startMatchmaking(t *testing.T, ctx context.Context, pool *pgxpool.Pool, cli
 	rooms := app.NewRooms()
 	t.Cleanup(rooms.Stop)
 	dispatcher := matchqueue.NewDispatcher(client, prefix, hostNode)
-	host := matchstart.NewHost(rooms, srv.sessions, dispatcher, store, matchstore.New(pool), records, roster, matchmaking.DefaultConfig, clock, rand.New(rand.NewPCG(7, 8)), logger)
+	host := matchstart.NewHost(rooms, srv.sessions, dispatcher, store, matchstore.New(pool), records, roster, matchstart.CatalogTable(func() *cosmetics.Catalog { return catalog }, cosmetics.DefaultRarities), matchmaking.DefaultConfig, clock, rand.New(rand.NewPCG(7, 8)), logger)
 	go dispatcher.Listen(ctx, host.Open, srv.sessions.MatchFound)
 	place := func(ctx context.Context, placement matchqueue.Placement) error {
 		return dispatcher.Place(ctx, hostNode, placement)

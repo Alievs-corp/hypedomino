@@ -96,6 +96,14 @@ func (c *Catalog) Medal(id string) (Medal, bool) {
 	return Medal{}, false
 }
 
+func (c *Catalog) RarityUse() map[string]string {
+	use := make(map[string]string, len(c.Medals))
+	for _, medal := range c.Medals {
+		use[medal.ID] = medal.RarityID
+	}
+	return use
+}
+
 func (c *Catalog) Unreviewed() []string {
 	var ids []string
 	for _, medal := range c.Medals {
