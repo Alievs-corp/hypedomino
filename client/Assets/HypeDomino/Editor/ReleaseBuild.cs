@@ -27,6 +27,7 @@ namespace HypeDomino.Editor
         public const string EndpointFolder = "Assets/HypeDomino/Net/Resources";
         public const string AndroidRemoteFolder = "ServerData/Android";
         public const int MaxAndroidVersionCode = 2100000000;
+        public const string BuildHashFile = "build-hash.txt";
         const string OutputPathArgument = "-customBuildPath";
         const string DefaultAndroidOutput = "Builds/hypedomino.aab";
 
@@ -80,7 +81,9 @@ namespace HypeDomino.Editor
                 if (report.summary.result != BuildResult.Succeeded) throw new BuildFailedException($"Android release build {report.summary.result}");
                 var catalog = Path.Combine(AndroidRemoteFolder, ContentUrls.CatalogFile(catalogVersion));
                 if (!File.Exists(catalog)) throw new BuildFailedException($"{catalog} was not built");
-                Debug.Log($"ReleaseBuild version={PlayerSettings.bundleVersion} versionCode={PlayerSettings.Android.bundleVersionCode} catalog={catalogVersion} signed={PlayerSettings.Android.useCustomKeystore} server={release.Endpoint?.serverUrl ?? "none"} pins={release.Endpoint?.tlsPins?.Length ?? 0} crashReports={release.CrashReporting != null}");
+                var buildHash = BuildHash.Of(false, report.summary.guid.ToString());
+                File.WriteAllText(BuildHashPath(output), buildHash);
+                Debug.Log($"ReleaseBuild buildHash={buildHash} version={PlayerSettings.bundleVersion} versionCode={PlayerSettings.Android.bundleVersionCode} catalog={catalogVersion} signed={PlayerSettings.Android.useCustomKeystore} server={release.Endpoint?.serverUrl ?? "none"} pins={release.Endpoint?.tlsPins?.Length ?? 0} crashReports={release.CrashReporting != null}");
             }
             finally
             {
@@ -90,6 +93,8 @@ namespace HypeDomino.Editor
                 restorePlayer();
             }
         }
+
+        public static string BuildHashPath(string output) => Path.Combine(Path.GetDirectoryName(Path.GetFullPath(output)), BuildHashFile);
 
         public static bool IsCatalogVersion(string version) => version != null && CatalogVersionPattern.IsMatch(version);
 

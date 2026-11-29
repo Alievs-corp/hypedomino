@@ -106,7 +106,7 @@ namespace HypeDomino.Tests.EditMode
         [Test]
         public void TheHelloCarriesTheAppTheDeviceAndTheAccessToken()
         {
-            var hello = NetBoot.Hello("access-1", RuntimePlatform.Android, 1700000000000);
+            var hello = NetBoot.Hello("access-1", RuntimePlatform.Android, 1700000000000, string.Empty);
 
             Assert.AreEqual(Application.version, hello.AppVersion);
             Assert.AreEqual(Platform.Android, hello.Platform);
@@ -121,7 +121,7 @@ namespace HypeDomino.Tests.EditMode
         [Test]
         public void AHelloWithoutASessionSendsAnEmptyToken()
         {
-            Assert.AreEqual(string.Empty, NetBoot.Hello(null, RuntimePlatform.Android, 0).SessionToken);
+            Assert.AreEqual(string.Empty, NetBoot.Hello(null, RuntimePlatform.Android, 0, string.Empty).SessionToken);
         }
     }
 }
