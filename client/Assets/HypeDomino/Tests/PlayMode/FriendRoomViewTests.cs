@@ -106,6 +106,8 @@ namespace HypeDomino.Tests.PlayMode
         Button startOneVsOne;
         Button startTwoVsTwo;
         Button startMatch;
+        Button ready;
+        Button unready;
         Button back;
         GameObject invitePanel;
         TMP_Text inviteCode;
@@ -140,6 +142,8 @@ namespace HypeDomino.Tests.PlayMode
             startOneVsOne = NewButton("1v1", lobbyPanel.transform);
             startTwoVsTwo = NewButton("2v2", lobbyPanel.transform);
             startMatch = NewButton("Start match", teamsPanel.transform);
+            ready = NewButton("Ready", teamsPanel.transform);
+            unready = NewButton("Not ready", teamsPanel.transform);
             back = NewButton("Back", teamsPanel.transform);
             invitePanel = Child("Invites", root.transform);
             inviteCode = Text("Room code", invitePanel.transform);
@@ -150,7 +154,7 @@ namespace HypeDomino.Tests.PlayMode
             view = Child("View", root.transform).AddComponent<FriendRoomView>();
             view.Configure(lobbyPanel, teamsPanel, members, code, message, leave, invite, invites);
             view.ConfigureStart(startOneVsOne, startTwoVsTwo);
-            view.ConfigureTeams(teamA, teamB, waiting, startMatch, back);
+            view.ConfigureTeams(teamA, teamB, waiting, startMatch, ready, unready, back);
             var emojiRoot = Child("Emoji", lobbyPanel.transform).AddComponent<CanvasGroup>();
             var wheelPanel = Child("Wheel", emojiRoot.transform);
             var slot = NewButton("Slot", wheelPanel.transform);
@@ -213,7 +217,7 @@ namespace HypeDomino.Tests.PlayMode
                 var avatar = Child("Avatar", cell.transform).AddComponent<AvatarView>();
                 avatar.Configure(NewArt("Art", avatar.transform), NewArt("Frame", avatar.transform), null, null);
                 cells[at] = cell.AddComponent<RoomMemberCell>();
-                cells[at].Configure(avatar, Text("Nickname", cell.transform), Child("Leader", cell.transform), Child("Selected", cell.transform), NewButton("Tap", cell.transform));
+                cells[at].Configure(avatar, Text("Nickname", cell.transform), Child("Leader", cell.transform), Child("Selected", cell.transform), Child("Ready", cell.transform), NewButton("Tap", cell.transform));
                 cells[at].ConfigureEmoji(NewArt("Emoji", cell.transform));
             }
             return cells;
@@ -268,14 +272,16 @@ namespace HypeDomino.Tests.PlayMode
             Deliver(Envelope.PayloadOneofCase.LobbyState, state);
         }
 
-        void Teams(string seatY)
+        void Teams(string seatY, bool readyX = false, bool readyY = false)
         {
             var state = new LobbyState { Code = Code, LeaderAccountId = Leader, Phase = LobbyPhase.Teams, Mode = Mode._1V1 };
             state.MemberAccountIds.Add(new[] { Leader, Friend });
-            state.Seats.Add(new LobbySeat { Seat = Seat.X, AccountId = Leader });
-            state.Seats.Add(new LobbySeat { Seat = Seat.Y, AccountId = seatY });
+            state.Seats.Add(new LobbySeat { Seat = Seat.X, AccountId = Leader, Ready = readyX });
+            state.Seats.Add(new LobbySeat { Seat = Seat.Y, AccountId = seatY, Ready = readyY });
             Deliver(Envelope.PayloadOneofCase.LobbyState, state);
         }
+
+        static bool ReadyMarked(RoomMemberCell cell) => cell.transform.Find("Ready").gameObject.activeSelf;
 
         void LoadProfile(string account, string nickname) =>
             api.To(PlayerProfile.PublicPath(account)).Done(new HttpReply(200, "{\"account_id\":\"" + account + "\",\"nickname\":\"" + nickname + "\",\"level\":3,\"loadout\":{\"avatar\":\"avatar.fox\"},\"stats\":{},\"ranked\":{\"ranks\":{}},\"medals\":[]}"));
@@ -457,7 +463,7 @@ namespace HypeDomino.Tests.PlayMode
         [Test]
         public void StartMatchAndBackFollowTheServerState()
         {
-            Teams(Friend);
+            Teams(Friend, readyY: true);
             Assert.IsTrue(startMatch.interactable);
 
             startMatch.onClick.Invoke();
@@ -465,6 +471,63 @@ namespace HypeDomino.Tests.PlayMode
 
             back.onClick.Invoke();
             Assert.AreEqual(LobbyCommand.Back, LastIntent().Command);
+        }
+
+        [Test]
+        public void TheLeaderStartsOnlyOnceTheOtherSeatIsReadyAndHasNoReadyButton()
+        {
+            Teams(Friend, readyX: true);
+            LoadProfile(Leader, "Aysel");
+            LoadProfile(Friend, "Murad");
+
+            Assert.IsFalse(startMatch.interactable);
+            Assert.IsFalse(ready.gameObject.activeSelf);
+            Assert.IsFalse(unready.gameObject.activeSelf);
+            Assert.IsFalse(ReadyMarked(teamA[0]));
+            Assert.IsFalse(ReadyMarked(teamB[0]));
+            startMatch.onClick.Invoke();
+            Assert.IsEmpty(transport.Sent);
+
+            Teams(Friend, readyY: true);
+
+            Assert.IsTrue(startMatch.interactable);
+            Assert.IsTrue(ReadyMarked(teamB[0]));
+        }
+
+        [Test]
+        public void ASeatedMemberTogglesTheirReadyMark()
+        {
+            local = Friend;
+            Teams(Friend);
+            LoadProfile(Leader, "Aysel");
+            LoadProfile(Friend, "Murad");
+
+            Assert.IsTrue(ready.gameObject.activeSelf);
+            Assert.IsFalse(unready.gameObject.activeSelf);
+            ready.onClick.Invoke();
+            var on = LastIntent();
+            Assert.AreEqual(LobbyCommand.Ready, on.Command);
+            Assert.IsTrue(on.Ready);
+
+            Teams(Friend, readyY: true);
+
+            Assert.IsTrue(ReadyMarked(teamB[0]));
+            Assert.IsFalse(ready.gameObject.activeSelf);
+            Assert.IsTrue(unready.gameObject.activeSelf);
+            unready.onClick.Invoke();
+            var off = LastIntent();
+            Assert.AreEqual(LobbyCommand.Ready, off.Command);
+            Assert.IsFalse(off.Ready);
+        }
+
+        [Test]
+        public void AMemberWithoutASeatHasNoReadyButton()
+        {
+            local = Friend;
+            Teams(string.Empty);
+
+            Assert.IsFalse(ready.gameObject.activeSelf);
+            Assert.IsFalse(unready.gameObject.activeSelf);
         }
 
         [Test]

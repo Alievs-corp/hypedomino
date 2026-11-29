@@ -72,7 +72,7 @@ export const en = {
   "nav.anticheat": "Anti-cheat config",
   "anticheat.title": "Anti-cheat config",
   "anticheat.load_failed": "The anti-cheat config could not be loaded.",
-  "anticheat.intro": "Match intents the rules refuse, and placements of a tile outside the set, are counted per account. When IllegalIntentThreshold of them fall within IllegalIntentWindowMinutes, one illegal_intent risk signal of IllegalIntentWeight is recorded, at most once per window. A threshold of 0 turns the signal off; a threshold above 0 needs a window of at least one minute. A weight of 0 keeps the signal as evidence for review without moving the score. Game servers apply a publish within their config poll.",
+  "anticheat.intro": "Match intents the rules refuse, and placements of a tile outside the set, are counted per account. When IllegalIntentThreshold of them fall within IllegalIntentWindowMinutes, one illegal_intent risk signal of IllegalIntentWeight is recorded, at most once per window. A threshold of 0 turns the signal off; a threshold above 0 needs a window of at least one minute. A weight of 0 keeps the signal as evidence for review without moving the score. After each player sign-in, when FarmDeviceAccounts accounts or more used one device within FarmDeviceWindowMinutes, or FarmNetworkAccounts accounts or more signed in from one IP address within FarmNetworkWindowMinutes, each of them gets one farm risk signal of the collusion weight. 0 accounts turns a link off; otherwise at least 2. Game servers apply a publish within their config poll.",
   "anticheat.history_empty": "No anti-cheat config has been published yet; every key has its launch default.",
   "nav.privacy": "Privacy config",
   "privacy.title": "Privacy config",

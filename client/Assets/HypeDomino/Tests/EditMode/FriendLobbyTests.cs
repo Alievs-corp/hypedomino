@@ -42,14 +42,14 @@ namespace HypeDomino.Tests.EditMode
         static byte[] GoldenFrame(string name) =>
             File.ReadAllBytes(Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "proto", "testdata", "frames", name + ".bin")));
 
-        static LobbyState FullTwoVersusTwo()
+        static LobbyState FullTwoVersusTwo(bool othersReady = true)
         {
             var state = new LobbyState { Code = "K7QM3X", LeaderAccountId = "a", Phase = LobbyPhase.Teams, Mode = Mode._2V2 };
             state.MemberAccountIds.Add(new[] { "a", "b", "c", "d" });
             state.Seats.Add(new LobbySeat { Seat = Seat.North, AccountId = "a" });
-            state.Seats.Add(new LobbySeat { Seat = Seat.East, AccountId = "b" });
-            state.Seats.Add(new LobbySeat { Seat = Seat.South, AccountId = "c" });
-            state.Seats.Add(new LobbySeat { Seat = Seat.West, AccountId = "d" });
+            state.Seats.Add(new LobbySeat { Seat = Seat.East, AccountId = "b", Ready = othersReady });
+            state.Seats.Add(new LobbySeat { Seat = Seat.South, AccountId = "c", Ready = othersReady });
+            state.Seats.Add(new LobbySeat { Seat = Seat.West, AccountId = "d", Ready = othersReady });
             return state;
         }
 
@@ -163,6 +163,60 @@ namespace HypeDomino.Tests.EditMode
         }
 
         [Test]
+        public void TheLeaderStartsOnlyOnceEveryOtherSeatedPlayerIsReady()
+        {
+            var room = new FriendRoom();
+            var state = FullTwoVersusTwo(othersReady: false);
+
+            room.Read(state, "a");
+
+            Assert.IsTrue(room.SeatsFilled);
+            Assert.IsFalse(room.OthersReady);
+            Assert.IsFalse(room.CanStart);
+            Assert.IsFalse(room.CanReady);
+
+            state.Seats[1].Ready = true;
+            state.Seats[2].Ready = true;
+            room.Read(state, "a");
+            Assert.IsFalse(room.CanStart);
+
+            state.Seats[3].Ready = true;
+            room.Read(state, "a");
+            Assert.IsTrue(room.OthersReady);
+            Assert.IsTrue(room.CanStart);
+            Assert.IsFalse(room.ShowsReady(room.TeamA[0]));
+            Assert.IsTrue(room.ShowsReady(room.TeamB[1]));
+
+            state.Seats[0].Ready = true;
+            room.Read(state, "a");
+            Assert.IsFalse(room.ShowsReady(room.TeamA[0]));
+        }
+
+        [Test]
+        public void OnlyASeatedMemberOtherThanTheLeaderCanBeReadyInTeamSetup()
+        {
+            var room = new FriendRoom();
+            var state = FullTwoVersusTwo(othersReady: false);
+
+            room.Read(state, "b");
+            Assert.IsTrue(room.CanReady);
+            Assert.IsFalse(room.LocalReady);
+
+            state.Seats[1].Ready = true;
+            room.Read(state, "b");
+            Assert.IsTrue(room.CanReady);
+            Assert.IsTrue(room.LocalReady);
+
+            room.Read(GoldenState(), Friend);
+            Assert.IsFalse(room.CanReady);
+            Assert.IsFalse(room.LocalReady);
+
+            state.Phase = LobbyPhase.Lobby;
+            room.Read(state, "b");
+            Assert.IsFalse(room.CanReady);
+        }
+
+        [Test]
         public void TheLobbyPhaseHasNoSeatsAndNobodyWaits()
         {
             var state = new LobbyState { Code = "K7QM3X", LeaderAccountId = Leader, Phase = LobbyPhase.Lobby };
@@ -265,7 +319,9 @@ namespace HypeDomino.Tests.EditMode
             Assert.IsTrue(commands.TryRequestSeat(session, Seat.North));
             Assert.IsTrue(commands.TryInvite(session, Friend));
             Assert.IsTrue(commands.TryRemove(session, Friend));
+            Assert.IsTrue(commands.TryReady(session, true));
             Assert.IsTrue(commands.TryBack(session));
+            Assert.IsTrue(commands.TryReady(session, false));
             Assert.IsTrue(commands.TryStart(session));
             Assert.IsTrue(commands.TryLeave(session));
             Assert.IsTrue(commands.TryCreate(session));
@@ -279,7 +335,9 @@ namespace HypeDomino.Tests.EditMode
                 new LobbyIntent { Command = LobbyCommand.RequestSeat, Seat = Seat.North },
                 new LobbyIntent { Command = LobbyCommand.Invite, AccountId = Friend },
                 new LobbyIntent { Command = LobbyCommand.Remove, AccountId = Friend },
+                new LobbyIntent { Command = LobbyCommand.Ready, Ready = true },
                 new LobbyIntent { Command = LobbyCommand.Back },
+                new LobbyIntent { Command = LobbyCommand.Ready },
                 new LobbyIntent { Command = LobbyCommand.Start },
                 new LobbyIntent { Command = LobbyCommand.Leave },
                 new LobbyIntent { Command = LobbyCommand.Create },

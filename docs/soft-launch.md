@@ -183,7 +183,7 @@ The analyst prepares it once per economy week (Monday 00:00 UTC to Monday 00:00 
 | Match completion metric | G-4 | #28, #50 |
 | Crash reporting account | G-1 | Owner input OI-6 |
 | Dashboards, alert thresholds | G-3, step 5 | Owner inputs OI-7, OI-8 |
-| Funnel (install, login, first match, purchase) | Go/no-go GN-14 | #181, #147; funnel steps open on #852 |
+| Funnel (install, login, first match, purchase) | Go/no-go GN-14 | #181, #147; funnel steps and their start at consent decided (`docs/analytics.md` section 2) |
 
 ## 8. Owner decisions
 

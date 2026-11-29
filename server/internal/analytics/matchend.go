@@ -28,10 +28,18 @@ func (s *Store) Publish(ctx context.Context, message matchstore.Pending) error {
 	if tag.RowsAffected() == 0 {
 		return nil
 	}
+	mode := outcome.Kind + "_" + outcome.Mode.String()
 	for _, player := range outcome.Players {
-		if err := RecordServerIn(ctx, tx, MatchEnd, player.Account, 1, outcome.EndedAt); err != nil {
+		if err := RecordServerIn(ctx, tx, MatchEnd, player.Account, mode, winValue(player.Won), outcome.EndedAt); err != nil {
 			return err
 		}
 	}
 	return tx.Commit(ctx)
+}
+
+func winValue(won bool) int64 {
+	if won {
+		return 1
+	}
+	return 0
 }

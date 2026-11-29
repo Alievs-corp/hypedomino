@@ -8,16 +8,18 @@ namespace HypeDomino.Game.FriendLobby
 {
     public readonly struct RoomSeat
     {
-        public RoomSeat(Seat seat, string account, bool local)
+        public RoomSeat(Seat seat, string account, bool local, bool ready)
         {
             Seat = seat;
             Account = account;
             Local = local;
+            Ready = ready;
         }
 
         public Seat Seat { get; }
         public string Account { get; }
         public bool Local { get; }
+        public bool Ready { get; }
         public bool Free => string.IsNullOrEmpty(Account);
         public Team Team => SeatOrder.TeamOf(Seat);
     }
@@ -55,7 +57,12 @@ namespace HypeDomino.Game.FriendLobby
         public bool CanInvite => InRoom && Phase != LobbyPhase.Match && !Full;
         public bool CanChooseMode => IsLeader && Phase != LobbyPhase.Match;
         public bool CanGoBack => IsLeader && Phase == LobbyPhase.Teams;
-        public bool CanStart => IsLeader && Phase == LobbyPhase.Teams && SeatsFilled;
+        public bool OthersReady => ReadyBesideLeader(teamA) && ReadyBesideLeader(teamB);
+        public bool CanStart => IsLeader && Phase == LobbyPhase.Teams && SeatsFilled && OthersReady;
+        public bool CanReady => InRoom && !IsLeader && Phase == LobbyPhase.Teams && LocalSeat != Seat.Unspecified;
+        public bool LocalReady { get; private set; }
+
+        public bool ShowsReady(RoomSeat seat) => seat.Ready && !seat.Free && seat.Account != Leader;
 
         public bool CanRequestSeat(Seat seat) =>
             InRoom && !IsLeader && Phase == LobbyPhase.Teams && seat != LocalSeat && HasSeat(seat);
@@ -72,6 +79,7 @@ namespace HypeDomino.Game.FriendLobby
             BanReason = state.BanReason;
             Appeal = SanctionAppeal.FromWire(state.Appeal);
             LocalSeat = Seat.Unspecified;
+            LocalReady = false;
             members.Clear();
             members.AddRange(state.MemberAccountIds);
             ReadSeats(state);
@@ -88,8 +96,12 @@ namespace HypeDomino.Game.FriendLobby
             foreach (var seat in state.Seats)
             {
                 var local = LocalAccount.Length > 0 && seat.AccountId == LocalAccount;
-                if (local) LocalSeat = seat.Seat;
-                var placed = new RoomSeat(seat.Seat, seat.AccountId, local);
+                if (local)
+                {
+                    LocalSeat = seat.Seat;
+                    LocalReady = seat.Ready;
+                }
+                var placed = new RoomSeat(seat.Seat, seat.AccountId, local, seat.Ready);
                 (placed.Team == Team.A ? teamA : teamB).Add(placed);
             }
         }
@@ -124,6 +136,15 @@ namespace HypeDomino.Game.FriendLobby
                 if (seat.Seat == wanted) return true;
             }
             return false;
+        }
+
+        bool ReadyBesideLeader(List<RoomSeat> seats)
+        {
+            foreach (var seat in seats)
+            {
+                if (!seat.Ready && seat.Account != Leader) return false;
+            }
+            return true;
         }
 
         static bool AllTaken(List<RoomSeat> seats)

@@ -165,6 +165,10 @@ func build(ctx context.Context, config app.Config, logger *slog.Logger, sessions
 	accounts := account.New(pool)
 	signIn := auth.New(verifier, accounts, tokens, sessions, logger)
 	signIn.SetCountryHeader(config.CountryHeader)
+	signIn.EnableFarmLinks(risk.NewFarmLinks(signals, func() anticheat.Farm {
+		current, _, _ := antiCheat.Current()
+		return current.Farm()
+	}, config.Risk.CollusionWeight, config.NetworkHashKey, systemClock{}, logger), config.RateLimit.IPHeader)
 	if len(config.BotTokenSecret) > 0 {
 		signIn.EnableBotSignIn(config.BotTokenSecret, accounts, time.Now)
 		logger.Warn("bot sign-in enabled", "environment", config.Environment)
