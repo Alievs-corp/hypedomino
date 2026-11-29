@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using HypeDomino.Core.Config;
 using HypeDomino.Game.Analytics;
 using HypeDomino.Game.Screens;
 using HypeDomino.Game.Tutorial;
@@ -19,11 +20,13 @@ namespace HypeDomino.Game
         readonly Dictionary<ScreenView, string> screenIds = new();
         readonly Transform nav;
 
-        public ScreenHost(ScreenStack stack, GameStrings strings, SettingsModel settings, TutorialOffer tutorial)
+        public ScreenHost(ScreenStack stack, GameStrings strings, SettingsModel settings, TutorialOffer tutorial, FeatureFlags flags = null)
         {
             this.stack = stack;
             Strings = strings;
             Tutorial = tutorial;
+            Flags = flags ?? new FeatureFlags();
+            Sections = new FlaggedSections(Flags);
             stack.TopShown += TopShown;
             screens[AppState.Login] = LoginScreens.Login(this);
             screens[AppState.Lobby] = LobbyScreens.Lobby(this, out nav);
@@ -32,9 +35,9 @@ namespace HypeDomino.Game
             screens[AppState.Maintenance] = NoticeScreens.Maintenance(this);
             PrivacyNotice = FirstLaunchScreens.PrivacyNotice(this);
             Promo = PromoScreens.Promo(this);
-            Nav("ui.plain.nav.pass", PassScreens.Pass(this));
-            Nav(PromoScreens.NavKey, Promo);
-            Nav("ui.plain.nav.shop", ShopScreens.Shop(this));
+            Nav("ui.plain.nav.pass", PassScreens.Pass(this), FeatureFlagKeys.Pass);
+            Nav(PromoScreens.NavKey, Promo, FeatureFlagKeys.PromoCodes);
+            Nav("ui.plain.nav.shop", ShopScreens.Shop(this), FeatureFlagKeys.Shop);
             Nav(SettingsScreens.NavKey, SettingsScreens.Settings(this, settings));
             Nav(RankingScreens.NavKey, RankingScreens.Ranking(this));
             Nav(CollectionScreens.NavKey, CollectionScreens.Collection(this));
@@ -48,6 +51,10 @@ namespace HypeDomino.Game
         public GameStrings Strings { get; }
 
         public TutorialOffer Tutorial { get; }
+
+        public FeatureFlags Flags { get; }
+
+        public FlaggedSections Sections { get; }
 
         public ScreenView Promo { get; }
 
@@ -85,6 +92,8 @@ namespace HypeDomino.Game
         }
 
         void Nav(string labelKey, ScreenView screen) => PushButton(nav, labelKey, screen);
+
+        void Nav(string labelKey, ScreenView screen, string flagKey) => Sections.Show(PushButton(nav, labelKey, screen).gameObject, flagKey);
 
         void TopShown(ScreenView screen)
         {

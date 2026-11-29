@@ -29,6 +29,14 @@ namespace HypeDomino.Game.Shop
         };
     }
 
+    public static class OfferKinds
+    {
+        public const string Pass = "pass";
+        public const string PassLevels = "pass_levels";
+
+        public static bool IsPass(string kind) => kind == Pass || kind == PassLevels;
+    }
+
     public readonly struct OfferPrice
     {
         OfferPrice(Balance amount, string productId)
@@ -172,19 +180,22 @@ namespace HypeDomino.Game.Shop
             return clock != null && clock.TrySecondsLeft(EndsUnixMs, nowSeconds, out seconds);
         }
 
-        public static bool TryFrom(SectionReply section, out ShopSection shown)
+        public static bool TryFrom(SectionReply section, out ShopSection shown) => TryFrom(section, true, out shown);
+
+        public static bool TryFrom(SectionReply section, bool withPass, out ShopSection shown)
         {
             shown = null;
             if (section == null) return false;
             var endsUnixMs = 0UL;
             if (!string.IsNullOrEmpty(section.ends_at) && !ServerClock.TryReadUnixMs(section.ends_at, out endsUnixMs)) return false;
             var replies = section.offers ?? Array.Empty<OfferReply>();
-            var offers = new OfferCard[replies.Length];
-            for (var i = 0; i < replies.Length; i++)
+            var offers = new List<OfferCard>(replies.Length);
+            foreach (var reply in replies)
             {
-                if (!OfferCard.TryFrom(replies[i], endsUnixMs, out offers[i])) return false;
+                if (!OfferCard.TryFrom(reply, endsUnixMs, out var card)) return false;
+                if (withPass || !OfferKinds.IsPass(card.Kind)) offers.Add(card);
             }
-            shown = new ShopSection(section.section, ShopSectionKeys.Title(section.section), endsUnixMs, offers);
+            shown = new ShopSection(section.section, ShopSectionKeys.Title(section.section), endsUnixMs, offers.ToArray());
             return true;
         }
     }
@@ -202,7 +213,9 @@ namespace HypeDomino.Game.Shop
         public long Version { get; }
         public ShopSection[] Sections { get; }
 
-        public static bool TryRead(string body, out ShopShowcase showcase)
+        public static bool TryRead(string body, out ShopShowcase showcase) => TryRead(body, true, out showcase);
+
+        public static bool TryRead(string body, bool withPass, out ShopShowcase showcase)
         {
             showcase = null;
             if (string.IsNullOrEmpty(body)) return false;
@@ -215,17 +228,19 @@ namespace HypeDomino.Game.Shop
             {
                 return false;
             }
-            return OfferCompensation.TryReadInto(body, reply) && TryRead(reply, out showcase);
+            return OfferCompensation.TryReadInto(body, reply) && TryRead(reply, withPass, out showcase);
         }
 
-        public static bool TryRead(ShopReply reply, out ShopShowcase showcase)
+        public static bool TryRead(ShopReply reply, out ShopShowcase showcase) => TryRead(reply, true, out showcase);
+
+        public static bool TryRead(ShopReply reply, bool withPass, out ShopShowcase showcase)
         {
             showcase = null;
             if (reply?.sections == null) return false;
             var sections = new List<ShopSection>(reply.sections.Length);
             foreach (var section in reply.sections)
             {
-                if (!ShopSection.TryFrom(section, out var shown)) return false;
+                if (!ShopSection.TryFrom(section, withPass, out var shown)) return false;
                 if (shown.TitleKey == null || shown.Offers.Length == 0) continue;
                 sections.Add(shown);
             }

@@ -60,8 +60,8 @@ func (s *Store) addXpIn(ctx context.Context, tx pgx.Tx, account string, season S
 	if _, err := s.grantLevels(ctx, tx, account, season, version, unlocked(progress), before+1, after, now); err != nil {
 		return false, err
 	}
-	if after > before {
-		if err := analytics.RecordServerIn(ctx, tx, analytics.PassLevel, account, after-before, now); err != nil {
+	for level := before + 1; level <= after; level++ {
+		if err := analytics.RecordServerIn(ctx, tx, analytics.PassLevel, account, season.ID, int64(level), now); err != nil {
 			return false, err
 		}
 	}

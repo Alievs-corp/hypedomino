@@ -29,12 +29,17 @@ namespace HypeDomino.Net.Api
         public const string Authorization = "Authorization";
         public const string RetryAfter = "Retry-After";
 
-        public static HttpRequestPlan Plan(string baseUrl, string method, string pathAndQuery, string body, string authorization, string mac, IReadOnlyList<ApiHeader> extraHeaders)
+        public static HttpRequestPlan Plan(string baseUrl, string method, string pathAndQuery, string body, string authorization, string mac, IReadOnlyList<ApiHeader> extraHeaders) =>
+            Plan(baseUrl, method, pathAndQuery, body, authorization, mac, extraHeaders, null);
+
+        public static HttpRequestPlan Plan(string baseUrl, string method, string pathAndQuery, string body, string authorization, string mac, IReadOnlyList<ApiHeader> extraHeaders,
+            IReadOnlyList<ApiHeader> buildHeaders)
         {
             var headers = new List<ApiHeader>();
             if (body != null) headers.Add(new ApiHeader(ContentType, JsonMediaType));
             if (authorization != null) headers.Add(new ApiHeader(Authorization, authorization));
             if (mac != null) headers.Add(new ApiHeader(RequestMac.Header, mac));
+            if (buildHeaders != null) headers.AddRange(buildHeaders);
             if (extraHeaders != null) headers.AddRange(extraHeaders);
             var bytes = body == null ? null : Encoding.UTF8.GetBytes(body);
             return new HttpRequestPlan(baseUrl.TrimEnd('/') + pathAndQuery, method, bytes, headers);

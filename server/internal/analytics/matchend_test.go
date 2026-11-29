@@ -35,10 +35,10 @@ func queueOutcome(t *testing.T, pool *pgxpool.Pool, outcome matchstore.Outcome) 
 func matchEnds(t *testing.T, pool *pgxpool.Pool) int {
 	t.Helper()
 	var count, identified int
-	err := pool.QueryRow(context.Background(), `select count(*), count(*) filter (where analytics_id is not null or client_time_ms is not null or label <> '' or value <> 0 or received_at <> $2)
+	err := pool.QueryRow(context.Background(), `select count(*), count(*) filter (where analytics_id is not null or client_time_ms is not null or received_at <> $2)
 		from analytics_events where name = $1`, analytics.MatchEnd, now).Scan(&count, &identified)
 	if err != nil || identified != 0 {
-		t.Fatalf("match_end events: %d with an id, a device time, a label, a value or another time, %v", identified, err)
+		t.Fatalf("match_end events: %d with an id, a device time or another time, %v", identified, err)
 	}
 	return count
 }
@@ -59,6 +59,26 @@ func TestTheAnalyticsRelayWritesOneAnonymousMatchEndPerPlayerOnce(t *testing.T) 
 	}
 	if got := matchEnds(t, pool); got != 5 {
 		t.Fatalf("%d match_end events, want one per player of both matches", got)
+	}
+}
+
+func TestMatchEndIsLabeledWithTheQueueModeAndValuedOneForAWin(t *testing.T) {
+	_, pool := dbtest.Fresh(t)
+	ctx := context.Background()
+	queueOutcome(t, pool, matchstore.Outcome{Match: "m1", Mode: rules.Mode1v1, Kind: matchstore.KindRanked, EndedAt: now, Players: []matchstore.PlayerOutcome{{Account: playerA, Won: true}, {Account: playerB}}})
+	queueOutcome(t, pool, matchstore.Outcome{Match: "m2", Mode: rules.Mode2v2, Kind: matchstore.KindCasual, EndedAt: now, Players: []matchstore.PlayerOutcome{{Account: playerA, Won: true}, {Account: playerB, Won: true}, {Account: playerC}, {Account: playerD}}})
+	queueOutcome(t, pool, matchstore.Outcome{Match: "m3", Mode: rules.Mode2v2, Kind: matchstore.KindRanked, Cancelled: true, EndedAt: now, Players: []matchstore.PlayerOutcome{{Account: playerA}, {Account: playerB}}})
+	queueOutcome(t, pool, matchstore.Outcome{Match: "m4", Mode: rules.Mode1v1, Kind: matchstore.KindCustom, EndedAt: now, Players: []matchstore.PlayerOutcome{{Account: playerC, Won: true}}})
+	if _, err := matchstore.NewRelay(matchstore.New(pool), analytics.NewStore(pool), matchstore.TopicAnalytics, 0, nil).Once(ctx); err != nil {
+		t.Fatal(err)
+	}
+	var events string
+	if err := pool.QueryRow(ctx, `select string_agg(label || ' ' || value, ', ' order by label, value) from analytics_events where name = $1`, analytics.MatchEnd).Scan(&events); err != nil {
+		t.Fatal(err)
+	}
+	want := "casual_2v2 0, casual_2v2 0, casual_2v2 1, casual_2v2 1, custom_1v1 1, ranked_1v1 0, ranked_1v1 1, ranked_2v2 0, ranked_2v2 0"
+	if events != want {
+		t.Fatalf("match_end events %q, want %q", events, want)
 	}
 }
 

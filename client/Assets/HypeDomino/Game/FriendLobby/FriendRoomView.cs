@@ -30,6 +30,8 @@ namespace HypeDomino.Game.FriendLobby
         [SerializeField] Button startOneVsOne;
         [SerializeField] Button startTwoVsTwo;
         [SerializeField] Button startMatch;
+        [SerializeField] Button ready;
+        [SerializeField] Button unready;
         [SerializeField] Button back;
         [SerializeField] CanvasGroup emojiRoot;
         [SerializeField] Button wheel;
@@ -77,13 +79,15 @@ namespace HypeDomino.Game.FriendLobby
             startTwoVsTwo = twoVsTwoButton;
         }
 
-        public void ConfigureTeams(RoomMemberCell[] teamACells, RoomMemberCell[] teamBCells, RoomMemberCell[] waitingCells, Button startMatchButton, Button backButton)
+        public void ConfigureTeams(RoomMemberCell[] teamACells, RoomMemberCell[] teamBCells, RoomMemberCell[] waitingCells, Button startMatchButton, Button readyButton, Button unreadyButton, Button backButton)
         {
             Unbind();
             teamASeats = teamACells;
             teamBSeats = teamBCells;
             waiting = waitingCells;
             startMatch = startMatchButton;
+            ready = readyButton;
+            unready = unreadyButton;
             back = backButton;
             teamATaps = null;
             teamBTaps = null;
@@ -136,6 +140,8 @@ namespace HypeDomino.Game.FriendLobby
             startOneVsOne.onClick.AddListener(OnStartOneVsOne);
             startTwoVsTwo.onClick.AddListener(OnStartTwoVsTwo);
             startMatch.onClick.AddListener(OnStartMatch);
+            ready.onClick.AddListener(OnReady);
+            unready.onClick.AddListener(OnUnready);
             back.onClick.AddListener(OnBack);
             link.Members.Changed += Redraw;
             strings.Changed += Redraw;
@@ -170,6 +176,8 @@ namespace HypeDomino.Game.FriendLobby
             startOneVsOne.onClick.RemoveListener(OnStartOneVsOne);
             startTwoVsTwo.onClick.RemoveListener(OnStartTwoVsTwo);
             startMatch.onClick.RemoveListener(OnStartMatch);
+            ready.onClick.RemoveListener(OnReady);
+            unready.onClick.RemoveListener(OnUnready);
             back.onClick.RemoveListener(OnBack);
             link.Members.Changed -= Redraw;
             strings.Changed -= Redraw;
@@ -213,6 +221,15 @@ namespace HypeDomino.Game.FriendLobby
         void OnStartMatch()
         {
             if (room.CanStart) commands.TryStart(session);
+        }
+
+        void OnReady() => MarkReady(true);
+
+        void OnUnready() => MarkReady(false);
+
+        void MarkReady(bool on)
+        {
+            if (room.CanReady && room.LocalReady != on) commands.TryReady(session, on);
         }
 
         void OnBack()
@@ -265,6 +282,8 @@ namespace HypeDomino.Game.FriendLobby
             startTwoVsTwo.gameObject.SetActive(room.CanChooseMode);
             startMatch.gameObject.SetActive(room.IsLeader);
             startMatch.interactable = room.CanStart;
+            ready.gameObject.SetActive(room.CanReady && !room.LocalReady);
+            unready.gameObject.SetActive(room.CanReady && room.LocalReady);
             back.gameObject.SetActive(room.CanGoBack);
             ShowMembers();
             ShowSeats(teamASeats, room.TeamA);
@@ -385,7 +404,7 @@ namespace HypeDomino.Game.FriendLobby
             var all = link.Members.All;
             for (var at = 0; at < members.Length; at++)
             {
-                if (at < all.Count) members[at].Show(all[at], stage, manifest.Current, false);
+                if (at < all.Count) members[at].Show(all[at], stage, manifest.Current, false, false);
                 else members[at].Hide();
             }
         }
@@ -396,7 +415,7 @@ namespace HypeDomino.Game.FriendLobby
             {
                 if (at >= seats.Count) cells[at].Hide();
                 else if (seats[at].Free) cells[at].ShowFree();
-                else ShowAccount(cells[at], seats[at].Account);
+                else ShowAccount(cells[at], seats[at].Account, room.ShowsReady(seats[at]));
             }
         }
 
@@ -404,12 +423,12 @@ namespace HypeDomino.Game.FriendLobby
         {
             for (var at = 0; at < waiting.Length; at++)
             {
-                if (at < room.Waiting.Count) ShowAccount(waiting[at], room.Waiting[at]);
+                if (at < room.Waiting.Count) ShowAccount(waiting[at], room.Waiting[at], false);
                 else waiting[at].Hide();
             }
         }
 
-        void ShowAccount(RoomMemberCell cell, string account)
+        void ShowAccount(RoomMemberCell cell, string account, bool ready)
         {
             var index = link.Members.IndexOf(account);
             if (index < 0)
@@ -417,7 +436,7 @@ namespace HypeDomino.Game.FriendLobby
                 cell.ShowFree();
                 return;
             }
-            cell.Show(link.Members.All[index], stage, manifest.Current, account == selected);
+            cell.Show(link.Members.All[index], stage, manifest.Current, account == selected, ready);
         }
     }
 }
