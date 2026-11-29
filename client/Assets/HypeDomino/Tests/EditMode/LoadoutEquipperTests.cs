@@ -72,6 +72,9 @@ namespace HypeDomino.Tests.EditMode
             public void Delete(string key) => values.Remove(key);
         }
 
+        const string Starter = "avatar.starter";
+        const string MoonOwl = "avatar.moon_owl";
+
         Api api;
         LoadoutEquipper equipper;
         CosmeticCollection avatars;
@@ -97,9 +100,18 @@ namespace HypeDomino.Tests.EditMode
 
         EquipRequest WearStarter()
         {
-            Assert.IsTrue(avatars.TryEquip(0, out var request));
+            Assert.IsTrue(avatars.TryEquip(IndexOf(Starter), out var request));
             return request;
         }
+
+        int IndexOf(string itemId)
+        {
+            for (var at = 0; at < avatars.Count; at++)
+                if (avatars[at].Item.Id == itemId) return at;
+            throw new AssertionException(itemId + " is not shown");
+        }
+
+        bool Wears(string itemId) => avatars[IndexOf(itemId)].Equipped;
 
         [Test]
         public void EquipSendsTheIntentAndTheLoadoutChangesOnlyFromTheServersReply()
@@ -111,8 +123,8 @@ namespace HypeDomino.Tests.EditMode
             Assert.AreEqual("/inventory/equip", api.Requests[0].PathAndQuery);
             Assert.AreEqual(@"{""slot"":""avatar"",""items"":[""avatar.starter""]}", api.Requests[0].Body);
             Assert.IsEmpty(results);
-            Assert.IsFalse(avatars[0].Equipped);
-            Assert.IsTrue(avatars[1].Equipped);
+            Assert.IsFalse(Wears(Starter));
+            Assert.IsTrue(Wears(MoonOwl));
 
             api.Requests[0].Done(new HttpReply(200, @"{""loadout"":{""avatar"":""avatar.starter""}}"));
             Assert.IsFalse(equipper.Busy);
@@ -122,8 +134,8 @@ namespace HypeDomino.Tests.EditMode
             Assert.IsFalse(results[0].InventoryStale);
 
             avatars.Apply(results[0].Equipped);
-            Assert.IsTrue(avatars[0].Equipped);
-            Assert.IsFalse(avatars[1].Equipped);
+            Assert.IsTrue(Wears(Starter));
+            Assert.IsFalse(Wears(MoonOwl));
         }
 
         [Test]
@@ -179,8 +191,8 @@ namespace HypeDomino.Tests.EditMode
             Assert.IsNull(results[0].Equipped);
 
             avatars.Apply(results[0].Equipped);
-            Assert.IsFalse(avatars[0].Equipped);
-            Assert.IsTrue(avatars[1].Equipped);
+            Assert.IsFalse(Wears(Starter));
+            Assert.IsTrue(Wears(MoonOwl));
         }
 
         [Test]
