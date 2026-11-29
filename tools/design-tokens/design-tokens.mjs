@@ -201,6 +201,7 @@ function motionErrors(motion) {
     const valid = Array.isArray(points) && points.length === 4 && points.every(Number.isFinite) && [points[0], points[2]].every((x) => x >= 0 && x <= 1);
     if (!valid) errors.push(`motion.easing.${name}: needs four numbers with x1 and x2 in [0, 1]`);
   }
+  if (!Number.isInteger(motion.shakeFrequencyHz) || motion.shakeFrequencyHz <= 0) errors.push(`motion.shakeFrequencyHz: ${motion.shakeFrequencyHz} is not a positive integer`);
   return errors;
 }
 
@@ -528,7 +529,7 @@ export function csharpTokens(tokens) {
     csharpClass("TokenEasing", Object.entries(motion.easing).map(([name, points]) => `public static readonly Vector4 ${pascal(name)} = new Vector4(${points.map(floatLiteral).join(", ")});`)),
     csharpClass("TokenElevation", elevationMembers(tokens.elevation)),
     csharpClass("TokenGlow", glowMembers(tokens.glow)),
-    csharpClass("TokenMotion", [`public const float PressScale = ${floatLiteral(motion.pressScale)};`, `public const float PanelEnterScale = ${floatLiteral(motion.panelEnterScale)};`, `public const int MaxPresentationLagMs = ${intLiteral(["motion", "maxPresentationLagMs"], motion.maxPresentationLagMs)};`]),
+    csharpClass("TokenMotion", [`public const float PressScale = ${floatLiteral(motion.pressScale)};`, `public const float PanelEnterScale = ${floatLiteral(motion.panelEnterScale)};`, `public const int MaxPresentationLagMs = ${intLiteral(["motion", "maxPresentationLagMs"], motion.maxPresentationLagMs)};`, `public const int ShakeFrequencyHz = ${intLiteral(["motion", "shakeFrequencyHz"], motion.shakeFrequencyHz)};`]),
     csharpClass("TokenEffectLevel", levels.flatMap((name) => [
       `public const int ${pascal(name)}MaxAnimatedCosmetics = ${intLiteral(["effects", "levels", name, "maxAnimatedCosmetics"], tokens.effects.levels[name].maxAnimatedCosmetics)};`,
       `public const float ${pascal(name)}WorkTimeP95Ms = ${floatLiteral(tokens.effects.levels[name].workTimeP95Ms)};`,
