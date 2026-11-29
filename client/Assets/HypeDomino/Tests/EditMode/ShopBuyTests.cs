@@ -107,6 +107,8 @@ namespace HypeDomino.Tests.EditMode
 
         [TestCase(ApiOutcome.RateLimited, 429, "rate_limited", ShopBuyOutcome.RateLimited, "shop.buy.rate_limited")]
         [TestCase(ApiOutcome.Unavailable, 503, "purchases.disabled", ShopBuyOutcome.PurchasesDisabled, "shop.buy.purchases_disabled")]
+        [TestCase(ApiOutcome.Unavailable, 503, "shop.disabled", ShopBuyOutcome.PurchasesDisabled, "shop.buy.purchases_disabled")]
+        [TestCase(ApiOutcome.Unavailable, 503, "pass.disabled", ShopBuyOutcome.PurchasesDisabled, "shop.buy.purchases_disabled")]
         [TestCase(ApiOutcome.Unavailable, 503, "shop.unavailable", ShopBuyOutcome.Failed, "notice.generic")]
         [TestCase(ApiOutcome.Unavailable, 500, "internal", ShopBuyOutcome.Failed, "notice.generic")]
         [TestCase(ApiOutcome.Offline, HttpReply.NoResponse, null, ShopBuyOutcome.Offline, "shop.buy.offline")]

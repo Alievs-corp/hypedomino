@@ -192,7 +192,7 @@ namespace HypeDomino.Game.Shop
             ApiOutcome.SignInRequired => ShopPurchaseOutcome.SignInRequired,
             ApiOutcome.RateLimited => ShopPurchaseOutcome.RateLimited,
             ApiOutcome.Rejected => Refusal(reply.Error),
-            ApiOutcome.Unavailable when reply.Error == "purchases.disabled" => ShopPurchaseOutcome.PurchasesDisabled,
+            ApiOutcome.Unavailable when reply.Error is "purchases.disabled" or "shop.disabled" or "pass.disabled" => ShopPurchaseOutcome.PurchasesDisabled,
             ApiOutcome.Unavailable => serverError,
             _ => ShopPurchaseOutcome.Failed,
         };
@@ -207,7 +207,7 @@ namespace HypeDomino.Game.Shop
             "offer.unsupported" => ShopPurchaseOutcome.Unsupported,
             "offer.in_game_only" => ShopPurchaseOutcome.InGameOnly,
             "purchase.blocked" => ShopPurchaseOutcome.PurchaseBlocked,
-            "purchases.disabled" => ShopPurchaseOutcome.PurchasesDisabled,
+            "purchases.disabled" or "shop.disabled" or "pass.disabled" => ShopPurchaseOutcome.PurchasesDisabled,
             "purchase.platform_unavailable" => ShopPurchaseOutcome.StoreUnavailable,
             "pass.no_season" => ShopPurchaseOutcome.NoPassSeason,
             "receipt.malformed" or "receipt.signature" or "receipt.unknown" or "receipt.account" or "receipt.reused"

@@ -133,7 +133,7 @@ namespace HypeDomino.Game.Shop
             "offer.store_only" => ShopBuyOutcome.StoreOnly,
             "offer.in_game_only" => ShopBuyOutcome.InGameOnly,
             "purchase.blocked" => ShopBuyOutcome.PurchaseBlocked,
-            "purchases.disabled" => ShopBuyOutcome.PurchasesDisabled,
+            "purchases.disabled" or "shop.disabled" or "pass.disabled" => ShopBuyOutcome.PurchasesDisabled,
             _ => ShopBuyOutcome.Failed,
         };
     }

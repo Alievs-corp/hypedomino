@@ -37,6 +37,7 @@ namespace HypeDomino.Game
         public static FriendRoom Room { get; private set; }
         public static ShopLoader Shop { get; private set; }
         public static ShopCheckout Checkout { get; private set; }
+        public static StoreRecovery Recovery { get; private set; }
         public static PassLoader Pass { get; private set; }
         public static PassLevelBuyer PassLevels { get; private set; }
         public static MissionLoader Missions { get; private set; }
@@ -98,7 +99,7 @@ namespace HypeDomino.Game
             FriendLobbyBoot.Start(session, Room, Lobby, Api, Auth);
             RoomLinkBoot.Start(AppBoot.Flow, session, Room, Lobby);
             BuildLoaders(Api);
-            Checkout = new ShopCheckout(new ShopBuyer(Api), new ShopPurchase(Api, new NoStoreBilling(), Integrity.Request, AnalyticsBoot.Queue));
+            BuildCheckout(Api, Integrity, session);
             Language = new LanguageSync(Api, LanguageBoot.Choice);
             session.HelloReceived += SyncLanguage;
             PrivacyBoot.Start(Api, Auth, session);
@@ -153,6 +154,36 @@ namespace HypeDomino.Game
             Inventory = new InventoryLoader(api);
             Medals = new MedalLoader(api);
             Profile = new ProfileLoader(api);
+        }
+
+        static StorePlatform? StoreOf(RuntimePlatform platform) => platform switch
+        {
+            RuntimePlatform.Android => StorePlatform.Google,
+            RuntimePlatform.IPhonePlayer => StorePlatform.Apple,
+            _ => null,
+        };
+
+        static bool ShopOpen() => ContentBoot.Flags == null || ContentBoot.Flags.IsEnabled(ShopPurchase.ShopFlag, true);
+
+        static void BuildCheckout(ApiClient api, IntegrityProofs integrity, Session session)
+        {
+            var store = StoreOf(Application.platform);
+            if (store == null)
+            {
+                Checkout = new ShopCheckout(new ShopBuyer(api), new ShopPurchase(api, new NoStoreBilling(), integrity.Request, AnalyticsBoot.Queue, ShopOpen));
+                return;
+            }
+            var billing = new StoreFrontBilling(new UnityStoreFront(store.Value));
+            var purchase = new ShopPurchase(api, billing, integrity.Request, AnalyticsBoot.Queue, ShopOpen);
+            Checkout = new ShopCheckout(new ShopBuyer(api), purchase);
+            Recovery = new StoreRecovery(api, billing, purchase);
+            session.HelloReceived += ResumeStoreRecovery;
+            billing.Connect();
+        }
+
+        static void ResumeStoreRecovery(ServerHello hello)
+        {
+            if (hello.Status == HelloStatus.Accepted) Recovery.Resume();
         }
 
         static void SyncLanguage(ServerHello hello)
