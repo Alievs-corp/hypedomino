@@ -198,6 +198,29 @@ namespace HypeDomino.Tests.PlayMode
         }
 
         [Test]
+        public void ARefreshShowsTheNewProgress()
+        {
+            Load(BoardJson);
+
+            Assert.IsTrue(loader.Refresh());
+            api.Replies[1](new HttpReply(200, BoardJson.Replace(@"""progress"":1450", @"""progress"":1480")));
+
+            Assert.AreEqual("1.480", TextOf(ShownRows()[1], "Progress"));
+        }
+
+        [Test]
+        public void AFailedRefreshKeepsTheShownBoard()
+        {
+            Load(BoardJson);
+
+            loader.Refresh();
+            api.Replies[1](new HttpReply(500, "{}"));
+
+            Assert.AreEqual(2, ShownRows().Count);
+            Assert.AreEqual("1.450", TextOf(ShownRows()[1], "Progress"));
+        }
+
+        [Test]
         public void AFailedLoadShowsNoRows()
         {
             Load(BoardJson);

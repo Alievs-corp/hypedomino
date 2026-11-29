@@ -25,5 +25,6 @@ func (g PoolGauges) WriteTo(w io.Writer) (int64, error) {
 	metrics.WriteGauge(&out, "hd_db_connections_acquired", "PostgreSQL connections in use.", float64(stat.AcquiredConns()))
 	metrics.WriteGauge(&out, "hd_db_acquire_waits", "Acquires since start that waited for a connection because none was idle.", float64(stat.EmptyAcquireCount()))
 	metrics.WriteGauge(&out, "hd_db_acquire_canceled", "Acquires since start canceled before a connection was free.", float64(stat.CanceledAcquireCount()))
+	queryDurations.WriteTo(&out)
 	return out.WriteTo(w)
 }
