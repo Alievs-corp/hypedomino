@@ -64,9 +64,10 @@ func (d Device) Validate() error {
 }
 
 type Message struct {
-	Category Category
-	TitleKey string
-	BodyKey  string
+	Category          Category
+	TitleKey          string
+	BodyKey           string
+	IgnoresQuietHours bool
 }
 
 type Sender interface {

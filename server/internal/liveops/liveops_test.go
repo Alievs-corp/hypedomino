@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/Alievs-corp/hypedomino/server/internal/push"
 )
 
 func documentedRows(t *testing.T, path, header string) map[string][]string {
@@ -171,6 +173,37 @@ func TestTheAppealSettingsFallBackToTheirDefaults(t *testing.T) {
 	}
 }
 
+func TestThePushHourKeysMatchTheConfigTableOfThePushSpec(t *testing.T) {
+	documented := documentedRows(t, "../../../docs/push.md", "| Key | Default | Min | Max | Meaning |\n|---|---|---|---|---|\n")
+	pushKeys := keysWithPrefix("Push")
+	if len(documented) != 3 || len(pushKeys) != 3 {
+		t.Fatalf("push.md lists %d keys, code has %d", len(documented), len(pushKeys))
+	}
+	for _, key := range pushKeys {
+		row := documented[key.Name]
+		if len(row) < 3 || key.Max == nil || row[0] != strconv.Itoa(key.Default) || row[1] != strconv.Itoa(key.Min) || row[2] != strconv.Itoa(*key.Max) {
+			t.Fatalf("%s: spec %v, code default %d min %d max %v", key.Name, row, key.Default, key.Min, key.Max)
+		}
+	}
+}
+
+func TestThePushHoursFallBackToTheOwnerDefaults(t *testing.T) {
+	tests := []struct {
+		name   string
+		values Values
+		want   push.Hours
+	}{
+		{"none published", nil, push.Hours{QuietStart: 22, QuietEnd: 9, Scheduled: 18}},
+		{"scheduled only", Values{PushScheduledHour: 19}, push.Hours{QuietStart: 22, QuietEnd: 9, Scheduled: 19}},
+		{"every key", Values{PushQuietStartHour: 23, PushQuietEndHour: 8, PushScheduledHour: 20}, push.Hours{QuietStart: 23, QuietEnd: 8, Scheduled: 20}},
+	}
+	for _, test := range tests {
+		if got := test.values.PushHours(); got != test.want {
+			t.Errorf("%s: %+v, want %+v", test.name, got, test.want)
+		}
+	}
+}
+
 func TestSnapshotsAreCheckedAgainstTheKeys(t *testing.T) {
 	tests := []struct {
 		name string
@@ -187,6 +220,8 @@ func TestSnapshotsAreCheckedAgainstTheKeys(t *testing.T) {
 		{"analytics bounds", `{"AnalyticsBatchSize": 400, "AnalyticsQueueLimit": 5000, "AnalyticsFlushSeconds": 3600}`, Values{"AnalyticsBatchSize": 400, "AnalyticsQueueLimit": 5000, "AnalyticsFlushSeconds": 3600}},
 		{"queue sla bounds", `{"ReviewSlaHours": 1, "ReportSlaHours": 720, "AppealSlaHours": 1}`, Values{"ReviewSlaHours": 1, "ReportSlaHours": 720, "AppealSlaHours": 1}},
 		{"appeal bounds", `{"AppealTextMaxLength": 2000, "AppealTokenMinutes": 5}`, Values{"AppealTextMaxLength": 2000, "AppealTokenMinutes": 5}},
+		{"push hours", `{"PushQuietStartHour": 23, "PushQuietEndHour": 8, "PushScheduledHour": 20}`, Values{"PushQuietStartHour": 23, "PushQuietEndHour": 8, "PushScheduledHour": 20}},
+		{"no quiet hours", `{"PushQuietStartHour": 0, "PushQuietEndHour": 0, "PushScheduledHour": 3}`, Values{"PushQuietStartHour": 0, "PushQuietEndHour": 0, "PushScheduledHour": 3}},
 		{"queue limit equal to the batch", `{"AnalyticsBatchSize": 1, "AnalyticsQueueLimit": 1, "AnalyticsFlushSeconds": 10}`, Values{"AnalyticsBatchSize": 1, "AnalyticsQueueLimit": 1, "AnalyticsFlushSeconds": 10}},
 	}
 	for _, test := range tests {
@@ -222,6 +257,10 @@ func TestSnapshotsAreCheckedAgainstTheKeys(t *testing.T) {
 		"appeal text above its maximum": `{"AppealTextMaxLength": 2001}`,
 		"appeal token below 5 minutes":  `{"AppealTokenMinutes": 4}`,
 		"appeal token above a day":      `{"AppealTokenMinutes": 1441}`,
+		"quiet start of 24":             `{"PushQuietStartHour": 24}`,
+		"negative quiet end":            `{"PushQuietEndHour": -1}`,
+		"scheduled in the quiet hours":  `{"PushScheduledHour": 23}`,
+		"quiet hours over the default":  `{"PushQuietStartHour": 17}`,
 	} {
 		if _, err := Parse([]byte(raw)); !errors.Is(err, ErrInvalid) {
 			t.Errorf("%s accepted: %v", name, err)
