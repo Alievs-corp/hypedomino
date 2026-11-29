@@ -36,13 +36,14 @@ namespace HypeDomino.Game.Match
         [SerializeField] RectTransform dealOrigin;
         [SerializeField] RectTransform drawOrigin;
         [SerializeField] HandSummaryView summary;
+        [SerializeField] Image[] tileShadows = Array.Empty<Image>();
 
         UnityAction[] tileTaps = Array.Empty<UnityAction>();
         MatchHost host;
         Connection connection;
         GameStrings strings;
         TweenPool arrivalPool = TweenPool.For(EffectLevel.Medium);
-        TransformTweenSink arrivalSink;
+        BoardTileSink arrivalSink;
         Vector3[] restPositions = Array.Empty<Vector3>();
         EffectLevel level = EffectLevel.Medium;
         bool reduceMotion;
@@ -58,13 +59,15 @@ namespace HypeDomino.Game.Match
 
         public void Configure(TileFaceSet faces, Button[] tiles, GameObject[] marks, Button drawButton, Button passButton, Button endTurnButton, Image ring,
             TMP_Text networkText, TMP_Text afkText, Button takeBackButton, TMP_Text takeBackLabel, TMP_Text[] badges, CanvasGroup[] passGroups,
-            RectTransform dealFrom, RectTransform drawFrom, HandSummaryView summaryView = null)
+            RectTransform dealFrom, RectTransform drawFrom, HandSummaryView summaryView = null, Image[] shadows = null)
         {
             Unbind();
             faceSet = faces;
             handTiles = tiles ?? Array.Empty<Button>();
             legalMarks = marks ?? Array.Empty<GameObject>();
             if (legalMarks.Length != handTiles.Length) throw new ArgumentException($"{legalMarks.Length} marks for {handTiles.Length} tiles", nameof(marks));
+            tileShadows = shadows ?? Array.Empty<Image>();
+            if (tileShadows.Length != 0 && tileShadows.Length != handTiles.Length) throw new ArgumentException($"{tileShadows.Length} shadows for {handTiles.Length} tiles", nameof(shadows));
             draw = drawButton;
             pass = passButton;
             endTurn = endTurnButton;
@@ -110,7 +113,7 @@ namespace HypeDomino.Game.Match
             pass.onClick.AddListener(Pass);
             endTurn.onClick.AddListener(EndTurn);
             takeBack.onClick.AddListener(TakeBack);
-            arrivalSink = new TransformTweenSink(moved);
+            arrivalSink = new BoardTileSink(moved, ShadowTransforms());
             arrivalsVersion = host.Hud.ArrivalsVersion;
             handVersion = noticesVersion = passVersion = summaryVersion = -1;
             Refresh();
@@ -195,9 +198,31 @@ namespace HypeDomino.Game.Match
                 var tile = hand.TileAt(index);
                 handTiles[index].image.sprite = faceSet.Face(new Domino((byte)tile.Low, (byte)tile.High));
             }
+            for (var index = 0; index < tileShadows.Length; index++)
+                ShowShadow(index, index < count, hand != null && index == hand.Selected ? TileLift.Selected : TileLift.Resting);
             SetActive(draw.gameObject, hand != null && hand.CanDraw);
             SetActive(pass.gameObject, hand != null && hand.CanPass);
             SetActive(endTurn.gameObject, hand != null && hand.CanEndTurn);
+        }
+
+        void ShowShadow(int index, bool shown, TileLift lift)
+        {
+            var shadow = tileShadows[index];
+            if (shadow.enabled != shown) shadow.enabled = shown;
+            if (!shown) return;
+            var tileAt = handTiles[index].transform.localPosition;
+            shadow.transform.localPosition = new Vector3(tileAt.x, tileAt.y - TileElevation.OffsetY(lift), tileAt.z);
+            Color tint = TokenColor.Shadow;
+            tint.a = TileElevation.Alpha(lift);
+            shadow.color = tint;
+        }
+
+        Transform[] ShadowTransforms()
+        {
+            if (tileShadows.Length == 0) return null;
+            var moved = new Transform[tileShadows.Length];
+            for (var index = 0; index < moved.Length; index++) moved[index] = tileShadows[index].transform;
+            return moved;
         }
 
         void ShowArrivals(HandArrivals arrivals, float nowMs)
