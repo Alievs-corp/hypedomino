@@ -30,11 +30,16 @@ type Pair struct {
 	RequestKey   []byte
 }
 
+type ActivityTracker interface {
+	Active(account string)
+}
+
 type Service struct {
-	signer *Signer
-	store  *Store
-	config Config
-	now    func() time.Time
+	signer   *Signer
+	store    *Store
+	config   Config
+	now      func() time.Time
+	activity ActivityTracker
 }
 
 func NewService(config Config, store *Store, now func() time.Time) (*Service, error) {
@@ -47,6 +52,10 @@ func NewService(config Config, store *Store, now func() time.Time) (*Service, er
 		return nil, err
 	}
 	return &Service{signer: signer, store: store, config: config, now: now}, nil
+}
+
+func (s *Service) TrackActivity(activity ActivityTracker) {
+	s.activity = activity
 }
 
 func (s *Service) Issue(ctx context.Context, account, device string) (Pair, error) {
@@ -62,6 +71,7 @@ func (s *Service) Refresh(ctx context.Context, refresh, device string) (Pair, er
 	if err != nil {
 		return Pair{}, err
 	}
+	s.active(f.Account)
 	return s.pair(f, next)
 }
 
@@ -90,7 +100,18 @@ func (s *Service) LogoutAll(ctx context.Context, account string) (int, error) {
 }
 
 func (s *Service) Verify(access string) (Claims, error) {
-	return s.signer.Verify(access, s.now())
+	claims, err := s.signer.Verify(access, s.now())
+	if err != nil {
+		return Claims{}, err
+	}
+	s.active(claims.Account)
+	return claims, nil
+}
+
+func (s *Service) active(account string) {
+	if s.activity != nil {
+		s.activity.Active(account)
+	}
 }
 
 func (s *Service) Authenticate(access string) (string, string, error) {
