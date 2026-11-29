@@ -201,12 +201,12 @@ namespace HypeDomino.Tests.PlayMode
         }
 
         [Test]
-        public void TheFirstFilterShowsItsItemsInManifestOrderWithUnownedItemsLocked()
+        public void TheFirstFilterShowsEquippedThenHeldThenUnownedItemsLocked()
         {
             Answer(200, InventoryJson);
 
-            Assert.AreEqual(new[] { strings.Text("cosmetic.avatar.starter.name"), strings.Text("cosmetic.avatar.comet_fox.name"), strings.Text("cosmetic.avatar.moon_owl.name") }, ShownNames());
-            Assert.AreEqual(new[] { false, true, false }, Shown("Locked"));
+            Assert.AreEqual(new[] { strings.Text("cosmetic.avatar.starter.name"), strings.Text("cosmetic.avatar.moon_owl.name"), strings.Text("cosmetic.avatar.comet_fox.name") }, ShownNames());
+            Assert.AreEqual(new[] { false, false, true }, Shown("Locked"));
             Assert.AreEqual(new[] { true, false, false }, Shown("Equipped"));
             Assert.IsFalse(filters[0].interactable);
             Assert.IsTrue(filters[1].interactable);
@@ -236,7 +236,7 @@ namespace HypeDomino.Tests.PlayMode
         {
             Answer(200, InventoryJson);
 
-            PickCell(1);
+            PickCell(2);
 
             Assert.IsTrue(preview.activeSelf);
             Assert.AreEqual(strings.Text("cosmetic.avatar.comet_fox.name"), previewName.text);
@@ -248,7 +248,7 @@ namespace HypeDomino.Tests.PlayMode
         public void EquippingSendsTheIntentAndShowsWhatTheServerConfirms()
         {
             Answer(200, InventoryJson);
-            PickCell(2);
+            PickCell(1);
             Assert.IsTrue(equip.interactable);
 
             equip.onClick.Invoke();
@@ -261,7 +261,9 @@ namespace HypeDomino.Tests.PlayMode
 
             Answer(200, @"{""loadout"":{""avatar"":""avatar.moon_owl""}}");
 
-            Assert.AreEqual(new[] { false, false, true }, Shown("Equipped"));
+            Assert.AreEqual(new[] { true, false, false }, Shown("Equipped"));
+            Assert.AreEqual(new[] { strings.Text("cosmetic.avatar.moon_owl.name"), strings.Text("cosmetic.avatar.starter.name"), strings.Text("cosmetic.avatar.comet_fox.name") }, ShownNames());
+            Assert.AreEqual(strings.Text("cosmetic.avatar.moon_owl.name"), previewName.text);
             Assert.IsTrue(previewEquipped.activeSelf);
             Assert.IsFalse(equip.interactable);
             Assert.IsFalse(message.enabled);
@@ -271,7 +273,7 @@ namespace HypeDomino.Tests.PlayMode
         public void ARefusedEquipShowsTheMessageAndReloadsTheInventory()
         {
             Answer(200, InventoryJson);
-            PickCell(2);
+            PickCell(1);
             equip.onClick.Invoke();
 
             Answer(403, "{\"error\":\"item.not_owned\"}");

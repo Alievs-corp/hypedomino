@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using HypeDomino.UI.Rarity;
 
 namespace HypeDomino.UI.Cosmetics
 {
@@ -31,6 +32,7 @@ namespace HypeDomino.UI.Cosmetics
         static readonly LoadoutReply NothingWorn = new();
 
         readonly CosmeticManifest manifest;
+        readonly RarityTable rarities;
         readonly HashSet<string> held = new();
         readonly List<CollectionEntry> shown = new();
         LoadoutReply loadout = NothingWorn;
@@ -38,7 +40,11 @@ namespace HypeDomino.UI.Cosmetics
         string type;
         string rarityId;
 
-        public CosmeticCollection(CosmeticManifest manifest) => this.manifest = manifest;
+        public CosmeticCollection(CosmeticManifest manifest, RarityTable rarities = null)
+        {
+            this.manifest = manifest;
+            this.rarities = rarities;
+        }
 
         public int Count => shown.Count;
 
@@ -101,9 +107,27 @@ namespace HypeDomino.UI.Cosmetics
                 var item = manifest[at];
                 if (item.Type != type || !IsShown(item)) continue;
                 if (rarityId != null && item.RarityId != rarityId) continue;
-                shown.Add(new CollectionEntry(item, held.Contains(item.Id), loadout.Wears(item)));
+                Insert(new CollectionEntry(item, held.Contains(item.Id), loadout.Wears(item)));
             }
         }
+
+        void Insert(CollectionEntry entry)
+        {
+            var at = shown.Count;
+            while (at > 0 && Precedes(entry, shown[at - 1])) at--;
+            shown.Insert(at, entry);
+        }
+
+        bool Precedes(CollectionEntry entry, CollectionEntry other)
+        {
+            var byGroup = GroupRank(entry).CompareTo(GroupRank(other));
+            if (byGroup != 0) return byGroup < 0;
+            return RarityOrdinal(entry.Item.RarityId) > RarityOrdinal(other.Item.RarityId);
+        }
+
+        static int GroupRank(CollectionEntry entry) => entry.Equipped ? 0 : entry.Held ? 1 : 2;
+
+        int RarityOrdinal(string rarityId) => rarities != null && rarities.TryGet(rarityId, out var tier) ? tier.Ordinal : int.MinValue;
 
         static bool IsShown(CosmeticItem item) => item.IsLive || item.Availability == CosmeticManifest.Retired;
     }
