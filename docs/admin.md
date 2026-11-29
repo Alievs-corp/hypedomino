@@ -285,10 +285,10 @@ A/B variants (owner decision O-14): a variant may change only the offer's `nameK
 
 | Field | Rule |
 |---|---|
-| `productId` | `crystals_tier1` to `crystals_tier5`, `pass_premium`, `pass_premium_plus`, `offer_starter` (`docs/economy.md` section 7). Created in both store consoles first |
+| `productId` | `crystals_tier1` to `crystals_tier5`, `pass_premium`, `pass_premium_plus`, `offer_starter` (`docs/economy.md` section 7). Created in both store consoles first. Sold by one offer only: the admin API (400 `invalid`) and `cmd/config-publish` refuse a catalog in which two offers carry the same `productId`, and the reason names both offers and the product. Offers are never removed from a published catalog, so a product stays with its offer; a new offer for the same store item needs a new product id in both consoles |
 | `crystals` | For crystal packs, entry of `CrystalPackCrystals` |
 | `usdReference` | The store base price point, held as `referenceUsd` in `store_prices` (below); the price itself is set only in the store consoles |
-| `offer` | The offer that sells it |
+| `offer` | The one offer that sells it |
 | `storeStatus` | Server: product found and active in each store |
 
 Store prices (`/store-prices`, the `store_prices` domain, `docs/economy.md` 7.4) are edited under the store products permissions:
