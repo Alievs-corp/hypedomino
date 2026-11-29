@@ -101,7 +101,7 @@ Today no code on `main` reads an environment variable. The server variables belo
 | `HD_REPORT_REJECTED_LIMIT` | No | server | `5` | `5` | No | from #155 |
 | `HD_REPORT_REJECTED_WINDOW` | No | server | `720h` | `720h` | No | from #155 |
 | `HD_REPORT_REJECTED_SILENCE` | No | server | `168h` | `168h` | No | from #155 |
-| `HD_RARITY_ORDINALS` | No | server | `common:1,rare:2,epic:3,legendary:4,mythic:5` | same | No | from #98 |
+| `HD_RARITY_ORDINALS` | No | server | `common:1,rare:2,epic:3,legendary:4,mythic:5` | same | No | from #98; fallback for table background selection before the first `rarity` publish only (`docs/rarity.md` section 5) |
 | `HD_SHOP_CATALOG` | No | server | empty (shop closed until a publish) | `/etc/hypedomino/shop.json` | No | from #104 |
 | `HD_SHOP_DAILY_SLOTS` | No | server, admin-api | `4` | `4` | No | from #104; admin-api from #139 |
 | `HD_SHOP_WEEKLY_SLOTS` | No | server, admin-api | `2` | `2` | No | from #104; admin-api from #139 |
@@ -134,7 +134,7 @@ Today no code on `main` reads an environment variable. The server variables belo
 | `HD_DELETION_LOG_ACCESS_KEY` | Yes | account-deletion | none | `<deletion-log-access-key>` | Yes | from #601 |
 | `HD_DELETION_LOG_SECRET_KEY` | Yes | account-deletion | none | `<deletion-log-secret-key>` | Yes | from #601 |
 | `HD_DELETION_LOG_RETENTION` | No | account-deletion | `840h` | `840h` | No | from #601; `BackupRetentionDays` of `docs/privacy.md` section 4 |
-| `HD_ANALYTICS_RAW_RETENTION` | No | account-deletion | `9480h` | `9480h` | No | from #181; `AnalyticsRawRetentionDays` of `docs/privacy.md` section 4 |
+| `HD_ANALYTICS_RAW_RETENTION` | No | account-deletion | `9480h` | `9480h` | No | from #181; `AnalyticsRawRetentionDays` of `docs/privacy.md` section 4, for raw analytics events and account activity days |
 | `HD_EXPORT_STORE_URL` | No | server | none: `POST /account/export` is not served | `https://<object-store-host>/<private-export-bucket>` | No | from #63; a private bucket, never the public asset bucket |
 | `HD_EXPORT_STORE_REGION` | With `HD_EXPORT_STORE_URL` | server | none | `<store-region>` | No | from #63 |
 | `HD_EXPORT_STORE_ACCESS_KEY` | With `HD_EXPORT_STORE_URL` | server | none | `<export-store-access-key>` | Yes | from #63 |

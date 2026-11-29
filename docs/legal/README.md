@@ -35,7 +35,7 @@ The English file is the master. A change is made there first and carried to ever
 | LP-5 | UK representative, needed only if the controller has no UK establishment | Privacy policy | EU-1, L-3 |
 | LP-6 | Turkish data controller representative and VERBIS registration, needed for a controller resident outside Turkey | Privacy policy (Turkey section) | TR-3, L-4 |
 | LP-7 | Azerbaijan: whether the controller is an Azerbaijani entity; information system registration (AZ-2), licence answer (AZ-3) and the consent statement (AZ-4) | Privacy policy (Azerbaijan section), consent texts | AZ-2 to AZ-4, L-29 |
-| LP-8 | Digital consent ages for Turkey and Azerbaijan; whether a birth month equal to the current month counts as having reached the age | Privacy policy (children), consent texts | OQ-14; #852 (age gate questions from #957) |
+| LP-8 | Digital consent ages for Turkey and Azerbaijan. A birth month equal to the current month does not count as reached (owner decision 2026-11-29 on #852, `docs/privacy.md` 7.4) | Privacy policy (children), consent texts | OQ-14 |
 | LP-9 | Supervisory authority the player is pointed to first (depends on LP-1) | Privacy policy | GDPR Art. 13(2)(d), 77 |
 | LP-10 | Governing law, courts and consumer dispute bodies (depends on LP-1) | Terms, purchase terms | Counsel |
 | LP-11 | EU trader details shown on the store listing (address, phone, email) | Terms, purchase terms | `docs/store-listing.md` DC-10, ST-2 |
@@ -75,7 +75,7 @@ The drafts describe the game as it will run at launch. These statements depend o
 | Id | Statement in the drafts | Missing piece | Source |
 |---|---|---|---|
 | V-1 | Retention periods and other config values as written | Production config published with these values | `docs/privacy.md` section 4 |
-| V-2 | Age gate before sign-in; no account below the minimum age | Age gate (step 2) not built | `docs/privacy.md` 6.3, L-14, #73 |
+| V-2 | Age gate before sign-in; no account below the minimum age | The server refuses a new account below `MinAccountAgeByCountry` at sign-in (`docs/privacy.md` 7.4); the client age gate screen (step 2) is not built | `docs/privacy.md` 6.3, L-14, #73 |
 | V-3 | Consent toggles in Settings, Privacy | Client toggles not built | `docs/privacy.md` 6.3, #157 |
 | V-4 | Sign in with Apple tokens revoked at deletion; deletion request sent to Sentry; ban-evasion hash | Not built | `docs/privacy.md` 8.2, L-17, L-18 |
 | V-5 | Export from Settings, Account | Settings, Account screen not built | `docs/privacy.md` 8.3 |

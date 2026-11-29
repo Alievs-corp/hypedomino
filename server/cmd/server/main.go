@@ -16,6 +16,7 @@ import (
 	"github.com/redis/go-redis/v9"
 
 	"github.com/Alievs-corp/hypedomino/server/internal/account"
+	"github.com/Alievs-corp/hypedomino/server/internal/activity"
 	"github.com/Alievs-corp/hypedomino/server/internal/analytics"
 	"github.com/Alievs-corp/hypedomino/server/internal/anticheat"
 	"github.com/Alievs-corp/hypedomino/server/internal/app"
@@ -41,6 +42,7 @@ import (
 	"github.com/Alievs-corp/hypedomino/server/internal/matchqueue"
 	"github.com/Alievs-corp/hypedomino/server/internal/matchresult"
 	"github.com/Alievs-corp/hypedomino/server/internal/matchreward"
+	"github.com/Alievs-corp/hypedomino/server/internal/matchstart"
 	"github.com/Alievs-corp/hypedomino/server/internal/matchstore"
 	"github.com/Alievs-corp/hypedomino/server/internal/medal"
 	"github.com/Alievs-corp/hypedomino/server/internal/mission"
@@ -138,6 +140,11 @@ func build(ctx context.Context, config app.Config, logger *slog.Logger, sessions
 		pool.Close()
 		return nil, nil, fmt.Errorf("HD_TOKEN_KEYS: %w", err)
 	}
+	activeAccounts := activity.NewTracker(activity.NewStore(pool), time.Now)
+	tokens.TrackActivity(activeAccounts)
+	go panics.Supervise(ctx, "account activity", config.OutboxPoll, func(ctx context.Context, every time.Duration) {
+		activeAccounts.Run(ctx, every, func(err error) { logger.Error("account activity flush failed", "error", err) })
+	})
 	sessions.Authenticate(tokens)
 	signals := risk.NewStore(pool)
 	sessions.ObserveClocks(risk.NewClockSkew(signals, config.Risk, systemClock{}, logger))
@@ -237,7 +244,7 @@ func build(ctx context.Context, config app.Config, logger *slog.Logger, sessions
 	consentHandler := consent.NewHandler(tokens, consents, logger, time.Now)
 	a.Handle("/consents", consentHandler)
 	a.Handle(consent.FirstLaunchPath, consentHandler)
-	enablePrivacy(ctx, a, pool, consents, config, logger)
+	enablePrivacy(ctx, a, pool, consents, signIn, config, logger)
 	analyticsStore := analytics.NewStore(pool)
 	a.Handle("POST /analytics/events", analytics.NewHandler(tokens, analyticsStore, consents, logger, time.Now))
 	matchEnds := matchstore.NewRelay(matchstore.New(pool), analyticsStore, matchstore.TopicAnalytics, 0, time.Now)
@@ -375,7 +382,7 @@ func build(ctx context.Context, config app.Config, logger *slog.Logger, sessions
 	if members != nil {
 		queueMetrics := matchqueue.NewMetrics()
 		a.Expose(queueMetrics)
-		startMatchmaking(ctx, config, logger, matchmakingDeps{metrics: queueMetrics, await: a.AwaitBeforeReady, pool: pool, client: client, members: members, sessions: sessions, rooms: a.Rooms(), ratings: ratings, profiles: profileStore, inventory: inventoryStore, penalties: penaltyRecords, friends: friendStore, emoji: config.Emoji, appeal: appealGrants, rankedOpen: func() bool {
+		startMatchmaking(ctx, config, logger, matchmakingDeps{metrics: queueMetrics, await: a.AwaitBeforeReady, pool: pool, client: client, members: members, sessions: sessions, rooms: a.Rooms(), ratings: ratings, profiles: profileStore, inventory: inventoryStore, penalties: penaltyRecords, friends: friendStore, emoji: config.Emoji, appeal: appealGrants, tables: matchstart.CatalogTable(inventoryStore.Catalog, rarity.Following(rarityTable.Current, config.Rarities)), rankedOpen: func() bool {
 			current, _, _ := controls.Current()
 			return !current.RankedDisabled
 		}})
@@ -460,9 +467,13 @@ func build(ctx context.Context, config app.Config, logger *slog.Logger, sessions
 	return a, pool.Close, nil
 }
 
-func enablePrivacy(ctx context.Context, a *app.App, pool *pgxpool.Pool, consents *consent.Store, config app.Config, logger *slog.Logger) {
+func enablePrivacy(ctx context.Context, a *app.App, pool *pgxpool.Pool, consents *consent.Store, signIn *auth.Handler, config app.Config, logger *slog.Logger) {
 	privacyConfig := snapshot.New(pool, privacy.Domain, privacy.Parse, logger)
 	watchConfig(ctx, a.AwaitBeforeReady, "privacy", config.ConfigPoll, privacyConfig)
+	signIn.EnableAgeGate(auth.AgeGate{Config: func() privacy.Config {
+		current, _, _ := privacyConfig.Current()
+		return current
+	}, Records: consents, Now: time.Now})
 	a.AnnouncePrivacy(func() *pb.PrivacyVersions {
 		current, _, _ := privacyConfig.Current()
 		return current.Versions()

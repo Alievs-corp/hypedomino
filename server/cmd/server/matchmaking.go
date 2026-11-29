@@ -50,6 +50,7 @@ type matchmakingDeps struct {
 	emoji      room.EmojiLimit
 	appeal     matchqueue.AppealFunc
 	rankedOpen func() bool
+	tables     matchstart.TableFunc
 }
 
 func seeded() *rand.Rand {
@@ -76,8 +77,8 @@ func startMatchmaking(ctx context.Context, config app.Config, logger *slog.Logge
 	dispatcher := matchqueue.NewDispatcher(deps.client, prefix, node)
 	muted := matchstart.Muted(deps.pool, time.Now)
 	roster := matchstart.ProfileRoster(deps.profiles, deps.inventory.Freeze, deps.ratings.Label, deps.ratings.Showcase, muted)
-	host := matchstart.NewHost(deps.rooms, deps.sessions, dispatcher, store, matchstore.New(deps.pool), penaltyRecords, roster, current, systemClock{}, seeded(), logger)
-	lobby := custom.NewLobby(secrand.Source{}, matchstart.LobbyOpener(deps.rooms, roster, current, systemClock{}, secrand.Source{}))
+	host := matchstart.NewHost(deps.rooms, deps.sessions, dispatcher, store, matchstore.New(deps.pool), penaltyRecords, roster, deps.tables, current, systemClock{}, seeded(), logger)
+	lobby := custom.NewLobby(secrand.Source{}, matchstart.LobbyOpener(deps.rooms, roster, deps.tables, current, systemClock{}, secrand.Source{}))
 	lobby.Screen(deps.friends)
 	lobby.LimitEmoji(deps.emoji)
 	lobbies := lobbynet.New(deps.client, deps.members, prefix, config.Relay.DialTimeout)

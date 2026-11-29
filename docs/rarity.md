@@ -59,7 +59,7 @@ A square standing on one corner. Its pips use the layout of a domino half (`docs
 | 3 | Vertical line: top, centre, bottom |
 | 4 | All four corners |
 | 5 | Four corners and centre |
-| 6 | Left and right column of three (reserved for a sixth tier) |
+| 6 | Left and right column of three (unused: the tier set is fixed at five, section 7) |
 
 - Two white sprites from one atlas: the diamond tinted with `fill`, the pip overlay tinted with `on`, both through vertex colour. One material, so the two batch together.
 - Bounding box at least `rarity.diamondMinSize` (72 units, about 4.5 mm on a 6.5-inch phone). Where it does not fit, no diamond is drawn; there is no smaller variant with fewer pips.
@@ -74,7 +74,7 @@ A square standing on one corner. Its pips use the layout of a domino half (`docs
 
 ### 2.2.1 Client
 
-- `RarityTable` holds the tiers by id. Ids are data, not an enum, because the table is admin config and may grow to a sixth tier. An invalid tier is left out, so it draws no mark. A tier is invalid when it breaks a per-tier rule of section 7: the id pattern, an `ordinal` of at least 1, `nameKey` `rarity.<id>.name`, 1 to 6 `pips`, and `fill`, `on` and `text` as `#RRGGBB`. Tiers that share an id, an `ordinal` or a pip count are all left out, whatever their order, so no two drawn tiers compare equal or show the same pip pattern. The client does not check the table-wide rules (ordinals without gaps, glow order, contrast); admin rejects such a publish.
+- `RarityTable` holds the tiers by id. Ids are data, not an enum, because the table is admin config. An invalid tier is left out, so it draws no mark. A tier is invalid when it breaks a per-tier rule of section 7: the id pattern, an `ordinal` of at least 1, `nameKey` `rarity.<id>.name`, 1 to 6 `pips`, and `fill`, `on` and `text` as `#RRGGBB`. Tiers that share an id, an `ordinal` or a pip count are all left out, whatever their order, so no two drawn tiers compare equal or show the same pip pattern. The client does not check the table-wide rules (ordinals without gaps, glow order, contrast); admin rejects such a publish.
 - `UI/Rarity/Resources/rarity-defaults.json` is the built-in table. `npm run tokens:gen` generates it from `docs/design-tokens.json`, and a test fails if it is stale. The active table from config (section 7) arrives in `ServerHello.rarity_table` with the same fields, the glow level already resolved to `glowAlpha` and `glowScale`.
 - `ActiveRarityTable` (`ContentBoot.Rarities`) holds the table the client uses: the built-in table (`RarityTable.LoadBuiltin`) until an accepted hello carries `rarity_table`, then the delivered table (`Game/RarityDelivery`). A hello without it keeps the current table, so the client keeps the built-in table until the first publish. The delivered table is kept on the device (`content/config/rarity.json`, `docs/anti-cheat.md` Device storage) and applied at the next start before the first hello, so the first screens use the last delivered table; a stored file without a valid tier is ignored and the built-in table stays (`docs/admin.md` O-16). The lobby screens (medal grid, collection, profile with its medal showcase, friend room) build their `CosmeticStage` with `ContentBoot.Rarities.Current` when they open, so the medal grid and the collection tabs (`docs/cosmetics.md` 8.3) order by the delivered ordinals and the marks use the delivered colours; a screen already open keeps the table it opened with. The match scene does the same: `MatchSceneViews.Attach` takes `ContentBoot.Rarities` and builds its one `CosmeticStage` with `Current` once per attach, so seat halos and every other mark of the match use the delivered table, or the built-in table before the first publish. A table delivered during a match (a reconnect hello) reaches the next match; the running match keeps the table it attached with, and no frame reads the table again.
 - `RarityDiamond` draws the diamond and picks the pip overlay by tier, and hides itself when its box is under `diamondMinSize`, also after a resize.
@@ -149,7 +149,8 @@ Rules:
 - The server computes the choice and sends only the table item id in the match start state; clients render it and never compute it. `b` stays on the server (`docs/anti-cheat.md` NT-4) and is stored in the replay record with the moves (`docs/privacy.md` D-13), so a replay reproduces the choice.
 - The table is fixed for the whole match: hands, reconnects and equip changes during the match do not change it.
 - Rendering follows `docs/cosmetics.md` section 8.3: animated if allowed and loaded, otherwise its static, otherwise the built-in default table static.
-- Implementation and the uniformity test: `server/internal/cosmetics` (`PickTable`, `Catalog.Table`, `NewDraw`) with the worked examples below and a uniformity test over 60 000 draws per tie size (#98). The draw is `replay.Record.TableDraw`, the chosen id is `room.Options.Table` and `MatchView.table`; ordinals come from `HD_RARITY_ORDINALS` until table selection reads the published `rarity` snapshot (section 7).
+- Implementation and the uniformity test: `server/internal/cosmetics` (`PickTable`, `Catalog.Table`, `NewDraw`) with the worked examples below and a uniformity test over 60 000 draws per tie size (#98). The match opener (`server/internal/matchstart`, for matchmaking and friend room tables alike) runs it once per match with each seat's frozen table in seat index order; a bot seat has no table and counts as the default table. The draw is `replay.Record.TableDraw`, the chosen id is `room.Options.Table` and `MatchView.table`.
+- Ordinals come from the newest published `rarity` snapshot the node follows (section 7), owner decision of 2026-11-29 (#852). Before the first publish they come from `HD_RARITY_ORDINALS` (`docs/environments.md`), whose default is the five tiers of section 1; that fallback is its only use.
 
 Worked examples (`U` in hex):
 
@@ -183,25 +184,32 @@ The worst case for the replay harness (`docs/performance.md` section 2) is four 
 
 The rarity table is admin config (ADR 0006): published, versioned and rolled back like any config, with `docs/design-tokens.json` holding the defaults. Each match records the config version it used. The client gets the active table with its config and ships the defaults built in, as for the cosmetics manifest (`docs/cosmetics.md` section 7.3).
 
+Owner decision of 2026-11-29 (#852): the tier set is fixed at the five tiers of section 1 and no tier is added. Admin edits only the existing tiers' name texts, colours and active flag; every other tier field keeps its built-in value.
+
 | Field | Rule |
 |---|---|
-| Tier id | Key of `rarity.tiers`, `^[a-z][a-z0-9_]*$` (the `rarityId` pattern of `docs/cosmetics/schema.json`). Stable: never renamed, never reused, never removed while an item of any published manifest references it (`docs/cosmetics.md` V-14) |
-| `ordinal` | Integers 1 to N without gaps or repeats. Changing them changes table selection for matches started after the publish |
-| `nameKey` | `rarity.<id>.name` |
-| `fill`, `on`, `text` | `#RRGGBB`, with the section 3 contrast on all four ground layers |
-| `pips` | 1 to 6, unique across tiers. A seventh tier needs a new mark design and a spec change |
-| `glow` | A level of the `glow` tokens, never weaker than the glow of a lower tier |
-| `flow` | Boolean |
+| Tier id | Exactly the five ids of section 1. A publish that adds or removes a tier is refused. Stable: never renamed, never reused |
+| `ordinal` | Fixed: the built-in ordinal of section 1 (1 to 5) |
+| `nameKey` | Fixed: `rarity.<id>.name`. The name texts are game strings, edited per language like any other key (`docs/localization.md` section 2) |
+| `fill`, `on`, `text` | Editable. `#RRGGBB`, with the section 3 contrast on all four ground layers |
+| `pips` | Fixed: the built-in pip count of section 1 |
+| `glow` | Fixed: the built-in glow level of section 1 |
+| `flow` | Fixed: the built-in flow of section 1 |
+| `active` | Editable. Boolean, optional, `true` when left out. No cosmetic item or medal is published with an inactive tier, and a publish that makes a tier inactive while an item of the newest published cosmetics manifest (the built-in manifest before the first publish) or a medal of the newest medal catalog uses it is refused. An inactive tier keeps its ordinal, so table selection does not change |
 | `diamondMinSize` | Positive integer, UI units |
 | `flowPeriodMs` | Positive integer, ms |
 
-A publish that breaks a rule is rejected (ADR 0006). The checker in `tools/design-tokens/` enforces the same rules on the defaults. A client that meets a `rarityId` missing from its table draws no rarity mark for that item.
+A publish that breaks a rule is rejected (ADR 0006). The checker in `tools/design-tokens/` enforces the per-tier rules (id pattern, ordinals 1 to N, unique pips from 1 to 6, glow order, contrast) on the defaults, so the fixed values are valid. A client that meets a `rarityId` missing from its table draws no rarity mark for that item.
 
+<<<<<<< HEAD
 The snapshot of the `rarity` domain is the `rarity` group of `docs/design-tokens.json` without `definedBy`: `diamondMinSize`, `flowPeriodMs` and `tiers` keyed by id, each tier with `ordinal`, `nameKey`, `fill`, `on`, `text`, `pips`, `glow` (a level name) and `flow`. `server/internal/rarity` checks every rule above, the contrast with the ratios truncated to two decimals as in section 3, against the glow levels, ground layers and thresholds that `npm run tokens:gen` writes to `server/internal/rarity/defaults.json`. Until cosmetics and medals are checked against the published table they are checked against the five built-in tiers, so a publish that leaves out a built-in tier is refused (V-14); a new tier may be added. Every game server follows the newest snapshot every `HD_CONFIG_POLL` and puts it in `ServerHello.rarity_table` of each accepted hello; before the first publish the hello carries none. The hello carries the table's values rather than a version and hash to download, as the feature flags do (`docs/admin.md` 5.14, O-16): the table is small and the client needs it before any screen draws a mark.
+=======
+The snapshot of the `rarity` domain is the `rarity` group of `docs/design-tokens.json` without `definedBy`: `diamondMinSize`, `flowPeriodMs` and `tiers` keyed by id, each tier with `ordinal`, `nameKey`, `fill`, `on`, `text`, `pips`, `glow` (a level name) and `flow`. A tier may also carry `active`. `server/internal/rarity` checks every rule above: the fixed fields against the built-in table, and the contrast with the ratios truncated to two decimals as in section 3, against the ground layers and thresholds that `npm run tokens:gen` writes to `server/internal/rarity/defaults.json`. Cosmetics and medal publishes (admin API and `cmd/config-publish`) and the content gate report (`docs/admin.md`, Content gate report note) check every `rarityId` against the active tiers of the newest published table, or of the built-in table before the first publish (`docs/cosmetics.md` V-14). Every game server follows the newest snapshot every `HD_CONFIG_POLL` and puts it in `ServerHello.rarity_table` of each accepted hello; before the first publish the hello carries none.
+>>>>>>> origin/main
 
 ## 8. Server authority and open items
 
-- The client never sends a rarity, ordinal or table choice. Rarity is display data on the client; the server uses it only for table selection.
+- The client never sends a rarity, ordinal or table choice. Rarity is display data on the client; the server uses it only for table selection and for the tiers items and medals may be published with.
 - Prices, drop chances and rewards are not derived from rarity here; they belong to #7 and #9.
 - Open: the reference board panel with the five item cards and the four-mythic-seat mock (`docs/art-direction.md` section 9, #167).
 - Reward reveal for pass, mission and medal grants: `docs/pass-missions-medals.md` 6.1. Open: the shop purchase reveal (#7).

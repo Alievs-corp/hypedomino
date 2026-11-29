@@ -11,6 +11,10 @@ const report: KpiReport = {
     { day: "2026-11-10", mode: "1v1", completed: 0 },
     { day: "2026-11-10", mode: "2v2", completed: 2 },
   ],
+  activeAccounts: [
+    { day: "2026-11-09", accounts: 3, matchesPerAccount: { "1v1": 1, "2v2": 0.33, total: 1.33 } },
+    { day: "2026-11-10", accounts: 0, matchesPerAccount: {} },
+  ],
   dailyCohorts: [
     { start: "2026-11-09", size: 3, d1: 1, d7: null },
     { start: "2026-11-10", size: 0, d1: null, d7: null },
@@ -49,7 +53,7 @@ test("the latest retention is the newest cohort whose return day has ended", () 
   assert.equal(latestRetention(report.dailyCohorts, "d7"), null);
 });
 
-test("the CSV lists the completed matches and every cohort with its counts and shares", () => {
+test("the CSV lists the completed matches, the active accounts with matches per account and every cohort with its counts and shares", () => {
   assert.equal(kpisCsvFileName(report), "kpis-2026-11-09-2026-11-11.csv");
   assert.equal(
     kpisCsv(report),
@@ -59,6 +63,11 @@ test("the CSV lists the completed matches and every cohort with its counts and s
       "matches,2026-11-09,2v2,completed,1",
       "matches,2026-11-10,1v1,completed,0",
       "matches,2026-11-10,2v2,completed,2",
+      "active,2026-11-09,,accounts,3",
+      "active,2026-11-09,1v1,matches_per_account,1",
+      "active,2026-11-09,2v2,matches_per_account,0.33",
+      "active,2026-11-09,,matches_per_account,1.33",
+      "active,2026-11-10,,accounts,0",
       "daily_cohort,2026-11-09,,size,3",
       "daily_cohort,2026-11-09,,d1_retained,1",
       "daily_cohort,2026-11-09,,d1_percent,33.3",

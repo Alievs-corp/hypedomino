@@ -15,11 +15,25 @@ func RetentionCutoff(now time.Time, years int) time.Time {
 	return time.Date(now.UTC().Year()-years, time.January, 1, 0, 0, 0, 0, time.UTC)
 }
 
+var purgedTables = []string{"consent_records", "age_gate_records"}
+
 func (s *Store) PurgeDeletedBefore(ctx context.Context, cutoff time.Time) (int64, error) {
 	var purged int64
+	for _, table := range purgedTables {
+		count, err := s.purgeTable(ctx, table, cutoff)
+		purged += count
+		if err != nil {
+			return purged, err
+		}
+	}
+	return purged, nil
+}
+
+func (s *Store) purgeTable(ctx context.Context, table string, cutoff time.Time) (int64, error) {
+	var purged int64
 	for {
-		tag, err := s.pool.Exec(ctx, `delete from consent_records where id in (
-			select c.id from consent_records c join accounts a on a.id = c.account_id
+		tag, err := s.pool.Exec(ctx, `delete from `+table+` where id in (
+			select r.id from `+table+` r join accounts a on a.id = r.account_id
 			where a.state = $1 and a.deleted_at < $2 limit $3)`, account.StateDeleted, cutoff.UTC(), purgeBatch)
 		if err != nil {
 			return purged, err
@@ -47,7 +61,7 @@ func NewPurge(store *Store, retention Retention, logger *slog.Logger) *Purge {
 		retention: retention,
 		logger:    logger,
 		runs:      metrics.NewCounter("hd_consent_purge_runs_total", "Consent record purge runs by result: ok, failed, or waiting while the privacy config is not loaded.", metrics.Labels{"result"}),
-		purged:    metrics.NewCounter("hd_consent_records_purged_total", "Consent records of deleted accounts deleted after ConsentRecordRetentionYears.", metrics.Labels{}),
+		purged:    metrics.NewCounter("hd_consent_records_purged_total", "Consent and age gate records of deleted accounts deleted after ConsentRecordRetentionYears.", metrics.Labels{}),
 	}
 }
 

@@ -100,6 +100,10 @@ func TestTheReportCountsCompletedMatchesAndRetentionFromRawEvents(t *testing.T) 
 	f.match("2v2", at("2026-11-20", 6), true)
 	f.match("1v1", at("2026-11-21", 1), false)
 	f.match("1v1", at("2026-11-08", 23), false)
+	for _, active := range []string{"2026-11-08", "2026-11-20", "2026-11-21"} {
+		f.exec(`insert into activity_days (day, account_id) select distinct $1::date, account_id from analytics_ids`, active)
+	}
+	f.exec(`insert into activity_days (day, account_id) select distinct '2026-11-19'::date, account_id from analytics_ids limit 2`)
 
 	report, err := kpi.Build(context.Background(), pool, now, 2)
 	if err != nil {
@@ -114,6 +118,14 @@ func TestTheReportCountsCompletedMatchesAndRetentionFromRawEvents(t *testing.T) 
 	last := report.Matches[22:]
 	if last[0] != (kpi.MatchDay{Day: "2026-11-20", Mode: "1v1", Completed: 2}) || last[1] != (kpi.MatchDay{Day: "2026-11-20", Mode: "2v2", Completed: 1}) {
 		t.Fatalf("completed matches on the last day %v", last)
+	}
+	active := report.ActiveAccounts
+	if len(active) != 12 || active[0].Day != "2026-11-09" || active[0].Accounts != 0 || len(active[0].MatchesPerAccount) != 0 || active[10].Accounts != 2 {
+		t.Fatalf("active accounts %+v", active)
+	}
+	lastActive := active[11]
+	if lastActive.Day != "2026-11-20" || lastActive.Accounts != 6 || lastActive.MatchesPerAccount["1v1"] != 0.33 || lastActive.MatchesPerAccount["2v2"] != 0.17 || lastActive.MatchesPerAccount[kpi.TotalMatches] != 0.5 {
+		t.Fatalf("active accounts on the last day %+v", lastActive)
 	}
 
 	cohorts := map[string]kpi.Cohort{}

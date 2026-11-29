@@ -312,11 +312,69 @@ func TestRarityTablesAreCheckedBeforeTheyArePublished(t *testing.T) {
 		{rarity.DefaultJSON(), nil},
 		{[]byte(`{}`), rarity.ErrInvalid},
 		{bytes.Replace(rarity.DefaultJSON(), []byte(`"diamondMinSize": 72`), []byte(`"diamondMinSize": 0`), 1), rarity.ErrInvalid},
+		{rarityTable(t, func(tiers map[string]any) {
+			tiers["cosmic"] = map[string]any{"ordinal": 6, "nameKey": "rarity.cosmic.name", "fill": "#FF4530", "on": "#0B0605", "text": "#FF9C8F", "pips": 6, "glow": "intense", "flow": true}
+		}), rarity.ErrInvalid},
+		{rarityTable(t, func(tiers map[string]any) { delete(tiers, "common") }), rarity.ErrInvalid},
 	}
 	for _, test := range tests {
 		if err := validate(rarity.Domain, test.raw); !errors.Is(err, test.want) {
 			t.Errorf("%s: %v, want %v", test.raw, err, test.want)
 		}
+	}
+}
+
+func rarityTable(t *testing.T, change func(tiers map[string]any)) []byte {
+	t.Helper()
+	var table map[string]any
+	if err := json.Unmarshal(rarity.DefaultJSON(), &table); err != nil {
+		t.Fatal(err)
+	}
+	change(table["tiers"].(map[string]any))
+	raw, err := json.Marshal(table)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return raw
+}
+
+func inactive(ids ...string) func(tiers map[string]any) {
+	return func(tiers map[string]any) {
+		for _, id := range ids {
+			tiers[id].(map[string]any)["active"] = false
+		}
+	}
+}
+
+func TestItemsAndMedalsArePublishedOnlyWithActiveTiers(t *testing.T) {
+	url, _ := dbtest.Fresh(t)
+	ctx := context.Background()
+	var out bytes.Buffer
+	write := func(raw []byte) string {
+		t.Helper()
+		path := filepath.Join(t.TempDir(), "rarity.json")
+		if err := os.WriteFile(path, raw, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		return path
+	}
+	if err := run(ctx, url, rarity.Domain, write(rarityTable(t, inactive("mythic"))), &out); err != nil {
+		t.Fatalf("mythic inactive before any item uses it: %v", err)
+	}
+	if err := run(ctx, url, cosmetics.Domain, "../../../docs/cosmetics/examples/catalog.json", &out); !errors.Is(err, rarity.ErrInvalid) {
+		t.Fatalf("a manifest with a mythic item = %v", err)
+	}
+	if err := run(ctx, url, medal.Domain, "../../../docs/pass/examples/medals.json", &out); err != nil {
+		t.Fatalf("medals of active tiers = %v", err)
+	}
+	if err := run(ctx, url, rarity.Domain, write(rarityTable(t, inactive("mythic", "rare"))), &out); !errors.Is(err, rarity.ErrInvalid) {
+		t.Fatalf("rare inactive while medals use it = %v", err)
+	}
+	if err := run(ctx, url, rarity.Domain, write(rarity.DefaultJSON()), &out); err != nil {
+		t.Fatal(err)
+	}
+	if err := run(ctx, url, cosmetics.Domain, "../../../docs/cosmetics/examples/catalog.json", &out); err != nil {
+		t.Fatalf("a manifest once mythic is active again = %v", err)
 	}
 }
 

@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/Alievs-corp/hypedomino/server/internal/account"
+	"github.com/Alievs-corp/hypedomino/server/internal/activity"
 	"github.com/Alievs-corp/hypedomino/server/internal/analytics"
 	"github.com/Alievs-corp/hypedomino/server/internal/db/dbtest"
 	"github.com/Alievs-corp/hypedomino/server/internal/deletionlog"
@@ -104,21 +105,30 @@ func TestRunErasesDueAccountsLogsThemAndPrunesOldEntries(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	days := activity.NewStore(pool)
+	cutoff := now.Add(-defaultAnalyticsRetention)
+	if err := days.Record(ctx, []activity.Visit{{Day: cutoff.Add(-24 * time.Hour), Account: ben}, {Day: cutoff, Account: ben}}); err != nil {
+		t.Fatal(err)
+	}
 	config := settings{grace: defaultGrace, retention: defaultRetention, analyticsRetention: defaultAnalyticsRetention}
 	var out bytes.Buffer
-	if err := run(ctx, accounts, log, events, config, now, &out); err == nil || !strings.Contains(out.String(), "0 deletion(s) erased and logged") || !strings.Contains(out.String(), "1 raw analytics events older than 9480h0m0s deleted") {
+	if err := run(ctx, accounts, log, events, days, config, now, &out); err == nil || !strings.Contains(out.String(), "0 deletion(s) erased and logged") || !strings.Contains(out.String(), "1 raw analytics events older than 9480h0m0s deleted") || !strings.Contains(out.String(), "1 account activity days older than 9480h0m0s deleted") {
 		t.Fatalf("run with an unreachable log: %v %q", err, out.String())
 	}
 	var kept int64
 	if err := pool.QueryRow(ctx, `select coalesce(sum(client_time_ms), 0) from analytics_events`).Scan(&kept); err != nil || kept != 2 {
 		t.Fatalf("analytics events kept after the run: %d %v", kept, err)
 	}
+	var keptDay string
+	if err := pool.QueryRow(ctx, `select string_agg(day::text, ',') from activity_days`).Scan(&keptDay); err != nil || keptDay != "2025-10-15" {
+		t.Fatalf("activity days kept after the run: %q %v", keptDay, err)
+	}
 	if pending, err := accounts.UnloggedDeletions(ctx); err != nil || len(pending) != 1 || pending[0].Account != ayla {
 		t.Fatalf("pending after the failed write: %+v %v", pending, err)
 	}
 	store.failPut = nil
 	out.Reset()
-	if err := run(ctx, accounts, log, events, config, now, &out); err != nil {
+	if err := run(ctx, accounts, log, events, days, config, now, &out); err != nil {
 		t.Fatalf("run: %v %q", err, out.String())
 	}
 	if !strings.Contains(out.String(), "1 deletion(s) erased and logged") || !strings.Contains(out.String(), "1 log entries older than 840h0m0s pruned") || !strings.Contains(out.String(), "0 raw analytics events") {
