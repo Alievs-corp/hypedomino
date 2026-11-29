@@ -237,7 +237,7 @@ namespace HypeDomino.Tests.EditMode
             CollectionAssert.AreEqual(new[] { IntegrityPurpose.Purchase }, proofs.Purposes);
             Assert.AreEqual(1, api.Requests.Count);
             Assert.AreEqual("/shop/complete", api.Requests[0].PathAndQuery);
-            Assert.AreEqual("{"offer":"offer.crystals_tier2","platform":"google","token":"restored-token"}", api.Requests[0].Body);
+            Assert.AreEqual("{\"offer\":\"offer.crystals_tier2\",\"platform\":\"google\",\"token\":\"restored-token\"}", api.Requests[0].Body);
 
             api.Requests[0].Done(new HttpReply(200, GrantedJson));
             Assert.AreEqual(ShopPurchaseOutcome.Granted, results[0].Outcome);
