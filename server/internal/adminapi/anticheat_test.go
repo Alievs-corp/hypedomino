@@ -7,7 +7,7 @@ import (
 	"github.com/Alievs-corp/hypedomino/server/internal/rbac"
 )
 
-func TestTheIllegalIntentKeysAreOffUntilASuperAdminPublishesThem(t *testing.T) {
+func TestTheAntiCheatKeysStartAtTheLaunchDefaultsForASuperAdmin(t *testing.T) {
 	a := newAPI(t)
 	a.create("leyla@example.com", rbac.LiveOps)
 	a.create("orxan@example.com", rbac.Support)
@@ -16,13 +16,14 @@ func TestTheIllegalIntentKeysAreOffUntilASuperAdminPublishesThem(t *testing.T) {
 
 	status, body := a.call("GET", path, root, nil)
 	keys := body["keys"].([]any)
-	if status != http.StatusOK || body["config_version"] != float64(0) || len(keys) != 3 {
+	if status != http.StatusOK || body["config_version"] != float64(0) || len(keys) != 7 {
 		t.Fatalf("defaults %d %v", status, body)
 	}
-	for _, key := range keys {
+	launch := []float64{5, 60, 5, 4, 43200, 10, 1440}
+	for i, key := range keys {
 		view := key.(map[string]any)
-		if view["default"] != float64(0) || view["value"] != float64(0) || view["min"] != float64(0) || view["set"] != false {
-			t.Fatalf("key %v is not off by default", view)
+		if view["default"] != launch[i] || view["value"] != launch[i] || view["min"] != float64(0) || view["set"] != false {
+			t.Fatalf("key %v is not at its launch default %v", view, launch[i])
 		}
 	}
 	if window := keys[1].(map[string]any); window["key"] != "IllegalIntentWindowMinutes" || window["max"] != float64(43200) || window["unit"] != "minutes" {
@@ -30,7 +31,7 @@ func TestTheIllegalIntentKeysAreOffUntilASuperAdminPublishesThem(t *testing.T) {
 	}
 
 	for _, values := range []map[string]any{
-		{"IllegalIntentThreshold": 3},
+		{"IllegalIntentThreshold": 3, "IllegalIntentWindowMinutes": 0},
 		{"IllegalIntentThreshold": 3, "IllegalIntentWindowMinutes": 43201},
 		{"IllegalIntentWeight": -1},
 		{"IllegalIntentWeight": "5"},

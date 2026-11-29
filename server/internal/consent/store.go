@@ -61,11 +61,29 @@ func (s *Store) Save(ctx context.Context, account string, change Change, now tim
 	return next, tx.Commit(ctx)
 }
 
+func (s *Store) Record(ctx context.Context, account string) (Record, error) {
+	tx, err := s.pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
+	if err != nil {
+		return Record{}, err
+	}
+	defer tx.Rollback(ctx)
+	choices, err := latest(ctx, tx, account)
+	if err != nil {
+		return Record{}, err
+	}
+	record := Record{Choices: choices}
+	err = tx.QueryRow(ctx, `select
+		coalesce((select policy_version from consent_records where account_id = $1 and purpose <> 'terms' order by recorded_at desc, id desc limit 1), ''),
+		coalesce((select policy_version from consent_records where account_id = $1 and purpose = 'terms' order by recorded_at desc, id desc limit 1), '')`,
+		account).Scan(&record.PolicyVersion, &record.TermsVersion)
+	return record, err
+}
+
 func (s *Store) SaveFirstLaunch(ctx context.Context, account string, first FirstLaunch, now time.Time) (Choices, error) {
-	if len(first.Choices) == 0 {
+	if len(first.Choices) == 0 && first.TermsVersion == "" {
 		return s.Choices(ctx, account)
 	}
-	if first.PolicyVersion == "" || first.AppVersion == "" {
+	if first.AppVersion == "" || (len(first.Choices) > 0 && first.PolicyVersion == "") {
 		return Choices{}, ErrContext
 	}
 	tx, err := s.pool.Begin(ctx)
@@ -76,20 +94,10 @@ func (s *Store) SaveFirstLaunch(ctx context.Context, account string, first First
 	if _, err := tx.Exec(ctx, `select 1 from accounts where id = $1 for no key update`, account); err != nil {
 		return Choices{}, err
 	}
-	var recorded bool
-	if err := tx.QueryRow(ctx, `select exists (select 1 from consent_records where account_id = $1 and policy_version = $2)`, account, first.PolicyVersion).Scan(&recorded); err != nil {
+	if err := acceptTerms(ctx, tx, account, first, now); err != nil {
 		return Choices{}, err
 	}
-	if recorded {
-		return latest(ctx, tx, account)
-	}
-	for _, choice := range first.Choices {
-		if _, err := tx.Exec(ctx, `insert into consent_records (account_id, purpose, granted, policy_version, source, app_version, recorded_at)
-			values ($1, $2, $3, $4, 'first_launch', $5, $6)`, account, string(choice.Purpose), choice.Granted, first.PolicyVersion, first.AppVersion, now); err != nil {
-			return Choices{}, err
-		}
-	}
-	if err := applyPromotional(ctx, tx, account, first, now); err != nil {
+	if err := recordFirstChoices(ctx, tx, account, first, now); err != nil {
 		return Choices{}, err
 	}
 	choices, err := latest(ctx, tx, account)
@@ -97,6 +105,37 @@ func (s *Store) SaveFirstLaunch(ctx context.Context, account string, first First
 		return Choices{}, err
 	}
 	return choices, tx.Commit(ctx)
+}
+
+func acceptTerms(ctx context.Context, tx pgx.Tx, account string, first FirstLaunch, now time.Time) error {
+	if first.TermsVersion == "" {
+		return nil
+	}
+	_, err := tx.Exec(ctx, `insert into consent_records (account_id, purpose, granted, policy_version, source, app_version, recorded_at)
+		select $1::uuid, 'terms', true, $2::text, $3::text, $4::text, $5::timestamptz
+		where (select policy_version from consent_records where account_id = $1 and purpose = 'terms' order by recorded_at desc, id desc limit 1) is distinct from $2`,
+		account, first.TermsVersion, first.RecordSource(), first.AppVersion, now)
+	return err
+}
+
+func recordFirstChoices(ctx context.Context, tx pgx.Tx, account string, first FirstLaunch, now time.Time) error {
+	if len(first.Choices) == 0 {
+		return nil
+	}
+	var recorded bool
+	if err := tx.QueryRow(ctx, `select exists (select 1 from consent_records where account_id = $1 and purpose <> 'terms' and policy_version = $2)`, account, first.PolicyVersion).Scan(&recorded); err != nil {
+		return err
+	}
+	if recorded {
+		return nil
+	}
+	for _, choice := range first.Choices {
+		if _, err := tx.Exec(ctx, `insert into consent_records (account_id, purpose, granted, policy_version, source, app_version, recorded_at)
+			values ($1, $2, $3, $4, $5, $6, $7)`, account, string(choice.Purpose), choice.Granted, first.PolicyVersion, first.RecordSource(), first.AppVersion, now); err != nil {
+			return err
+		}
+	}
+	return applyPromotional(ctx, tx, account, first, now)
 }
 
 func applyPromotional(ctx context.Context, tx pgx.Tx, account string, first FirstLaunch, now time.Time) error {

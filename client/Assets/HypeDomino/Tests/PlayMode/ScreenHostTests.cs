@@ -46,7 +46,7 @@ namespace HypeDomino.Tests.PlayMode
         const int RoomEntryLabels = 3;
         const int InvitePromptButtons = 2;
         const int InvitePromptLabels = 2;
-        const int RoomLabels = 21;
+        const int RoomLabels = 33;
         const int ProfileLabels = 9;
         static readonly string[] NoLocales = { };
         static readonly int[] Panel120 = { 60, 120 };

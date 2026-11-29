@@ -350,6 +350,22 @@ func TestBotSignInIsEnabledInDevAndStagingOnly(t *testing.T) {
 	}
 }
 
+func TestTheNetworkHashKeyIsOptionalAndAtLeast32Bytes(t *testing.T) {
+	config, err := ConfigFromEnv(lookup(map[string]string{}))
+	if err != nil || config.NetworkHashKey != nil {
+		t.Fatalf("without a key: %x, %v", config.NetworkHashKey, err)
+	}
+	key := bytes.Repeat([]byte{9}, 32)
+	config, err = ConfigFromEnv(lookup(map[string]string{"HD_NETWORK_HASH_KEY": base64.StdEncoding.EncodeToString(key)}))
+	if err != nil || !bytes.Equal(config.NetworkHashKey, key) {
+		t.Fatalf("with a key: %x, %v", config.NetworkHashKey, err)
+	}
+	short := base64.StdEncoding.EncodeToString(make([]byte, 16))
+	if _, err := ConfigFromEnv(lookup(map[string]string{"HD_NETWORK_HASH_KEY": short})); err == nil || !strings.Contains(err.Error(), "HD_NETWORK_HASH_KEY") || strings.Contains(err.Error(), short) {
+		t.Fatalf("a short network hash key was accepted: %v", err)
+	}
+}
+
 func TestSentryDSNMustBeAnEURegionDSNAndIsNeverEchoed(t *testing.T) {
 	config, err := ConfigFromEnv(lookup(map[string]string{"HD_SENTRY_DSN": "https://public@o1.ingest.de.sentry.io/1", "HD_SENTRY_ENVIRONMENT": "staging"}))
 	if err != nil || config.SentryDSN != "https://public@o1.ingest.de.sentry.io/1" || config.SentryEnv != "staging" {
@@ -368,7 +384,7 @@ func TestIntegrityPolicyStartsAtTheLaunchValuesAndCanBeTightened(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	launch := integrity.Policy{IntegrityFailureAction: integrity.ActionFlag, IntegrityFailureWeight: 20, DeviceRiskAction: integrity.DeviceRiskFlag, DeviceRiskWeight: 5, MinDeviceLevel: integrity.DeviceLevelDevice}
+	launch := integrity.Policy{IntegrityFailureAction: integrity.ActionFlag, IntegrityFailureWeight: 20, DeviceRiskAction: integrity.DeviceRiskFlag, DeviceRiskWeight: 5, HookSignalWeight: 10, MinDeviceLevel: integrity.DeviceLevelDevice}
 	if config.IntegrityPolicy != launch || config.PlayIntegrity.TokenMaxAge != 2*time.Minute || config.PlayIntegrity.CertificateDigests != nil {
 		t.Fatalf("launch %+v %+v", config.IntegrityPolicy, config.PlayIntegrity)
 	}

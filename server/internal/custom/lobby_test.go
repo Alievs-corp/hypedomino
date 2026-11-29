@@ -185,6 +185,7 @@ func TestTheLeaderSplitsTeamsStartsAndEveryoneReturnsToTheLobby(t *testing.T) {
 	}
 	_, err = r.Start("ben", room.Options{})
 	refused(t, err, ErrNotLeader)
+	readyAll(t, r)
 	table, err := r.Start("ana", room.Options{Seed: 3})
 	must(t, err)
 	if table.Kind() != room.KindCustom || len(*tables) != 1 || r.Table() != table || r.State().Phase != PhaseMatch {
@@ -201,6 +202,144 @@ func TestTheLeaderSplitsTeamsStartsAndEveryoneReturnsToTheLobby(t *testing.T) {
 	state := r.State()
 	if r.Table() != nil || !slices.Equal(state.Members, []string{"ana", "cem"}) || strings.Join(accounts(state), ",") != "ana," {
 		t.Fatalf("after the match: %+v", state)
+	}
+}
+
+func readyAll(t *testing.T, r *Room) {
+	t.Helper()
+	for _, seat := range r.State().Seats {
+		must(t, r.Ready(seat.Account, true))
+	}
+}
+
+func readySeats(state State) []rules.Seat {
+	var out []rules.Seat
+	for _, seat := range state.Seats {
+		if seat.Ready {
+			out = append(out, seat.Seat)
+		}
+	}
+	return out
+}
+
+func TestTheLeaderNeedsNoReadyMarkOfTheirOwnAfterLeadershipPasses(t *testing.T) {
+	open, _ := opener(t)
+	lobby := NewLobby(&counter{}, open)
+	r, _ := lobby.Create(player("ana"))
+	must(t, r.Join(player("ben")))
+	must(t, r.Join(player("cem")))
+	must(t, r.Teams("ana", rules.Mode1v1))
+	must(t, r.Place("ana", "ben", rules.SeatX))
+	must(t, r.Place("ana", "cem", rules.SeatY))
+	must(t, r.Ready("ben", true))
+	_, err := r.Start("ana", room.Options{})
+	refused(t, err, ErrNotReady)
+	must(t, r.Leave("ana"))
+	if got := readySeats(r.State()); !slices.Equal(got, []rules.Seat{rules.SeatX}) {
+		t.Fatalf("ready seats after the unseated leader left %v", got)
+	}
+	must(t, r.Ready("ben", false))
+	_, err = r.Start("ben", room.Options{})
+	refused(t, err, ErrNotReady)
+	must(t, r.Ready("cem", true))
+	_, err = r.Start("ben", room.Options{Seed: 6})
+	must(t, err)
+}
+
+func TestTheLeaderStartsOnlyWhenEveryOtherSeatedPlayerIsReady(t *testing.T) {
+	open, tables := opener(t)
+	lobby := NewLobby(&counter{}, open)
+	r, _ := lobby.Create(player("ana"))
+	must(t, r.Join(player("ben")))
+	must(t, r.Join(player("cem")))
+	refused(t, r.Ready("ana", true), ErrWrongPhase)
+	must(t, r.Teams("ana", rules.Mode1v1))
+	must(t, r.Place("ana", "ana", rules.SeatX))
+	must(t, r.Place("ana", "ben", rules.SeatY))
+	refused(t, r.Ready("zed", true), ErrNotInRoom)
+	refused(t, r.Ready("cem", true), ErrNotSeated)
+	_, err := r.Start("ana", room.Options{})
+	refused(t, err, ErrNotReady)
+	must(t, r.Ready("ben", true))
+	if got := readySeats(r.State()); !slices.Equal(got, []rules.Seat{rules.SeatY}) {
+		t.Fatalf("ready seats %v", got)
+	}
+	must(t, r.Ready("ben", false))
+	must(t, r.Ready("ana", true))
+	_, err = r.Start("ana", room.Options{})
+	refused(t, err, ErrNotReady)
+	must(t, r.Ready("ana", false))
+	must(t, r.Ready("ben", true))
+	must(t, r.Ready("ben", true))
+	_, err = r.Start("ben", room.Options{})
+	refused(t, err, ErrNotLeader)
+	_, err = r.Start("ana", room.Options{Seed: 5})
+	must(t, err)
+	if got := readySeats(r.State()); len(got) != 0 {
+		t.Fatalf("ready seats kept into the match: %v", got)
+	}
+	refused(t, r.Ready("ana", true), ErrWrongPhase)
+	(*tables)[0].cancel()
+	waitPhase(t, r, PhaseLobby)
+	must(t, r.Teams("ana", rules.Mode1v1))
+	if got := strings.Join(accounts(r.State()), ","); got != "ana,ben" {
+		t.Fatalf("seats after the match: %s", got)
+	}
+	_, err = r.Start("ana", room.Options{})
+	refused(t, err, ErrNotReady)
+}
+
+func TestAnyChangeToTheSeatingClearsEveryReadyMark(t *testing.T) {
+	everyone := []rules.Seat{rules.SeatNorth, rules.SeatEast, rules.SeatSouth}
+	cases := []struct {
+		name   string
+		change func(r *Room) error
+		ready  []rules.Seat
+	}{
+		{"the leader swaps two seated players", func(r *Room) error { return r.Place("ana", "ben", rules.SeatNorth) }, nil},
+		{"the leader places a player on the seat they hold", func(r *Room) error { return r.Place("ana", "ana", rules.SeatNorth) }, nil},
+		{"the leader adds a player to the free seat", func(r *Room) error { return r.Add("ana", player("dan"), rules.SeatWest) }, nil},
+		{"a seated player leaves", func(r *Room) error { return r.Leave("ben") }, nil},
+		{"the seated leader leaves", func(r *Room) error { return r.Leave("ana") }, nil},
+		{"the leader removes a seated player", func(r *Room) error { return r.Remove("ana", "cem") }, nil},
+		{"the mode changes", func(r *Room) error { return r.Teams("ana", rules.Mode1v1) }, nil},
+		{"the leader goes back to the lobby", func(r *Room) error { return r.Back("ana") }, nil},
+		{"the same mode is chosen again", func(r *Room) error { return r.Teams("ana", rules.Mode2v2) }, everyone},
+		{"a player without a seat joins", func(r *Room) error { return r.Join(player("dan")) }, everyone},
+		{"a player without a seat joins and leaves", func(r *Room) error {
+			if err := r.Join(player("dan")); err != nil {
+				return err
+			}
+			return r.Leave("dan")
+		}, everyone},
+		{"a player without a seat asks for one", func(r *Room) error {
+			if err := r.Join(player("dan")); err != nil {
+				return err
+			}
+			return r.Request("dan", rules.SeatWest)
+		}, everyone},
+		{"the leader invites a friend", func(r *Room) error { return r.Invite(context.Background(), "ana", "dan") }, everyone},
+		{"a seated player takes their ready back", func(r *Room) error { return r.Ready("ben", false) }, []rules.Seat{rules.SeatNorth, rules.SeatEast}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			open, _ := opener(t)
+			lobby := NewLobby(&counter{}, open)
+			r, _ := lobby.Create(player("ana"))
+			must(t, r.Join(player("ben")))
+			must(t, r.Join(player("cem")))
+			must(t, r.Teams("ana", rules.Mode2v2))
+			must(t, r.Place("ana", "ana", rules.SeatNorth))
+			must(t, r.Place("ana", "ben", rules.SeatSouth))
+			must(t, r.Place("ana", "cem", rules.SeatEast))
+			for _, account := range []string{"ana", "ben", "cem"} {
+				must(t, r.Ready(account, true))
+			}
+			must(t, c.change(r))
+			if got := readySeats(r.State()); !slices.Equal(got, c.ready) {
+				t.Fatalf("ready seats %v, want %v", got, c.ready)
+			}
+		})
 	}
 }
 
@@ -235,6 +374,7 @@ func TestTheLeaderRemovesAndAddsPlayersDuringTheMatch(t *testing.T) {
 	must(t, r.Teams("ana", rules.Mode1v1))
 	must(t, r.Place("ana", "ana", rules.SeatX))
 	must(t, r.Place("ana", "ben", rules.SeatY))
+	readyAll(t, r)
 	table, err := r.Start("ana", room.Options{Seed: 4})
 	must(t, err)
 	sinks := map[string]chanSink{"ana": make(chanSink, 64), "ben": make(chanSink, 64)}
