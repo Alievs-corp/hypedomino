@@ -62,7 +62,7 @@ func TestTheLobbyOpenerBuildsTheRosterFromTheSeatsAndUsesTheCasualBotLevel(t *te
 	}
 	config := matchmaking.DefaultConfig()
 	config.CasualBotLevel = bot.Easy
-	open := matchstart.LobbyOpener(f, roster, func() matchmaking.Config { return config }, clock{}, seed(42))
+	open := matchstart.LobbyOpener(f, roster, starterTable, func() matchmaking.Config { return config }, clock{}, seed(42))
 	seats := []custom.SeatState{{Seat: rules.SeatX, Account: "ana"}, {Seat: rules.SeatY, Account: "ben"}}
 	if _, err := open(room.Options{Kind: room.KindCustom, Mode: rules.Mode1v1}, seats); err != nil {
 		t.Fatal(err)

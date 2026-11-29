@@ -229,7 +229,7 @@ Managed in admin (#141); art from #178.
 | `id` | `medal.<slug>`, slug `[a-z0-9_]+`. Stable, never reused |
 | `revision` | Integer >= 1, increases on every published change |
 | `nameKey`, `descriptionKey` | `medal.<slug>.name`, `medal.<slug>.description`. The description says how the medal is earned |
-| `rarityId` | A tier of `docs/rarity.md` |
+| `rarityId` | An active tier of the published rarity table (`docs/rarity.md` section 7) |
 | `staticAddress` | `medal/<slug>/static`. Medals are static; the locked look is #178's |
 | `sources` | At least 1: `mission` (achievement or event mission id) or `rank_reward` (#120 reward id). No other source type is valid (PM-5) |
 | `availability` | `live`, `retired` or `disabled`, with the meanings of `docs/cosmetics.md` section 6 |

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import type { ConfigResult } from "@/config/result";
@@ -9,16 +10,17 @@ import { publishRarity } from "./actions";
 
 const fieldClass = "rounded-md bg-surface px-3 py-1 text-text-primary";
 const cellClass = "w-24 rounded-md bg-surface px-2 py-1 font-mono text-text-primary";
+const fixedClass = "py-2 pr-3 font-mono text-text-secondary";
 const labelClass = "flex flex-col gap-1 text-sm text-text-secondary";
 
-export function RarityEditor({ published, glowLevels, canPublish }: { published: RarityTable; glowLevels: string[]; canPublish: boolean }) {
+export function RarityEditor({ published, canPublish }: { published: RarityTable; canPublish: boolean }) {
   const t = useTranslator();
   const router = useRouter();
   const [fields, setFields] = useState(fieldsFromTable(published));
   const [reason, setReason] = useState("");
   const [result, setResult] = useState<ConfigResult | null>(null);
   const [pending, startTransition] = useTransition();
-  const bad = badFields(fields, glowLevels);
+  const bad = badFields(fields);
   const changed = JSON.stringify(tableFromFields(fields)) !== JSON.stringify(tableFromFields(fieldsFromTable(published)));
   const ready = !pending && bad.length === 0 && changed && reason.trim() !== "";
   const setTier = (at: number, change: Partial<TierFields>) => setFields({ ...fields, tiers: fields.tiers.map((tier, index) => (index === at ? { ...tier, ...change } : tier)) });
@@ -36,7 +38,7 @@ export function RarityEditor({ published, glowLevels, canPublish }: { published:
         <table className="text-sm">
           <thead>
             <tr className="text-left text-text-secondary">
-              {["id", "ordinal", ...shades, "pips", "glow", "flow"].map((column) => (
+              {["id", "ordinal", ...shades, "pips", "glow", "flow", "active"].map((column) => (
                 <th key={column} className="py-2 pr-3 font-mono font-normal">
                   {column}
                 </th>
@@ -47,9 +49,7 @@ export function RarityEditor({ published, glowLevels, canPublish }: { published:
             {fields.tiers.map((tier, at) => (
               <tr key={tier.id} className="border-t border-surface">
                 <td className="py-2 pr-3 font-mono">{tier.id}</td>
-                <td className="py-2 pr-3">
-                  <input inputMode="numeric" readOnly={!canPublish} value={tier.ordinal} onChange={(event) => setTier(at, { ordinal: event.target.value.trim() })} className={cellClass} />
-                </td>
+                <td className={fixedClass}>{tier.ordinal}</td>
                 {shades.map((shade) => (
                   <td key={shade} className="py-2 pr-3">
                     <span className="flex items-center gap-2">
@@ -58,26 +58,23 @@ export function RarityEditor({ published, glowLevels, canPublish }: { published:
                     </span>
                   </td>
                 ))}
+                <td className={fixedClass}>{tier.pips}</td>
+                <td className={fixedClass}>{tier.glow}</td>
+                <td className={fixedClass}>{String(tier.flow)}</td>
                 <td className="py-2 pr-3">
-                  <input inputMode="numeric" readOnly={!canPublish} value={tier.pips} onChange={(event) => setTier(at, { pips: event.target.value.trim() })} className={cellClass} />
-                </td>
-                <td className="py-2 pr-3">
-                  <select disabled={!canPublish} value={tier.glow} onChange={(event) => setTier(at, { glow: event.target.value })} className={fieldClass}>
-                    {glowLevels.map((level) => (
-                      <option key={level} value={level}>
-                        {level}
-                      </option>
-                    ))}
-                  </select>
-                </td>
-                <td className="py-2 pr-3">
-                  <input type="checkbox" disabled={!canPublish} checked={tier.flow} onChange={(event) => setTier(at, { flow: event.target.checked })} />
+                  <input type="checkbox" aria-label={`${tier.id} active`} disabled={!canPublish} checked={tier.active} onChange={(event) => setTier(at, { active: event.target.checked })} />
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+      <p className="text-sm text-text-secondary">
+        {t("rarity.names")}{" "}
+        <Link href="/strings" prefetch={false} className="text-primary underline">
+          {t("rarity.names_link")}
+        </Link>
+      </p>
       {bad.length > 0 && (
         <p role="alert" className="text-sm text-danger-text">
           {t("rarity.bad_fields")}: {bad.join(", ")}

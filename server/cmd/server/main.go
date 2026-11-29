@@ -41,6 +41,7 @@ import (
 	"github.com/Alievs-corp/hypedomino/server/internal/matchqueue"
 	"github.com/Alievs-corp/hypedomino/server/internal/matchresult"
 	"github.com/Alievs-corp/hypedomino/server/internal/matchreward"
+	"github.com/Alievs-corp/hypedomino/server/internal/matchstart"
 	"github.com/Alievs-corp/hypedomino/server/internal/matchstore"
 	"github.com/Alievs-corp/hypedomino/server/internal/medal"
 	"github.com/Alievs-corp/hypedomino/server/internal/mission"
@@ -371,7 +372,7 @@ func build(ctx context.Context, config app.Config, logger *slog.Logger, sessions
 	if members != nil {
 		queueMetrics := matchqueue.NewMetrics()
 		a.Expose(queueMetrics)
-		startMatchmaking(ctx, config, logger, matchmakingDeps{metrics: queueMetrics, await: a.AwaitBeforeReady, pool: pool, client: client, members: members, sessions: sessions, rooms: a.Rooms(), ratings: ratings, profiles: profileStore, inventory: inventoryStore, penalties: penaltyRecords, friends: friendStore, emoji: config.Emoji, appeal: appealGrants, rankedOpen: func() bool {
+		startMatchmaking(ctx, config, logger, matchmakingDeps{metrics: queueMetrics, await: a.AwaitBeforeReady, pool: pool, client: client, members: members, sessions: sessions, rooms: a.Rooms(), ratings: ratings, profiles: profileStore, inventory: inventoryStore, penalties: penaltyRecords, friends: friendStore, emoji: config.Emoji, appeal: appealGrants, tables: matchstart.CatalogTable(inventoryStore.Catalog, rarity.Following(rarityTable.Current, config.Rarities)), rankedOpen: func() bool {
 			current, _, _ := controls.Current()
 			return !current.RankedDisabled
 		}})

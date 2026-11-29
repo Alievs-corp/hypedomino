@@ -101,7 +101,7 @@ Today no code on `main` reads an environment variable. The server variables belo
 | `HD_REPORT_REJECTED_LIMIT` | No | server | `5` | `5` | No | from #155 |
 | `HD_REPORT_REJECTED_WINDOW` | No | server | `720h` | `720h` | No | from #155 |
 | `HD_REPORT_REJECTED_SILENCE` | No | server | `168h` | `168h` | No | from #155 |
-| `HD_RARITY_ORDINALS` | No | server | `common:1,rare:2,epic:3,legendary:4,mythic:5` | same | No | from #98 |
+| `HD_RARITY_ORDINALS` | No | server | `common:1,rare:2,epic:3,legendary:4,mythic:5` | same | No | from #98; fallback for table background selection before the first `rarity` publish only (`docs/rarity.md` section 5) |
 | `HD_SHOP_CATALOG` | No | server | empty (shop closed until a publish) | `/etc/hypedomino/shop.json` | No | from #104 |
 | `HD_SHOP_DAILY_SLOTS` | No | server, admin-api | `4` | `4` | No | from #104; admin-api from #139 |
 | `HD_SHOP_WEEKLY_SLOTS` | No | server, admin-api | `2` | `2` | No | from #104; admin-api from #139 |
@@ -212,7 +212,7 @@ The gateway limits and the reconnect grace are environment variables only until 
 | `HD_ASC_APP_ID` | With the other `HD_ASC_*` | admin-api | empty | `<numeric-apple-app-id>` | No | from #585 |
 | `HD_TEMP_BAN_HOURS` | No | admin-api | none: temporary bans answer `not_configured` until set (`TempBanHours`, value owed before launch) | `<temp-ban-hours>` | No | from #144 |
 | `HD_MUTE_HOURS` | No | admin-api | 24 (`ModerationMuteHours`) | `<mute-hours>` | No | from #144 |
-| `HD_RANKED_BAN_HOURS` | No | admin-api | 72 (`RankedBanHours`, placeholder until the owner sets it) | `<ranked-ban-hours>` | No | from #186 |
+| `HD_RANKED_BAN_HOURS` | No | admin-api | 72 (`RankedBanHours`, launch value, owner decision 2026-11-29) | `<ranked-ban-hours>` | No | from #186 |
 
 The admin web server (`admin/`) reads three variables on the server side only; the browser never sees the API address. A missing one stops the page that needs it with an error naming the variable.
 
