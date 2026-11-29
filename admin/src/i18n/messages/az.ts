@@ -422,7 +422,7 @@ export const az: Messages = {
   "kpis.active_accounts": "Aktiv hesablar",
   "kpis.funnel_days": "Funnel pəncərəsi (gün)",
   "kpis.funnel": "Həftəlik kohort üzrə funnel",
-  "kpis.funnel_explain": "Analytics razılığı olan hesablar, bütün analytics id-ləri birlikdə. Funnel hesabın razılıq anında gələn ilk app_open-ından başlayır və hesab həmin günün həftəsinə düşür. Hər sonrakı addım ona və ondan əvvəlki hər addıma ilk app_open-dan pəncərə ərzində çatan hesabları sayır: login sign_in və ya nickname_set, ilk matç match_end, alış purchase_complete. Pay addımın ondan əvvəlki addıma bölünməsidir. Həftə son üzvünün pəncərəsi bitənə qədər davam edir.",
+  "kpis.funnel_explain": "Analytics razılığı olan hesablar, bütün analytics id-ləri birlikdə. Funnel hesabın razılıq anında gələn ilk app_open-ından başlayır və hesab həmin günün həftəsinə düşür. Hər sonrakı addım ona və ondan əvvəlki hər addıma ilk app_open-dan pəncərə ərzində çatan hesabları sayır: login sign_in və ya nickname_set, ilk matç bitmiş ranked, casual və ya dost otağı matçının match_end-i (ləğv olunan və təlim matçları sayılmır), alış purchase_complete. Pay addımın ondan əvvəlki addıma bölünməsidir. Həftə son üzvünün pəncərəsi bitənə qədər davam edir.",
   "kpis.funnel.install": "Quraşdırma",
   "kpis.funnel.login": "Login",
   "kpis.funnel.first_match": "İlk matç",

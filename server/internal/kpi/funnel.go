@@ -18,7 +18,8 @@ const (
 var (
 	ErrInvalidFunnelDays = errors.New("kpi: funnel days out of range")
 
-	LoginEvents = []string{"sign_in", "nickname_set"}
+	LoginEvents     = []string{"sign_in", "nickname_set"}
+	FirstMatchKinds = []string{"ranked", "casual", "custom"}
 )
 
 type Funnel struct {
@@ -57,7 +58,11 @@ func funnelCounts(ctx context.Context, db Querier, from, today time.Time, funnel
 			join analytics_ids i on i.analytics_id = e.analytics_id where e.name = $3 group by i.account_id),
 		members as (select account_id, at from installs where at >= $1 and at < $2),
 		steps as (
-			select m.account_id, bool_or(e.name = any($4)) as login, bool_or(e.name = $5) as first_match, bool_or(e.name = $6) as purchase
+			select m.account_id, bool_or(e.name = any($4)) as login,
+				bool_or(e.name = $5 and split_part(e.label, '_', 1) = any($8) and exists (
+					select 1 from match_participants p join matches r on r.id = p.match_id and r.started_at = p.started_at
+					where p.account_id = m.account_id and r.ended_at = e.received_at and not r.cancelled and r.kind = any($8))) as first_match,
+				bool_or(e.name = $6) as purchase
 			from members m
 			join analytics_ids i on i.account_id = m.account_id
 			join analytics_events e on e.analytics_id = i.analytics_id
@@ -69,7 +74,7 @@ func funnelCounts(ctx context.Context, db Querier, from, today time.Time, funnel
 			count(*) filter (where s.login and s.first_match),
 			count(*) filter (where s.login and s.first_match and s.purchase)
 		from members m left join steps s on s.account_id = m.account_id group by 1`,
-		from, today, SessionEvent, LoginEvents, analytics.MatchEnd, analytics.PurchaseComplete, funnelDays)
+		from, today, SessionEvent, LoginEvents, analytics.MatchEnd, analytics.PurchaseComplete, funnelDays, FirstMatchKinds)
 	if err != nil {
 		return nil, err
 	}

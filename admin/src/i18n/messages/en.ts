@@ -427,7 +427,7 @@ export const en = {
   "kpis.active_accounts": "Active accounts",
   "kpis.funnel_days": "Funnel window (days)",
   "kpis.funnel": "Funnel per weekly cohort",
-  "kpis.funnel_explain": "Accounts with analytics consent, all their analytics ids together. The funnel starts at the account's first app_open, which comes at consent, and the account joins the week of that day. Each later step counts the accounts that reached it and every step before it within the window from that first app_open: login is sign_in or nickname_set, first match is match_end, purchase is purchase_complete. A share is the step divided by the step before it. A week is in progress until the window of its last member has ended.",
+  "kpis.funnel_explain": "Accounts with analytics consent, all their analytics ids together. The funnel starts at the account's first app_open, which comes at consent, and the account joins the week of that day. Each later step counts the accounts that reached it and every step before it within the window from that first app_open: login is sign_in or nickname_set, first match is the match_end of a finished ranked, casual or friend room match (cancelled and training matches never count), purchase is purchase_complete. A share is the step divided by the step before it. A week is in progress until the window of its last member has ended.",
   "kpis.funnel.install": "Install",
   "kpis.funnel.login": "Login",
   "kpis.funnel.first_match": "First match",
