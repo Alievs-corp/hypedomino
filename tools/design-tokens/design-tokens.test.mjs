@@ -187,6 +187,12 @@ test("C# tokens carry hex colours, nested names and float easing points", () => 
   assert.ok(!source.includes("Legendary"), "rarity colours come from admin config, not constants");
 });
 
+test("the shake frequency is a positive integer and reaches the C# motion tokens", () => {
+  assertReported(errorsAfter((copy) => { copy.motion.shakeFrequencyHz = 0; }), "motion.shakeFrequencyHz: 0 is not a positive integer");
+  assertReported(errorsAfter((copy) => { copy.motion.shakeFrequencyHz = 24.5; }), "motion.shakeFrequencyHz: 24.5 is not a positive integer");
+  assert.ok(csharpTokens(tokens).includes("public const int ShakeFrequencyHz = 25;"));
+});
+
 test("C# elevation tokens carry each level's Y offset and shadow alpha", () => {
   const source = csharpTokens(tokens);
   assert.ok(source.includes("public static class TokenElevation"));

@@ -3,6 +3,7 @@ package kpi
 import (
 	"context"
 	"errors"
+	"math"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -13,6 +14,7 @@ import (
 
 const (
 	SessionEvent = "app_open"
+	TotalMatches = "total"
 	DefaultWeeks = 4
 	MaxWeeks     = 13
 
@@ -43,12 +45,19 @@ type Cohort struct {
 	D7    *int64 `json:"d7"`
 }
 
+type ActiveDay struct {
+	Day               string             `json:"day"`
+	Accounts          int64              `json:"accounts"`
+	MatchesPerAccount map[string]float64 `json:"matchesPerAccount"`
+}
+
 type Report struct {
-	From          string     `json:"from"`
-	To            string     `json:"to"`
-	Matches       []MatchDay `json:"matches"`
-	DailyCohorts  []Cohort   `json:"dailyCohorts"`
-	WeeklyCohorts []Cohort   `json:"weeklyCohorts"`
+	From           string      `json:"from"`
+	To             string      `json:"to"`
+	Matches        []MatchDay  `json:"matches"`
+	ActiveAccounts []ActiveDay `json:"activeAccounts"`
+	DailyCohorts   []Cohort    `json:"dailyCohorts"`
+	WeeklyCohorts  []Cohort    `json:"weeklyCohorts"`
 }
 
 func Build(ctx context.Context, db Querier, now time.Time, weeks int) (Report, error) {
@@ -63,6 +72,11 @@ func Build(ctx context.Context, db Querier, now time.Time, weeks int) (Report, e
 		return report, err
 	}
 	report.Matches = matches
+	accounts, err := activeAccounts(ctx, db, from, today)
+	if err != nil {
+		return report, err
+	}
+	report.ActiveAccounts = ActiveDays(matches, accounts, from, today)
 	counts, err := cohortCounts(ctx, db, from, today)
 	if err != nil {
 		return report, err
@@ -148,14 +162,51 @@ func completedMatches(ctx context.Context, db Querier, from, today time.Time) ([
 	return matches, nil
 }
 
+func ActiveDays(matches []MatchDay, accounts map[string]int64, from, today time.Time) []ActiveDay {
+	completed := map[string]map[string]int64{}
+	for _, match := range matches {
+		if completed[match.Day] == nil {
+			completed[match.Day] = map[string]int64{}
+		}
+		completed[match.Day][match.Mode] += match.Completed
+		completed[match.Day][TotalMatches] += match.Completed
+	}
+	days := []ActiveDay{}
+	for start := from; start.Before(today); start = start.Add(day) {
+		active := ActiveDay{Day: date(start), Accounts: accounts[date(start)], MatchesPerAccount: map[string]float64{}}
+		if active.Accounts > 0 {
+			for mode, count := range completed[active.Day] {
+				active.MatchesPerAccount[mode] = math.Round(float64(count)*100/float64(active.Accounts)) / 100
+			}
+		}
+		days = append(days, active)
+	}
+	return days
+}
+
+func activeAccounts(ctx context.Context, db Querier, from, today time.Time) (map[string]int64, error) {
+	rows, err := db.Query(ctx, `select day, count(*) from activity_days where day >= $1::date and day < $2::date group by day`, date(from), date(today))
+	if err != nil {
+		return nil, err
+	}
+	accounts := map[string]int64{}
+	var active time.Time
+	var count int64
+	_, err = pgx.ForEachRow(rows, []any{&active, &count}, func() error {
+		accounts[date(active)] = count
+		return nil
+	})
+	return accounts, err
+}
+
 func cohortCounts(ctx context.Context, db Querier, from, today time.Time) (map[string]CohortCount, error) {
 	rows, err := db.Query(ctx, `with sessions as (
-			select distinct analytics_id, (received_at at time zone 'UTC')::date as day from analytics_events
-			where name = $3 and analytics_id is not null),
-		firsts as (select analytics_id, min(day) as day from sessions group by analytics_id)
-		select f.day, count(*), count(d1.analytics_id), count(d7.analytics_id) from firsts f
-		left join sessions d1 on d1.analytics_id = f.analytics_id and d1.day = f.day + 1
-		left join sessions d7 on d7.analytics_id = f.analytics_id and d7.day = f.day + 7
+			select distinct i.account_id, (e.received_at at time zone 'UTC')::date as day from analytics_events e
+			join analytics_ids i on i.analytics_id = e.analytics_id where e.name = $3),
+		firsts as (select account_id, min(day) as day from sessions group by account_id)
+		select f.day, count(*), count(d1.account_id), count(d7.account_id) from firsts f
+		left join sessions d1 on d1.account_id = f.account_id and d1.day = f.day + 1
+		left join sessions d7 on d7.account_id = f.account_id and d7.day = f.day + 7
 		where f.day >= $1::date and f.day < $2::date group by f.day`, from, today, SessionEvent)
 	if err != nil {
 		return nil, err

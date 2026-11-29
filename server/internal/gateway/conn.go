@@ -252,7 +252,7 @@ func (c *Conn) handshake(ctx context.Context, buffer *bytes.Buffer, frame *pb.En
 	}
 	c.session = session
 	c.nonce = sessionNonce()
-	c.build.Store(&clientBuild{version: hello.GetAppVersion(), hash: hello.GetBuildHash()})
+	c.build.Store(&clientBuild{version: hello.GetAppVersion(), hash: hello.GetBuildHash(), platform: hello.GetPlatform()})
 	if c.Send(c.serverHello(pb.HelloStatus_HELLO_STATUS_ACCEPTED, session.Acked(), session.InMatch())) != nil {
 		return false
 	}

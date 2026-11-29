@@ -40,6 +40,17 @@ func (f fixture) analyticsID() string {
 	return id
 }
 
+func (f fixture) anotherIDOfTheSameAccount(analyticsID string) string {
+	f.t.Helper()
+	var id string
+	err := f.pool.QueryRow(context.Background(), `insert into analytics_ids (analytics_id, account_id, first_seen_at)
+		select gen_random_uuid(), account_id, now() from analytics_ids where analytics_id = $1 returning analytics_id::text`, analyticsID).Scan(&id)
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	return id
+}
+
 func (f fixture) event(analyticsID any, name string, received time.Time) {
 	f.t.Helper()
 	f.exec(`insert into analytics_events (analytics_id, name, label, value, client_time_ms, received_at) values ($1, $2, '', 0, 1, $3)`, analyticsID, name, received)
@@ -71,6 +82,11 @@ func TestTheReportCountsCompletedMatchesAndRetentionFromRawEvents(t *testing.T) 
 	returnsOnDayTwo := f.analyticsID()
 	f.event(returnsOnDayTwo, "app_open", at("2026-11-12", 8))
 	f.event(returnsOnDayTwo, "app_open", at("2026-11-14", 8))
+	rotatesItsID := f.analyticsID()
+	f.event(rotatesItsID, "app_open", at("2026-11-12", 9))
+	rotated := f.anotherIDOfTheSameAccount(rotatesItsID)
+	f.event(rotated, "app_open", at("2026-11-13", 9))
+	f.event(rotated, "app_open", at("2026-11-19", 9))
 	startedBeforeTheReport := f.analyticsID()
 	f.event(startedBeforeTheReport, "app_open", at("2026-10-01", 8))
 	f.event(startedBeforeTheReport, "app_open", at("2026-11-10", 8))
@@ -84,6 +100,10 @@ func TestTheReportCountsCompletedMatchesAndRetentionFromRawEvents(t *testing.T) 
 	f.match("2v2", at("2026-11-20", 6), true)
 	f.match("1v1", at("2026-11-21", 1), false)
 	f.match("1v1", at("2026-11-08", 23), false)
+	for _, active := range []string{"2026-11-08", "2026-11-20", "2026-11-21"} {
+		f.exec(`insert into activity_days (day, account_id) select distinct $1::date, account_id from analytics_ids`, active)
+	}
+	f.exec(`insert into activity_days (day, account_id) select distinct '2026-11-19'::date, account_id from analytics_ids limit 2`)
 
 	report, err := kpi.Build(context.Background(), pool, now, 2)
 	if err != nil {
@@ -99,20 +119,28 @@ func TestTheReportCountsCompletedMatchesAndRetentionFromRawEvents(t *testing.T) 
 	if last[0] != (kpi.MatchDay{Day: "2026-11-20", Mode: "1v1", Completed: 2}) || last[1] != (kpi.MatchDay{Day: "2026-11-20", Mode: "2v2", Completed: 1}) {
 		t.Fatalf("completed matches on the last day %v", last)
 	}
+	active := report.ActiveAccounts
+	if len(active) != 12 || active[0].Day != "2026-11-09" || active[0].Accounts != 0 || len(active[0].MatchesPerAccount) != 0 || active[10].Accounts != 2 {
+		t.Fatalf("active accounts %+v", active)
+	}
+	lastActive := active[11]
+	if lastActive.Day != "2026-11-20" || lastActive.Accounts != 6 || lastActive.MatchesPerAccount["1v1"] != 0.33 || lastActive.MatchesPerAccount["2v2"] != 0.17 || lastActive.MatchesPerAccount[kpi.TotalMatches] != 0.5 {
+		t.Fatalf("active accounts on the last day %+v", lastActive)
+	}
 
 	cohorts := map[string]kpi.Cohort{}
 	for _, cohort := range report.DailyCohorts {
 		cohorts[cohort.Start] = cohort
 	}
-	if len(report.DailyCohorts) != 12 || cohorts["2026-11-10"].Size != 0 || cohorts["2026-11-21"].Start != "" {
+	if len(report.DailyCohorts) != 12 || cohorts["2026-11-10"].Size != 0 || cohorts["2026-11-13"].Size != 0 || cohorts["2026-11-21"].Start != "" {
 		t.Fatalf("daily cohorts %v", report.DailyCohorts)
 	}
 	first, second := cohorts["2026-11-09"], cohorts["2026-11-12"]
-	if first.Size != 2 || *first.D1 != 1 || *first.D7 != 1 || second.Size != 1 || *second.D1 != 0 || *second.D7 != 0 {
+	if first.Size != 2 || *first.D1 != 1 || *first.D7 != 1 || second.Size != 2 || *second.D1 != 1 || *second.D7 != 1 {
 		t.Fatalf("cohorts %+v %+v", first, second)
 	}
 	week := report.WeeklyCohorts[0]
-	if len(report.WeeklyCohorts) != 2 || week.Start != "2026-11-09" || week.Size != 3 || *week.D1 != 1 || week.D7 != nil {
+	if len(report.WeeklyCohorts) != 2 || week.Start != "2026-11-09" || week.Size != 4 || *week.D1 != 2 || week.D7 != nil {
 		t.Fatalf("weekly cohorts %+v", report.WeeklyCohorts)
 	}
 }

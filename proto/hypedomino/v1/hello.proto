@@ -57,6 +57,7 @@ message ServerHello {
   AnalyticsConfig analytics_config = 12;
   RarityTableConfig rarity_table = 13;
   PrivacyVersions privacy_versions = 14;
+  FeatureFlagSet feature_flags = 15;
 }
 
 message StringBundle {
@@ -100,6 +101,16 @@ message PrivacyVersions {
   string terms_version = 2;
   string privacy_policy_url = 3;
   string terms_of_use_url = 4;
+}
+
+message FeatureFlagSet {
+  repeated FeatureFlag flags = 1;
+}
+
+message FeatureFlag {
+  string key = 1;
+  bool enabled = 2;
+  string variant = 3;
 }
 
 message FallbackChain {

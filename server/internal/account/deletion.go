@@ -59,6 +59,7 @@ var erasures = map[string]erasure{
 	"friend_codes":         eraseRows,
 	"ratings":              eraseRows,
 	"analytics_ids":        eraseRows,
+	"activity_days":        eraseRows,
 	"appeals":              eraseRows,
 	"match_participants":   moveToTombstone,
 	"rating_changes":       moveToTombstone,
@@ -76,6 +77,7 @@ var erasures = map[string]erasure{
 	"account_sanctions":    moveToTombstone,
 	"player_reports":       moveToTombstone,
 	"consent_records":      moveToTombstone,
+	"age_gate_records":     moveToTombstone,
 	"data_exports":         moveToTombstone,
 }
 

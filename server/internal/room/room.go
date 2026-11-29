@@ -97,6 +97,7 @@ type Player struct {
 	Frame     string
 	Avatar    string
 	Tile      string
+	Table     string
 	RankLabel string
 	Emblems   []string
 	Emoji     []string

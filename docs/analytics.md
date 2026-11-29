@@ -51,7 +51,7 @@ Where the client tracks them (`Game/Analytics/AppAnalytics`, `Game/Profile/Nickn
   | `medals` | Medals |
 
   Like `sign_in`, a screen shown before the account's consent is read is dropped, so the first screen of a run is usually not tracked; it is tracked again when it is next shown with consent. A new screen gets its id from its name the same way; renaming a screen changes its id, so a screen keeps its name once shipped.
-- `queue_join`: when a join intent is sent (`MatchQueue.TryJoin` returns true). The label is the queue and the mode as `docs/matchmaking.md` names them: `ranked_1v1`, `ranked_2v2`, `casual_1v1` or `casual_2v2` (draft form, owner to confirm). A join that is not sent is not tracked.
+- `queue_join`: when a join intent is sent (`MatchQueue.TryJoin` returns true). The label is the queue and the mode as `docs/matchmaking.md` names them: `ranked_1v1`, `ranked_2v2`, `casual_1v1` or `casual_2v2` (owner decision of 2026-11-29, #852 item 11). A join that is not sent is not tracked.
 - `purchase_start`: when the store purchase of an offer opens (`docs/economy.md` 7.5 step 2), that is when `ShopPurchase` hands the store product id from the `POST /shop/begin` answer to the billing SDK (`IStoreBilling.Purchase`). The label is that store product id, never the offer id, price or currency. A purchase that never reaches the store (no store billing on the device, a refused or unreadable begin, no response) is not tracked, and a retry of an unsettled receipt (`ShopPurchase.Retry`) does not track it again.
 - `purchase_cancel`: when the store answers that the player cancelled that purchase (`StoreBillingOutcome.Cancelled`), labeled with the same store product id. A deferred, failed or unavailable store answer is not a cancel; a completed purchase is the server's `purchase_complete` (section 3).
 
@@ -100,13 +100,21 @@ Every server event is written through `analytics.RecordServerIn` (or `analytics.
 - The global per-IP and per-account rate limits (`HD_RATE_*`) cover the route.
 - Retention: every run of the hourly deletion job (`server/cmd/account-deletion run`, `docs/backup-restore.md` 3.7) deletes the `analytics_events` rows whose server receive time is older than `HD_ANALYTICS_RAW_RETENTION`, default 9480 h, which is `AnalyticsRawRetentionDays` (395) of `docs/privacy.md` section 4. The device time is never used for it. `analytics_ids` rows stay: they are the account's link for deletion and export and go with the account. The purge runs even when the deletion log is unreachable, and a failure of either fails the job. The same run deletes the server events of section 3 by their time and the `analytics_sources` rows older than the cutoff.
 
-Retention cohorts (#147, `GET /admin/analytics/kpis`, `docs/admin.md` 9.1) are computed from these rows when asked and never stored: an analytics id joins the cohort of the economy day of its first `app_open` by receive time, and counts as retained on D1 or D7 with an `app_open` received on the day after or seven days after. A cohort older than the raw retention only shows the rows still kept.
+Retention cohorts (#147, `GET /admin/analytics/kpis`, `docs/admin.md` 9.1) are computed from these rows when asked and never stored. Cohorts count accounts, not analytics ids (owner decision of 2026-11-29, #852 item 10): every analytics id is read through `analytics_ids` as the account that owns it, so an account with several ids (a rotation after a withdrawal, several devices) is one member. An account joins the cohort of the economy day of its first `app_open` by receive time under any of its ids, and counts as retained on D1 or D7 with an `app_open` under any of its ids received on the day after or seven days after. Only the counts leave the query, never an account or analytics id. A cohort older than the raw retention only shows the rows still kept.
+
+Daily active accounts (DAU, owner decision of 2026-11-29, #852 item 9): an account is active on an economy day (server UTC) when it makes at least one authenticated request that day, a session refresh included. It does not depend on `analytics` consent. The record is `activity_days` (`server/internal/activity`), one row per account and economy day:
+
+- `token.Service` reports the account of every access token it accepts (`Verify`, so every HTTP route with the access token and the WebSocket hello) and of every successful refresh. A sign-in, a refused or expired token and a refused refresh are not activity.
+- Each game server node keeps the accounts it has seen this economy day in memory and queues only the first sighting of each, so a request adds no database write. The queue is written every `HD_OUTBOX_POLL` (default 2 s) as one idempotent insert (`on conflict do nothing`), and once more when the node stops. A failed write keeps the queue for the next run. Several nodes, a restart or a retry write the same row, so an account counts once per day. The seen set starts empty at each economy day (server UTC); rows for an account that no longer exists are skipped.
+- `GET /admin/analytics/kpis` counts the rows per day as daily active accounts and divides the completed matches of the day, per mode and in total, by them (`matchesPerAccount`, two decimals, empty on a day without active accounts). Only the counts leave the query, never an account id.
+- Retention: the hourly deletion job deletes the rows of days before the economy day of `HD_ANALYTICS_RAW_RETENTION` ago (`AnalyticsRawRetentionDays`, 395 days, `docs/privacy.md` D-31), and prints how many. Erasure: `activity_days` is an erase-rows table in account deletion. Export: the `activity_days` section lists the account's days.
+- ARPDAU (`docs/soft-launch.md` 5.1) is still not computed: it waits on the revenue price source decision (#852, #147).
 
 Not built yet: aggregates without ids (none exist yet, so nothing is kept past the purge).
 
 ## 6. Config
 
-The three keys are in the `liveops` domain of remote config (`docs/admin.md` 3.1, 5.14), edited, published and rolled back at `/config/liveops`. Defaults are drafts; the values are owner decisions not yet made, and so are the bounds below.
+The three keys are in the `liveops` domain of remote config (`docs/admin.md` 3.1, 5.14), edited, published and rolled back at `/config/liveops`. The defaults and bounds below are the launch values (owner decision of 2026-11-29, #852 item 11).
 
 | Key | Default | Min | Max | Meaning |
 |---|---|---|---|---|

@@ -14,6 +14,7 @@ import (
 	"github.com/Alievs-corp/hypedomino/server/internal/mission"
 	"github.com/Alievs-corp/hypedomino/server/internal/pass"
 	"github.com/Alievs-corp/hypedomino/server/internal/promo"
+	"github.com/Alievs-corp/hypedomino/server/internal/rarity"
 	"github.com/Alievs-corp/hypedomino/server/internal/rating"
 	"github.com/Alievs-corp/hypedomino/server/internal/rules"
 	"github.com/Alievs-corp/hypedomino/server/internal/shop"
@@ -30,7 +31,7 @@ const (
 	MedalCategory   = "medal"
 )
 
-var Domains = []string{cosmetics.Domain, medal.Domain, mission.Domain, pass.Domain, rating.Domain, shop.Domain, gamestrings.Domain, liveops.Domain}
+var Domains = []string{cosmetics.Domain, medal.Domain, mission.Domain, pass.Domain, rating.Domain, shop.Domain, gamestrings.Domain, liveops.Domain, rarity.Domain}
 
 type Failure struct {
 	Object string `json:"object"`
@@ -151,7 +152,7 @@ type gate struct {
 }
 
 func Run(in Inputs) Result {
-	g := &gate{in: in, rarities: cosmetics.DefaultRarities(), strictErrors: map[string]error{}, sourceErrors: map[string]error{}, itemFailures: map[string][]Failure{}, medalFailures: map[string][]Failure{}, eventSourced: map[string]bool{}}
+	g := &gate{in: in, rarities: activeTiers(in.Snapshots[rarity.Domain]), strictErrors: map[string]error{}, sourceErrors: map[string]error{}, itemFailures: map[string][]Failure{}, medalFailures: map[string][]Failure{}, eventSourced: map[string]bool{}}
 	g.tiers = requiredTiers(g.rarities)
 	g.load()
 	g.judgeItems()
@@ -168,6 +169,14 @@ func Run(in Inputs) Result {
 		}
 	}
 	return Result{Checks: checks, Info: g.info(), Verdict: verdict}
+}
+
+func activeTiers(raw []byte) cosmetics.Rarities {
+	table, err := rarity.Parse(raw)
+	if err != nil {
+		table = rarity.Default()
+	}
+	return table.ActiveTiers()
 }
 
 func requiredTiers(rarities cosmetics.Rarities) []string {

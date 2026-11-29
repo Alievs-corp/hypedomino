@@ -404,6 +404,7 @@ type ServerHello struct {
 	AnalyticsConfig       *AnalyticsConfig       `protobuf:"bytes,12,opt,name=analytics_config,json=analyticsConfig,proto3" json:"analytics_config,omitempty"`
 	RarityTable           *RarityTableConfig     `protobuf:"bytes,13,opt,name=rarity_table,json=rarityTable,proto3" json:"rarity_table,omitempty"`
 	PrivacyVersions       *PrivacyVersions       `protobuf:"bytes,14,opt,name=privacy_versions,json=privacyVersions,proto3" json:"privacy_versions,omitempty"`
+	FeatureFlags          *FeatureFlagSet        `protobuf:"bytes,15,opt,name=feature_flags,json=featureFlags,proto3" json:"feature_flags,omitempty"`
 	unknownFields         protoimpl.UnknownFields
 	sizeCache             protoimpl.SizeCache
 }
@@ -532,6 +533,13 @@ func (x *ServerHello) GetRarityTable() *RarityTableConfig {
 func (x *ServerHello) GetPrivacyVersions() *PrivacyVersions {
 	if x != nil {
 		return x.PrivacyVersions
+	}
+	return nil
+}
+
+func (x *ServerHello) GetFeatureFlags() *FeatureFlagSet {
+	if x != nil {
+		return x.FeatureFlags
 	}
 	return nil
 }
@@ -952,6 +960,110 @@ func (x *PrivacyVersions) GetTermsOfUseUrl() string {
 	return ""
 }
 
+type FeatureFlagSet struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Flags         []*FeatureFlag         `protobuf:"bytes,1,rep,name=flags,proto3" json:"flags,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FeatureFlagSet) Reset() {
+	*x = FeatureFlagSet{}
+	mi := &file_hypedomino_v1_hello_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FeatureFlagSet) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FeatureFlagSet) ProtoMessage() {}
+
+func (x *FeatureFlagSet) ProtoReflect() protoreflect.Message {
+	mi := &file_hypedomino_v1_hello_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FeatureFlagSet.ProtoReflect.Descriptor instead.
+func (*FeatureFlagSet) Descriptor() ([]byte, []int) {
+	return file_hypedomino_v1_hello_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *FeatureFlagSet) GetFlags() []*FeatureFlag {
+	if x != nil {
+		return x.Flags
+	}
+	return nil
+}
+
+type FeatureFlag struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Key           string                 `protobuf:"bytes,1,opt,name=key,proto3" json:"key,omitempty"`
+	Enabled       bool                   `protobuf:"varint,2,opt,name=enabled,proto3" json:"enabled,omitempty"`
+	Variant       string                 `protobuf:"bytes,3,opt,name=variant,proto3" json:"variant,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FeatureFlag) Reset() {
+	*x = FeatureFlag{}
+	mi := &file_hypedomino_v1_hello_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FeatureFlag) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FeatureFlag) ProtoMessage() {}
+
+func (x *FeatureFlag) ProtoReflect() protoreflect.Message {
+	mi := &file_hypedomino_v1_hello_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FeatureFlag.ProtoReflect.Descriptor instead.
+func (*FeatureFlag) Descriptor() ([]byte, []int) {
+	return file_hypedomino_v1_hello_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *FeatureFlag) GetKey() string {
+	if x != nil {
+		return x.Key
+	}
+	return ""
+}
+
+func (x *FeatureFlag) GetEnabled() bool {
+	if x != nil {
+		return x.Enabled
+	}
+	return false
+}
+
+func (x *FeatureFlag) GetVariant() string {
+	if x != nil {
+		return x.Variant
+	}
+	return ""
+}
+
 type FallbackChain struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Language      string                 `protobuf:"bytes,1,opt,name=language,proto3" json:"language,omitempty"`
@@ -962,7 +1074,7 @@ type FallbackChain struct {
 
 func (x *FallbackChain) Reset() {
 	*x = FallbackChain{}
-	mi := &file_hypedomino_v1_hello_proto_msgTypes[10]
+	mi := &file_hypedomino_v1_hello_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -974,7 +1086,7 @@ func (x *FallbackChain) String() string {
 func (*FallbackChain) ProtoMessage() {}
 
 func (x *FallbackChain) ProtoReflect() protoreflect.Message {
-	mi := &file_hypedomino_v1_hello_proto_msgTypes[10]
+	mi := &file_hypedomino_v1_hello_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -987,7 +1099,7 @@ func (x *FallbackChain) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FallbackChain.ProtoReflect.Descriptor instead.
 func (*FallbackChain) Descriptor() ([]byte, []int) {
-	return file_hypedomino_v1_hello_proto_rawDescGZIP(), []int{10}
+	return file_hypedomino_v1_hello_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *FallbackChain) GetLanguage() string {
@@ -1033,7 +1145,7 @@ const file_hypedomino_v1_hello_proto_rawDesc = "" +
 	"\x12AppAttestAssertion\x12\x15\n" +
 	"\x06key_id\x18\x01 \x01(\fR\x05keyId\x12\x14\n" +
 	"\x05nonce\x18\x02 \x01(\tR\x05nonce\x12\x1c\n" +
-	"\tassertion\x18\x03 \x01(\fR\tassertion\"\xa3\x06\n" +
+	"\tassertion\x18\x03 \x01(\fR\tassertion\"\xe7\x06\n" +
 	"\vServerHello\x122\n" +
 	"\x06status\x18\x01 \x01(\x0e2\x1a.hypedomino.v1.HelloStatusR\x06status\x12.\n" +
 	"\x13minimum_app_version\x18\x02 \x01(\tR\x11minimumAppVersion\x12-\n" +
@@ -1049,7 +1161,8 @@ const file_hypedomino_v1_hello_proto_rawDesc = "" +
 	"\x12cosmetics_manifest\x18\v \x01(\v2 .hypedomino.v1.CosmeticsManifestR\x11cosmeticsManifest\x12I\n" +
 	"\x10analytics_config\x18\f \x01(\v2\x1e.hypedomino.v1.AnalyticsConfigR\x0fanalyticsConfig\x12C\n" +
 	"\frarity_table\x18\r \x01(\v2 .hypedomino.v1.RarityTableConfigR\vrarityTable\x12I\n" +
-	"\x10privacy_versions\x18\x0e \x01(\v2\x1e.hypedomino.v1.PrivacyVersionsR\x0fprivacyVersions\"X\n" +
+	"\x10privacy_versions\x18\x0e \x01(\v2\x1e.hypedomino.v1.PrivacyVersionsR\x0fprivacyVersions\x12B\n" +
+	"\rfeature_flags\x18\x0f \x01(\v2\x1d.hypedomino.v1.FeatureFlagSetR\ffeatureFlags\"X\n" +
 	"\fStringBundle\x12\x1a\n" +
 	"\blanguage\x18\x01 \x01(\tR\blanguage\x12\x18\n" +
 	"\aversion\x18\x02 \x01(\rR\aversion\x12\x12\n" +
@@ -1085,7 +1198,13 @@ const file_hypedomino_v1_hello_proto_rawDesc = "" +
 	"\x16privacy_policy_version\x18\x01 \x01(\tR\x14privacyPolicyVersion\x12#\n" +
 	"\rterms_version\x18\x02 \x01(\tR\ftermsVersion\x12,\n" +
 	"\x12privacy_policy_url\x18\x03 \x01(\tR\x10privacyPolicyUrl\x12'\n" +
-	"\x10terms_of_use_url\x18\x04 \x01(\tR\rtermsOfUseUrl\"I\n" +
+	"\x10terms_of_use_url\x18\x04 \x01(\tR\rtermsOfUseUrl\"B\n" +
+	"\x0eFeatureFlagSet\x120\n" +
+	"\x05flags\x18\x01 \x03(\v2\x1a.hypedomino.v1.FeatureFlagR\x05flags\"S\n" +
+	"\vFeatureFlag\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x18\n" +
+	"\aenabled\x18\x02 \x01(\bR\aenabled\x12\x18\n" +
+	"\avariant\x18\x03 \x01(\tR\avariant\"I\n" +
 	"\rFallbackChain\x12\x1a\n" +
 	"\blanguage\x18\x01 \x01(\tR\blanguage\x12\x1c\n" +
 	"\tlanguages\x18\x02 \x03(\tR\tlanguages*L\n" +
@@ -1114,7 +1233,7 @@ func file_hypedomino_v1_hello_proto_rawDescGZIP() []byte {
 }
 
 var file_hypedomino_v1_hello_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_hypedomino_v1_hello_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
+var file_hypedomino_v1_hello_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
 var file_hypedomino_v1_hello_proto_goTypes = []any{
 	(Platform)(0),              // 0: hypedomino.v1.Platform
 	(HelloStatus)(0),           // 1: hypedomino.v1.HelloStatus
@@ -1128,7 +1247,9 @@ var file_hypedomino_v1_hello_proto_goTypes = []any{
 	(*RarityTableConfig)(nil),  // 9: hypedomino.v1.RarityTableConfig
 	(*RarityTierConfig)(nil),   // 10: hypedomino.v1.RarityTierConfig
 	(*PrivacyVersions)(nil),    // 11: hypedomino.v1.PrivacyVersions
-	(*FallbackChain)(nil),      // 12: hypedomino.v1.FallbackChain
+	(*FeatureFlagSet)(nil),     // 12: hypedomino.v1.FeatureFlagSet
+	(*FeatureFlag)(nil),        // 13: hypedomino.v1.FeatureFlag
+	(*FallbackChain)(nil),      // 14: hypedomino.v1.FallbackChain
 }
 var file_hypedomino_v1_hello_proto_depIdxs = []int32{
 	0,  // 0: hypedomino.v1.ClientHello.platform:type_name -> hypedomino.v1.Platform
@@ -1136,17 +1257,19 @@ var file_hypedomino_v1_hello_proto_depIdxs = []int32{
 	4,  // 2: hypedomino.v1.IntegrityProof.app_attest:type_name -> hypedomino.v1.AppAttestAssertion
 	1,  // 3: hypedomino.v1.ServerHello.status:type_name -> hypedomino.v1.HelloStatus
 	6,  // 4: hypedomino.v1.ServerHello.string_bundles:type_name -> hypedomino.v1.StringBundle
-	12, // 5: hypedomino.v1.ServerHello.fallback_chains:type_name -> hypedomino.v1.FallbackChain
+	14, // 5: hypedomino.v1.ServerHello.fallback_chains:type_name -> hypedomino.v1.FallbackChain
 	7,  // 6: hypedomino.v1.ServerHello.cosmetics_manifest:type_name -> hypedomino.v1.CosmeticsManifest
 	8,  // 7: hypedomino.v1.ServerHello.analytics_config:type_name -> hypedomino.v1.AnalyticsConfig
 	9,  // 8: hypedomino.v1.ServerHello.rarity_table:type_name -> hypedomino.v1.RarityTableConfig
 	11, // 9: hypedomino.v1.ServerHello.privacy_versions:type_name -> hypedomino.v1.PrivacyVersions
-	10, // 10: hypedomino.v1.RarityTableConfig.tiers:type_name -> hypedomino.v1.RarityTierConfig
-	11, // [11:11] is the sub-list for method output_type
-	11, // [11:11] is the sub-list for method input_type
-	11, // [11:11] is the sub-list for extension type_name
-	11, // [11:11] is the sub-list for extension extendee
-	0,  // [0:11] is the sub-list for field type_name
+	12, // 10: hypedomino.v1.ServerHello.feature_flags:type_name -> hypedomino.v1.FeatureFlagSet
+	10, // 11: hypedomino.v1.RarityTableConfig.tiers:type_name -> hypedomino.v1.RarityTierConfig
+	13, // 12: hypedomino.v1.FeatureFlagSet.flags:type_name -> hypedomino.v1.FeatureFlag
+	13, // [13:13] is the sub-list for method output_type
+	13, // [13:13] is the sub-list for method input_type
+	13, // [13:13] is the sub-list for extension type_name
+	13, // [13:13] is the sub-list for extension extendee
+	0,  // [0:13] is the sub-list for field type_name
 }
 
 func init() { file_hypedomino_v1_hello_proto_init() }
@@ -1164,7 +1287,7 @@ func file_hypedomino_v1_hello_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_hypedomino_v1_hello_proto_rawDesc), len(file_hypedomino_v1_hello_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   11,
+			NumMessages:   13,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
