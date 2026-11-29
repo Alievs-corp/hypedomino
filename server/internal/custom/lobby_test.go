@@ -222,7 +222,31 @@ func readySeats(state State) []rules.Seat {
 	return out
 }
 
-func TestTheLeaderStartsOnlyWhenEverySeatedPlayerIsReady(t *testing.T) {
+func TestTheLeaderNeedsNoReadyMarkOfTheirOwnAfterLeadershipPasses(t *testing.T) {
+	open, _ := opener(t)
+	lobby := NewLobby(&counter{}, open)
+	r, _ := lobby.Create(player("ana"))
+	must(t, r.Join(player("ben")))
+	must(t, r.Join(player("cem")))
+	must(t, r.Teams("ana", rules.Mode1v1))
+	must(t, r.Place("ana", "ben", rules.SeatX))
+	must(t, r.Place("ana", "cem", rules.SeatY))
+	must(t, r.Ready("ben", true))
+	_, err := r.Start("ana", room.Options{})
+	refused(t, err, ErrNotReady)
+	must(t, r.Leave("ana"))
+	if got := readySeats(r.State()); !slices.Equal(got, []rules.Seat{rules.SeatX}) {
+		t.Fatalf("ready seats after the unseated leader left %v", got)
+	}
+	must(t, r.Ready("ben", false))
+	_, err = r.Start("ben", room.Options{})
+	refused(t, err, ErrNotReady)
+	must(t, r.Ready("cem", true))
+	_, err = r.Start("ben", room.Options{Seed: 6})
+	must(t, err)
+}
+
+func TestTheLeaderStartsOnlyWhenEveryOtherSeatedPlayerIsReady(t *testing.T) {
 	open, tables := opener(t)
 	lobby := NewLobby(&counter{}, open)
 	r, _ := lobby.Create(player("ana"))
@@ -240,12 +264,11 @@ func TestTheLeaderStartsOnlyWhenEverySeatedPlayerIsReady(t *testing.T) {
 	if got := readySeats(r.State()); !slices.Equal(got, []rules.Seat{rules.SeatY}) {
 		t.Fatalf("ready seats %v", got)
 	}
-	_, err = r.Start("ana", room.Options{})
-	refused(t, err, ErrNotReady)
-	must(t, r.Ready("ana", true))
 	must(t, r.Ready("ben", false))
+	must(t, r.Ready("ana", true))
 	_, err = r.Start("ana", room.Options{})
 	refused(t, err, ErrNotReady)
+	must(t, r.Ready("ana", false))
 	must(t, r.Ready("ben", true))
 	must(t, r.Ready("ben", true))
 	_, err = r.Start("ben", room.Options{})

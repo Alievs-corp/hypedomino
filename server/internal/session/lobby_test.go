@@ -97,8 +97,8 @@ func (p *player) stateWhere(match func(*pb.LobbyState) bool) *pb.LobbyState {
 	return p.until(func(f *pb.Envelope) bool { return f.GetLobbyState() != nil && match(f.GetLobbyState()) }).GetLobbyState()
 }
 
-func everyoneReady(state *pb.LobbyState) bool {
-	return len(state.GetSeats()) > 0 && !slices.ContainsFunc(state.GetSeats(), func(seat *pb.LobbySeat) bool { return !seat.GetReady() })
+func seatYReady(state *pb.LobbyState) bool {
+	return len(state.GetSeats()) == 2 && state.GetSeats()[1].GetReady()
 }
 
 func TestFriendsFormALobbySplitTeamsAndStartACustomMatch(t *testing.T) {
@@ -142,11 +142,9 @@ func TestFriendsFormALobbySplitTeamsAndStartACustomMatch(t *testing.T) {
 	ana.lobby(command(pb.LobbyCommand_LOBBY_COMMAND_START))
 	ana.stateWhere(func(s *pb.LobbyState) bool { return s.GetRefusal() == pb.LobbyRefusal_LOBBY_REFUSAL_NOT_READY })
 	ben.lobby(ready(true))
-	if state := ana.stateWhere(func(s *pb.LobbyState) bool { return slices.ContainsFunc(s.GetSeats(), (*pb.LobbySeat).GetReady) }); state.GetSeats()[0].GetReady() || !state.GetSeats()[1].GetReady() {
+	if state := ana.stateWhere(seatYReady); state.GetSeats()[0].GetReady() {
 		t.Fatalf("after ben is ready %v", state)
 	}
-	ana.lobby(ready(true))
-	ana.stateWhere(everyoneReady)
 	ana.lobby(command(pb.LobbyCommand_LOBBY_COMMAND_START))
 	for seat, p := range map[pb.Seat]*player{pb.Seat_SEAT_X: ana, pb.Seat_SEAT_Y: ben} {
 		if view := p.view(); view.GetSeat() != seat || view.GetMode() != pb.Mode_MODE_1V1 || view.GetState() != pb.MatchState_MATCH_STATE_LOADING {
@@ -250,10 +248,9 @@ func TestTheLeaderAddsAWaitingMemberToAFreeSeatDuringTheMatch(t *testing.T) {
 	ana.lobby(&pb.LobbyIntent{Command: pb.LobbyCommand_LOBBY_COMMAND_TEAMS, Mode: pb.Mode_MODE_1V1})
 	ana.lobby(&pb.LobbyIntent{Command: pb.LobbyCommand_LOBBY_COMMAND_PLACE, AccountId: "ana", Seat: pb.Seat_SEAT_X})
 	ana.lobby(&pb.LobbyIntent{Command: pb.LobbyCommand_LOBBY_COMMAND_PLACE, AccountId: "ben", Seat: pb.Seat_SEAT_Y})
-	ana.lobby(ready(true))
 	ben.stateWhere(func(s *pb.LobbyState) bool { return len(s.GetSeats()) == 2 && s.GetSeats()[1].GetAccountId() == "ben" })
 	ben.lobby(ready(true))
-	ana.stateWhere(everyoneReady)
+	ana.stateWhere(seatYReady)
 	ana.lobby(command(pb.LobbyCommand_LOBBY_COMMAND_START))
 	ana.view()
 	ben.view()

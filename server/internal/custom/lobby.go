@@ -587,7 +587,7 @@ func (r *Room) Ready(account string, ready bool) error {
 
 func (r *Room) everyoneReady() bool {
 	for _, seat := range r.mode.Seats() {
-		if !r.ready[seat] {
+		if !r.ready[seat] && !r.leads(r.seats[seat]) {
 			return false
 		}
 	}

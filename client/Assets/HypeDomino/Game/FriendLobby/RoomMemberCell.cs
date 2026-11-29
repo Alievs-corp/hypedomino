@@ -11,6 +11,7 @@ namespace HypeDomino.Game.FriendLobby
         [SerializeField] TMP_Text nickname;
         [SerializeField] GameObject leaderMark;
         [SerializeField] GameObject selectedMark;
+        [SerializeField] GameObject readyMark;
         [SerializeField] Button tap;
         [SerializeField] CosmeticImage emoji;
 
@@ -29,16 +30,17 @@ namespace HypeDomino.Game.FriendLobby
             if (emoji.gameObject.activeSelf) emoji.gameObject.SetActive(false);
         }
 
-        public void Configure(AvatarView avatarView, TMP_Text nicknameText, GameObject leaderMarker, GameObject selectedMarker, Button tapButton)
+        public void Configure(AvatarView avatarView, TMP_Text nicknameText, GameObject leaderMarker, GameObject selectedMarker, GameObject readyMarker, Button tapButton)
         {
             avatar = avatarView;
             nickname = nicknameText;
             leaderMark = leaderMarker;
             selectedMark = selectedMarker;
+            readyMark = readyMarker;
             tap = tapButton;
         }
 
-        public void Show(RoomMember member, CosmeticStage stage, CosmeticManifest manifest, bool selected)
+        public void Show(RoomMember member, CosmeticStage stage, CosmeticManifest manifest, bool selected, bool ready)
         {
             gameObject.SetActive(true);
             avatar.gameObject.SetActive(member.ProfileLoaded);
@@ -47,6 +49,7 @@ namespace HypeDomino.Game.FriendLobby
             nickname.text = member.Nickname ?? string.Empty;
             leaderMark.SetActive(member.IsLeader);
             selectedMark.SetActive(selected);
+            readyMark.SetActive(ready);
         }
 
         public void ShowFree()
@@ -56,6 +59,7 @@ namespace HypeDomino.Game.FriendLobby
             nickname.enabled = false;
             leaderMark.SetActive(false);
             selectedMark.SetActive(false);
+            readyMark.SetActive(false);
         }
 
         public void Hide() => gameObject.SetActive(false);

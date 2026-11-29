@@ -9,7 +9,7 @@ Owned elsewhere and only referenced: game rules of custom play (`docs/rules.md` 
 | Stage | What the players see | Who moves it on |
 |---|---|---|
 | FL-1 Lobby | Every member's equipped avatar in its frame with nickname and rank badge, the leader marked, the invite panel and emoji | The creator, with Start |
-| FL-2 Team setup | Two team columns with the seats of the chosen mode, each with its ready mark, the friends panel to invite into free seats | The creator, with Start match once every seated player is ready |
+| FL-2 Team setup | Two team columns with the seats of the chosen mode, each with its ready mark, the friends panel to invite into free seats | The creator, with Start match once every other seated player is ready |
 | FL-3 Loading | The loading screen of every match (R-57, #85) | The server, when everyone is ready or `MatchLoadingSeconds` have passed |
 | FL-4 Match | The match scene | The match end |
 | FL-5 Back to lobby | Every member who is still in the room returns to FL-1 with the result shown | Automatic |
@@ -42,7 +42,8 @@ Owner decision 2026-11-29 (#852 item 4, for #154 and #279): the invite link of a
 - The creator picks the mode, 1v1 or 2v2, and places members into seats: N and S are one team, E and W the other (R-6); X and Y in 1v1 (R-8). Members may ask for a seat by tapping it; the creator decides (R-55).
 - Free seats can still be filled by invite from the friends panel. Members who get no seat in 1v1 wait in the lobby until the match ends and see its result.
 - Ready: every seat has a ready toggle that only the player in that seat switches, on and off, during team setup. A member without a seat has none (owner decision 2026-11-29, #852 item 12, #279).
-- Start match needs every seat of the mode filled (#268) and every seated player ready, the creator included when seated. Then the match opens with the loading phase (FL-3).
+- The leader does not press ready: their Start counts as their ready (owner decision 2026-11-29). The screen offers the leader no toggle and shows no ready mark on the leader's seat. The server leaves the leader's seat out of the start check; a `READY` the leader sends anyway is accepted and changes nothing about the start. When leadership passes, the new leader's own mark stops counting as well.
+- Start match needs every seat of the mode filled (#268) and every seated player other than the leader ready. Then the match opens with the loading phase (FL-3).
 - Ready means the player agrees to this line-up, so any change to the seating clears the ready mark of every seat: the creator places a member (a swap too), adds a member to a seat or removes a seated member, a seated member leaves or disconnects, or the mode changes. Going back to the lobby clears them too, and so does the start, so the next match after FL-5 is readied again. A member without a seat joining or leaving, an invite, a seat request or an emoji keeps them.
 - There are no quick messages in the room; members talk with emoji only (#852 item 12).
 - The creator can go back to the lobby from team setup; seats are kept.
@@ -85,7 +86,7 @@ A refused command comes back as the `LobbyRefusal` of the `LobbyState`, and the 
 
 ## 5. Decisions and open items
 
-- Decided 2026-11-29 (#852 item 12, #279): every seat has a ready toggle and the creator starts only when every seated player is ready (3); the room has no quick messages, only emoji.
+- Decided 2026-11-29 (#852 item 12, #279): every seat has a ready toggle and the creator starts only when every other seated player is ready; the creator's Start counts as their own ready (3); the room has no quick messages, only emoji.
 - Decided 2026-11-29: the room link is `hypedomino://room/<CODE>` (2, Room link); https App Links and Universal Links wait for a web domain.
 - Decided 2026-11-12, replacing the 2026-10-28 decision on lobby actions: the lobby has no 3D characters and no actions, and the `action` cosmetic type is removed (`docs/cosmetics.md`). Members show as avatars with frames.
 - Decided 2026-10-28: no bot seats in custom matches. A 2v2 needs four players; with fewer, the room plays 1v1.
