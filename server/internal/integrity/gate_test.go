@@ -27,6 +27,10 @@ func (l *signalLog) RecordIntegrity(_ context.Context, account, purpose, kind st
 	l.signals = append(l.signals, recordedSignal{account, purpose, kind, weight, reasons})
 }
 
+func (l *signalLog) RecordIntegrityReason(_ context.Context, account, purpose, kind string, weight int, reason string) {
+	l.signals = append(l.signals, recordedSignal{account, purpose, kind, weight, []string{reason}})
+}
+
 type memoryKeys struct {
 	keys     map[string]AttestedKey
 	advanced []uint32

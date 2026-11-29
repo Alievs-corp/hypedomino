@@ -206,6 +206,39 @@ func TestIntegritySignalsCountOncePerPurposePerDay(t *testing.T) {
 	}
 }
 
+func TestHookSignalsCountOncePerNamePerDay(t *testing.T) {
+	_, pool := dbtest.Fresh(t)
+	ctx := context.Background()
+	var account string
+	if err := pool.QueryRow(ctx, `insert into accounts (created_at) values (now()) returning id`).Scan(&account); err != nil {
+		t.Fatal(err)
+	}
+	clock := &fixedClock{now: time.Date(2026, 11, 29, 9, 0, 0, 0, time.UTC)}
+	store := risk.NewStore(pool)
+	sink := risk.NewIntegrity(store, clock, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	sink.RecordIntegrityReason(ctx, account, "client_report", "hook_signal", 4, "debugger")
+	clock.now = clock.now.Add(time.Hour)
+	sink.RecordIntegrityReason(ctx, account, "client_report", "hook_signal", 4, "debugger")
+	signals, err := store.Signals(ctx, account)
+	if err != nil || len(signals) != 1 {
+		t.Fatalf("same name same day: %d signals %v", len(signals), err)
+	}
+	clock.now = clock.now.Add(time.Hour)
+	sink.RecordIntegrityReason(ctx, account, "client_report", "hook_signal", 4, "instrumentation")
+	clock.now = clock.now.Add(24 * time.Hour)
+	sink.RecordIntegrityReason(ctx, account, "client_report", "hook_signal", 4, "debugger")
+	signals, err = store.Signals(ctx, account)
+	if err != nil || len(signals) != 3 {
+		t.Fatalf("%d signals %v", len(signals), err)
+	}
+	for i, want := range []string{"client_report:debugger:2026-11-29", "client_report:instrumentation:2026-11-29", "client_report:debugger:2026-11-30"} {
+		got := signals[i]
+		if got.Kind != "hook_signal" || got.Weight != 4 || got.Dedupe != want || got.Evidence["purpose"] != "client_report" || len(got.Evidence["reasons"].([]any)) != 1 {
+			t.Fatalf("signal %d %+v, want dedupe %s", i, got, want)
+		}
+	}
+}
+
 func TestRepeatedUnownedEquipsRaiseOneSoftSignalPerWindow(t *testing.T) {
 	_, pool := dbtest.Fresh(t)
 	ctx := context.Background()
