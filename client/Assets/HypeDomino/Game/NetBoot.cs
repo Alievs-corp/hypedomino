@@ -94,6 +94,7 @@ namespace HypeDomino.Game
             Room = new FriendRoom();
             session.LobbyStateReceived += state => Room.Read(state, Auth.AccountId);
             FriendLobbyBoot.Start(session, Room, Lobby, Api, Auth);
+            RoomLinkBoot.Start(AppBoot.Flow, session, Room, Lobby);
             BuildLoaders(Api);
             Checkout = new ShopCheckout(new ShopBuyer(Api), new ShopPurchase(Api, new NoStoreBilling(), Integrity.Request, AnalyticsBoot.Queue));
             Language = new LanguageSync(Api, LanguageBoot.Choice);
@@ -194,6 +195,7 @@ namespace HypeDomino.Game
         {
             Connection.Stop();
             FriendLobbyBoot.SignedOut();
+            RoomLinkBoot.SignedOut();
             AppBoot.Flow.SignInNeeded();
         }
 
