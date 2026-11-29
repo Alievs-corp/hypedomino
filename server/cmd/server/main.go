@@ -233,7 +233,7 @@ func build(ctx context.Context, config app.Config, logger *slog.Logger, sessions
 	consentHandler := consent.NewHandler(tokens, consents, logger, time.Now)
 	a.Handle("/consents", consentHandler)
 	a.Handle(consent.FirstLaunchPath, consentHandler)
-	enablePrivacy(ctx, a, pool, consents, config, logger)
+	enablePrivacy(ctx, a, pool, consents, signIn, config, logger)
 	analyticsStore := analytics.NewStore(pool)
 	a.Handle("POST /analytics/events", analytics.NewHandler(tokens, analyticsStore, consents, logger, time.Now))
 	matchEnds := matchstore.NewRelay(matchstore.New(pool), analyticsStore, matchstore.TopicAnalytics, 0, time.Now)
@@ -456,9 +456,13 @@ func build(ctx context.Context, config app.Config, logger *slog.Logger, sessions
 	return a, pool.Close, nil
 }
 
-func enablePrivacy(ctx context.Context, a *app.App, pool *pgxpool.Pool, consents *consent.Store, config app.Config, logger *slog.Logger) {
+func enablePrivacy(ctx context.Context, a *app.App, pool *pgxpool.Pool, consents *consent.Store, signIn *auth.Handler, config app.Config, logger *slog.Logger) {
 	privacyConfig := snapshot.New(pool, privacy.Domain, privacy.Parse, logger)
 	watchConfig(ctx, a.AwaitBeforeReady, "privacy", config.ConfigPoll, privacyConfig)
+	signIn.EnableAgeGate(auth.AgeGate{Config: func() privacy.Config {
+		current, _, _ := privacyConfig.Current()
+		return current
+	}, Records: consents, Now: time.Now})
 	a.AnnouncePrivacy(func() *pb.PrivacyVersions {
 		current, _, _ := privacyConfig.Current()
 		return current.Versions()
