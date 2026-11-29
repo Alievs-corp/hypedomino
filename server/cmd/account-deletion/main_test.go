@@ -20,6 +20,7 @@ import (
 	"github.com/Alievs-corp/hypedomino/server/internal/idtoken"
 	"github.com/Alievs-corp/hypedomino/server/internal/objectstore"
 	"github.com/Alievs-corp/hypedomino/server/internal/risk"
+	"github.com/Alievs-corp/hypedomino/server/internal/token"
 )
 
 func TestMain(m *testing.M) {
@@ -117,9 +118,15 @@ func TestRunErasesDueAccountsLogsThemAndPrunesOldEntries(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	config := settings{grace: defaultGrace, retention: defaultRetention, analyticsRetention: defaultAnalyticsRetention, networkRetention: defaultNetworkRetention}
+	sessions := token.NewStore(pool)
+	for _, lastUsed := range []time.Time{now.Add(-defaultDeviceRetention - time.Hour), now.Add(-defaultDeviceRetention + time.Hour)} {
+		if _, _, err := sessions.Open(ctx, ben, "install-ben", lastUsed, 30*24*time.Hour); err != nil {
+			t.Fatal(err)
+		}
+	}
+	config := settings{grace: defaultGrace, retention: defaultRetention, analyticsRetention: defaultAnalyticsRetention, networkRetention: defaultNetworkRetention, deviceRetention: defaultDeviceRetention}
 	var out bytes.Buffer
-	if err := run(ctx, accounts, log, events, days, signals, config, now, &out); err == nil || !strings.Contains(out.String(), "0 deletion(s) erased and logged") || !strings.Contains(out.String(), "1 raw analytics events older than 9480h0m0s deleted") || !strings.Contains(out.String(), "1 account activity days older than 9480h0m0s deleted") || !strings.Contains(out.String(), "1 sign-in network hashes older than 2160h0m0s deleted") {
+	if err := run(ctx, accounts, log, events, days, signals, sessions, config, now, &out); err == nil || !strings.Contains(out.String(), "0 deletion(s) erased and logged") || !strings.Contains(out.String(), "1 raw analytics events older than 9480h0m0s deleted") || !strings.Contains(out.String(), "1 account activity days older than 9480h0m0s deleted") || !strings.Contains(out.String(), "1 sign-in network hashes older than 2160h0m0s deleted") || !strings.Contains(out.String(), "1 ended sign-in sessions unused for 4320h0m0s deleted") {
 		t.Fatalf("run with an unreachable log: %v %q", err, out.String())
 	}
 	var kept int64
@@ -134,12 +141,16 @@ func TestRunErasesDueAccountsLogsThemAndPrunesOldEntries(t *testing.T) {
 	if err := pool.QueryRow(ctx, `select network_hash from sign_in_networks`).Scan(&keptNetwork); err != nil || !bytes.Equal(keptNetwork, []byte{1}) {
 		t.Fatalf("network hashes kept after the run: %v %v", keptNetwork, err)
 	}
+	var keptSessions int
+	if err := pool.QueryRow(ctx, `select count(*) from auth_sessions where account_id = $1 and last_seen_at > $2`, ben, now.Add(-defaultDeviceRetention)).Scan(&keptSessions); err != nil || keptSessions != 1 {
+		t.Fatalf("recent sessions kept after the run: %d %v", keptSessions, err)
+	}
 	if pending, err := accounts.UnloggedDeletions(ctx); err != nil || len(pending) != 1 || pending[0].Account != ayla {
 		t.Fatalf("pending after the failed write: %+v %v", pending, err)
 	}
 	store.failPut = nil
 	out.Reset()
-	if err := run(ctx, accounts, log, events, days, signals, config, now, &out); err != nil {
+	if err := run(ctx, accounts, log, events, days, signals, sessions, config, now, &out); err != nil {
 		t.Fatalf("run: %v %q", err, out.String())
 	}
 	if !strings.Contains(out.String(), "1 deletion(s) erased and logged") || !strings.Contains(out.String(), "1 log entries older than 840h0m0s pruned") || !strings.Contains(out.String(), "0 raw analytics events") {
@@ -227,6 +238,7 @@ func TestBadInvocationsAreUsageErrors(t *testing.T) {
 		"bad retention":           {[]string{"run"}, with("HD_DELETION_LOG_RETENTION", "35 days")},
 		"bad analytics retention": {[]string{"run"}, with("HD_ANALYTICS_RAW_RETENTION", "0s")},
 		"bad network retention":   {[]string{"run"}, with("HD_NETWORK_SIGNAL_RETENTION", "-90h")},
+		"bad device retention":    {[]string{"run"}, with("HD_DEVICE_RECORD_RETENTION", "180 days")},
 	} {
 		if err := dispatch(context.Background(), c.args, c.getenv, io.Discard, time.Now); !errors.Is(err, errUsage) {
 			t.Errorf("%s: %v", name, err)
