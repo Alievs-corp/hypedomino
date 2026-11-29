@@ -10,6 +10,8 @@ import {
   maxWeeks,
   reportWeeks,
   retentionPercent,
+  totalMatches,
+  type ActiveDay,
   type Cohort,
   type KpiReport,
   type Retention,
@@ -55,6 +57,7 @@ export default async function KpisPage({ searchParams }: { searchParams: Promise
       <Cards t={t} report={report} />
       <Cohorts t={t} title={t("kpis.weekly_cohorts")} cohorts={report.weeklyCohorts} />
       <Matches t={t} report={report} />
+      <ActiveAccounts t={t} report={report} />
       <Cohorts t={t} title={t("kpis.daily_cohorts")} cohorts={report.dailyCohorts} />
       <a
         href={`data:text/csv;charset=utf-8,${encodeURIComponent(kpisCsv(report))}`}
@@ -69,13 +72,20 @@ export default async function KpisPage({ searchParams }: { searchParams: Promise
 
 function Cards({ t, report }: { t: Translate; report: KpiReport }) {
   const lastDay = matchRows(report.matches).at(-1);
+  const lastActive = report.activeAccounts.at(-1);
   const lastCohort = report.dailyCohorts.at(-1);
   return (
-    <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
       <Card
         title={t("kpis.card.matches")}
         value={lastDay ? t.number(lastDay.total) : "–"}
         detail={lastDay ? `${lastDay.day} · ${Object.entries(lastDay.perMode).map(([mode, completed]) => `${mode} ${t.number(completed)}`).join(" · ")}` : ""}
+      />
+      <Card title={t("kpis.card.active")} value={lastActive ? t.number(lastActive.accounts) : "–"} detail={lastActive?.day ?? ""} />
+      <Card
+        title={t("kpis.card.per_active")}
+        value={perAccount(t, lastActive, totalMatches)}
+        detail={lastActive ? `${lastActive.day} · ${matchModes(report.matches).map((mode) => `${mode} ${perAccount(t, lastActive, mode)}`).join(" · ")}` : ""}
       />
       <Card title={t("kpis.card.installs")} value={lastCohort ? t.number(lastCohort.size) : "–"} detail={lastCohort?.start ?? ""} />
       <RetentionCard t={t} title={t("kpis.card.d1")} retention={latestRetention(report.dailyCohorts, "d1")} />
@@ -162,6 +172,49 @@ function Matches({ t, report }: { t: Translate; report: KpiReport }) {
       </table>
     </section>
   );
+}
+
+function ActiveAccounts({ t, report }: { t: Translate; report: KpiReport }) {
+  const modes = matchModes(report.matches);
+  return (
+    <section className="flex flex-col gap-2">
+      <h2 className="text-lg font-semibold">{t("kpis.active")}</h2>
+      <p className="text-sm text-text-secondary">{t("kpis.active_explain")}</p>
+      <table className="w-full text-left text-sm">
+        <thead className="text-text-muted">
+          <tr>
+            <th className="py-2">{t("analytics.day")}</th>
+            <th className="py-2">{t("kpis.active_accounts")}</th>
+            {modes.map((mode) => (
+              <th key={mode} className="py-2">
+                {mode}
+              </th>
+            ))}
+            <th className="py-2">{t("kpis.total")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {report.activeAccounts.map((active) => (
+            <tr key={active.day}>
+              <td className="py-1 font-mono">{active.day}</td>
+              <td className="py-1">{t.number(active.accounts)}</td>
+              {modes.map((mode) => (
+                <td key={mode} className="py-1">
+                  {perAccount(t, active, mode)}
+                </td>
+              ))}
+              <td className="py-1">{perAccount(t, active, totalMatches)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
+function perAccount(t: Translate, active: ActiveDay | undefined, mode: string): string {
+  const value = active?.matchesPerAccount[mode];
+  return value === undefined ? "–" : t.number(value);
 }
 
 function retained(t: Translate, count: number | null, size: number): string {

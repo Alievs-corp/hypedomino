@@ -37,6 +37,7 @@ func TestExportHoldsTheAccountsOwnDataAndWithholdsOthersAndDetectionInternals(t 
 		{`insert into age_gate_records (account_id, birth_year, birth_month, country, min_account_age, recorded_at) values ($1, 2001, 7, 'AZ', 13, $2)`, own},
 		{`insert into analytics_ids (analytics_id, account_id, first_seen_at) values ('6f1c2a7e-3b4d-4e5f-8a9b-0c1d2e3f4a5b', $1, $2)`, own},
 		{`insert into analytics_events (analytics_id, name, label, value, client_time_ms, received_at) select analytics_id, 'screen_view', 'shop', 0, 1762300000000, $2 from analytics_ids where account_id = $1`, own},
+		{`insert into activity_days (day, account_id) values ('2026-11-10', $1)`, []any{ayla.ID}},
 	} {
 		if _, err := pool.Exec(ctx, seed.statement, seed.args...); err != nil {
 			t.Fatalf("%s: %v", seed.statement, err)
@@ -77,6 +78,7 @@ func TestExportHoldsTheAccountsOwnDataAndWithholdsOthersAndDetectionInternals(t 
 		"consents":          {`"purpose":"promotional_push"`, `"granted":true`},
 		"age_gate":          {`"birth_year":2001`, `"birth_month":7`, `"country":"AZ"`, `"min_account_age":13`},
 		"analytics":         {`"analytics_id":"6f1c2a7e-3b4d-4e5f-8a9b-0c1d2e3f4a5b"`, `"name":"screen_view"`, `"label":"shop"`},
+		"activity_days":     {`"day":"2026-11-10"`},
 		"blocks":            nil,
 	}
 	for name, fragments := range wants {

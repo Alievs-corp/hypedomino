@@ -16,6 +16,7 @@ import (
 	"github.com/redis/go-redis/v9"
 
 	"github.com/Alievs-corp/hypedomino/server/internal/account"
+	"github.com/Alievs-corp/hypedomino/server/internal/activity"
 	"github.com/Alievs-corp/hypedomino/server/internal/analytics"
 	"github.com/Alievs-corp/hypedomino/server/internal/anticheat"
 	"github.com/Alievs-corp/hypedomino/server/internal/app"
@@ -139,6 +140,11 @@ func build(ctx context.Context, config app.Config, logger *slog.Logger, sessions
 		pool.Close()
 		return nil, nil, fmt.Errorf("HD_TOKEN_KEYS: %w", err)
 	}
+	activeAccounts := activity.NewTracker(activity.NewStore(pool), time.Now)
+	tokens.TrackActivity(activeAccounts)
+	go panics.Supervise(ctx, "account activity", config.OutboxPoll, func(ctx context.Context, every time.Duration) {
+		activeAccounts.Run(ctx, every, func(err error) { logger.Error("account activity flush failed", "error", err) })
+	})
 	sessions.Authenticate(tokens)
 	signals := risk.NewStore(pool)
 	sessions.ObserveClocks(risk.NewClockSkew(signals, config.Risk, systemClock{}, logger))

@@ -82,6 +82,7 @@ Access roles are the admin roles of `docs/admin.md` section 2 (super admin, cont
 | D-28 | Deletion tombstone; deletion log entry (account id, tombstone id, deletion time); ban-evasion hash of the auth identity | Server (section 8.2) | Re-apply deletions after a backup restore; keep bans effective | LI | PostgreSQL; deletion log bucket in the backup location (`docs/backup-restore.md` 3.7) | Tombstone and log entry: `BackupRetentionDays`; hash: section 4 | super admin; the log: eng | Hosting |
 | D-29 | Data export files | Server (section 8.3) | Access and portability | LEG | Object storage | `ExportLinkTtlHours` | the player only | Hosting, CDN |
 | D-30 | Backups of PostgreSQL | Server (#188) | Disaster recovery | LI | Backup store | `BackupRetentionDays` (#188) | eng | Hosting |
+| D-31 | Daily activity record: account id and each economy day with at least one authenticated request (`activity_days`) | Server (owner decision of 2026-11-29, #852 item 9) | Daily active accounts and matches per active account (#147, `docs/analytics.md` 5) | LI | PostgreSQL | `AnalyticsRawRetentionDays` after the day; aggregates without ids kept | none; the admin panel shows only daily counts (analyst) | Hosting |
 
 Not collected: real name, phone, postal address, precise location, contacts, photos, audio, files, payment card data, advertising id, installed apps, browsing history, free text messages (there is no free-text chat, `docs/localization.md` 5.7).
 
@@ -99,7 +100,7 @@ The clock is server UTC (ADR 0007). Expiry runs as an idempotent daily job; "del
 | `ExpiredOffenseRetentionDays` | 90 | D-18 after the offense expires | Delete |
 | `RiskEvidenceRetentionDays` | 365 | D-19 after case close or sanction end | Delete; aggregate counters kept without ids |
 | `ReportRetentionDays` | 365 | D-20 after resolution | Delete |
-| `AnalyticsRawRetentionDays` | 395 | D-24 | Delete raw events; aggregates without ids kept |
+| `AnalyticsRawRetentionDays` | 395 | D-24, D-31 | Delete raw events and activity days; aggregates without ids kept |
 | `CrashReportRetentionDays` | 90 | D-25 | Delete at Sentry |
 | `ExportLinkTtlHours` | 72 | D-29 | Delete the file |
 | `AdminAuditRetentionDays` | 730 | D-27 | Delete |
@@ -269,7 +270,7 @@ The server decides, not the client (owner decision 2026-11-29, https://github.co
 | Data | At deletion |
 |---|---|
 | D-1 | Replaced everywhere by a random tombstone id |
-| D-2, D-3, D-4, D-5, D-6, D-11, D-21, D-22 | Delete |
+| D-2, D-3, D-4, D-5, D-6, D-11, D-21, D-22, D-31 | Delete |
 | D-9 | Delete nickname and history; the nickname is free again after `NicknameReleaseDays` (`docs/localization.md` 5.4) |
 | D-8, D-10, D-16 | Delete |
 | D-12, D-15 | Anonymize: opponents' and partners' history stays correct, the player is shown as a placeholder |
@@ -290,13 +291,14 @@ The server decides, not the client (owner decision 2026-11-29, https://github.co
 ### 8.3 Export (#63)
 
 - In-app request in Settings, Account. The server builds one JSON file with a versioned schema and offers it as a download through a signed URL valid for `ExportLinkTtlHours`. One request per `DataExportCooldownDays` (proposed default 7).
-- Contents: D-1, D-3, D-8 to D-11, D-12 (own seats only), D-15, D-16, D-17 without purchase tokens or receipts, D-18, D-21 (friends and blocks as nicknames), D-23, D-24 for the player's analytics ids, and from D-19 every sanction, active or past, including a shadowban, with its reason category, start and end, plus the signals that led to it as signal category and time (OQ-9).
+- Contents: D-1, D-3, D-8 to D-11, D-12 (own seats only), D-15, D-16, D-17 without purchase tokens or receipts, D-18, D-21 (friends and blocks as nicknames), D-23, D-24 for the player's analytics ids, D-31, and from D-19 every sanction, active or past, including a shadowban, with its reason category, start and end, plus the signals that led to it as signal category and time (OQ-9).
 - Never included: other players' account ids or hidden tiles, reporter identities, the risk score, signal weights, thresholds, which detector fired and raw evidence that shows how detection works (Art. 15(4), OQ-9), receipts and tokens, logs.
 - Implemented in `server/internal/account/export.go` and `server/internal/dataexport` (#63). `POST /account/export` with the access token reserves a request row in `data_exports`, builds the document, writes it to the private export bucket as `exports/<random id>.json` and answers 201 with the signed URL and `expires_at`. Inside the cooldown it answers 429 `export_cooldown` with `retry_at`; if the build or upload fails the row is released and it answers 503 `export_unavailable`, so a failure does not start the cooldown. A purge job, run every `HD_SEASON_POLL`, deletes each file once `expires_at` passes and marks the row. Without `HD_EXPORT_STORE_URL` the endpoint is not served (`docs/environments.md` 2.1).
 - Document: `schema_version` (1), `generated_at` and `sections`, each a list of rows. Every table that references an account is either exported with an explicit column list or withheld, and a test fails when a new table is neither. Withheld: `auth_sessions` (D-4), `app_attest_keys` (D-19 device keys), `push_devices` (D-22), `rating_signals` and `risk_reviews` (detection internals, other players' account ids), `player_reports` (D-20, reporter identities), `data_exports`. D-2 is left out; the email (D-3) is included.
 - Anti-cheat content: `account_sanctions` lists each temporary, ranked, penalty ladder and permanent ban and each forced rename with its id, kind, reason category, start, end and lift time (#186); `appeals` lists each appeal the player sent with its sanction id, text, state and times, without who decided (account deletion erases the appeal rows, since the text is free text; the decision stays in the audit log); `sanctions` lists each ban-wave action with its time; the `account` section holds the current `banned_until`, `shadowbanned_at` and `muted_until`; `sanction_signals` lists the category (the signal kind) and time of each signal recorded at or before the latest sanction. Signals after the latest sanction, weights, scores, dedupe keys and evidence are withheld.
 - D-23: the `consents` section lists every `consent_records` row (purpose, choice, policy and app version, source, time); the `age_gate` section lists every `age_gate_records` row (birth year and month, country, limit applied, time).
 - D-24: the `analytics` section lists every stored event of the account's analytics ids (analytics id, name, label, value, device time, receive time).
+- D-31: the `activity_days` section lists each economy day with an authenticated request still kept.
 - Not yet in the document, because the data is not stored yet: the history of past admin mutes and of bans before #186, which lives only in the admin audit log (D-27).
 - Client: `Game/Privacy/DataExport` sends the request from Settings, Account and hands the signed URL and its expiry to the screen, which opens the link in the browser; the link is held in memory only, never stored on the device (`client/README.md` Settings screen, #157). Its rows are on the plain settings screen; the art is #848.
 - A support answer to an access request (8.1) gives the same anti-cheat content and states, with the reason, what was withheld and that the player may complain to a supervisory authority (GDPR Art. 12(4)).
