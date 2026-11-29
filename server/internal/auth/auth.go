@@ -16,6 +16,7 @@ import (
 	"github.com/Alievs-corp/hypedomino/server/internal/bottoken"
 	"github.com/Alievs-corp/hypedomino/server/internal/idtoken"
 	"github.com/Alievs-corp/hypedomino/server/internal/metrics"
+	"github.com/Alievs-corp/hypedomino/server/internal/ratelimit"
 	"github.com/Alievs-corp/hypedomino/server/internal/token"
 )
 
@@ -68,6 +69,8 @@ type Handler struct {
 	signIns       *metrics.Counter
 	bots          *botSignIn
 	ages          *AgeGate
+	links         SignInLinks
+	ipHeader      string
 }
 
 func New(verifier Verifier, accounts Accounts, tokens Tokens, connections Connections, logger *slog.Logger) *Handler {
@@ -188,7 +191,19 @@ func (h *Handler) attemptSignIn(w http.ResponseWriter, r *http.Request) (string,
 	if err := ages.record(r.Context(), a.ID); err != nil {
 		return name, h.refuse(w, err)
 	}
-	return name, h.issue(w, r, a, created, request.DeviceID)
+	result := h.issue(w, r, a, created, request.DeviceID)
+	if result == "ok" && h.links != nil {
+		h.links.ObserveSignIn(r.Context(), a.ID, request.DeviceID, ratelimit.ClientIP(r, h.ipHeader))
+	}
+	return name, result
+}
+
+type SignInLinks interface {
+	ObserveSignIn(ctx context.Context, account, device, address string)
+}
+
+func (h *Handler) EnableFarmLinks(links SignInLinks, ipHeader string) {
+	h.links, h.ipHeader = links, ipHeader
 }
 
 func (h *Handler) EnableBotSignIn(secret []byte, accounts BotAccounts, now func() time.Time) {
