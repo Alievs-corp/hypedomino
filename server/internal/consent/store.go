@@ -112,9 +112,9 @@ func acceptTerms(ctx context.Context, tx pgx.Tx, account string, first FirstLaun
 		return nil
 	}
 	_, err := tx.Exec(ctx, `insert into consent_records (account_id, purpose, granted, policy_version, source, app_version, recorded_at)
-		select $1::uuid, 'terms', true, $2::text, 'first_launch', $3::text, $4::timestamptz
+		select $1::uuid, 'terms', true, $2::text, $3::text, $4::text, $5::timestamptz
 		where (select policy_version from consent_records where account_id = $1 and purpose = 'terms' order by recorded_at desc, id desc limit 1) is distinct from $2`,
-		account, first.TermsVersion, first.AppVersion, now)
+		account, first.TermsVersion, first.RecordSource(), first.AppVersion, now)
 	return err
 }
 
@@ -131,7 +131,7 @@ func recordFirstChoices(ctx context.Context, tx pgx.Tx, account string, first Fi
 	}
 	for _, choice := range first.Choices {
 		if _, err := tx.Exec(ctx, `insert into consent_records (account_id, purpose, granted, policy_version, source, app_version, recorded_at)
-			values ($1, $2, $3, $4, 'first_launch', $5, $6)`, account, string(choice.Purpose), choice.Granted, first.PolicyVersion, first.AppVersion, now); err != nil {
+			values ($1, $2, $3, $4, $5, $6, $7)`, account, string(choice.Purpose), choice.Granted, first.PolicyVersion, first.RecordSource(), first.AppVersion, now); err != nil {
 			return err
 		}
 	}

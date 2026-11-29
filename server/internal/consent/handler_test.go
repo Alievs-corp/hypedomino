@@ -168,6 +168,22 @@ func TestFirstLaunchRecordsEachNewTermsVersionTheAccountAccepts(t *testing.T) {
 	}
 }
 
+func TestAskingAgainAfterSignInRecordsTheSignInSource(t *testing.T) {
+	w := newWorld(t)
+	ayla := w.player()
+
+	w.expectFirstLaunch(ayla, `{"choices":[{"purpose":"analytics","granted":false}],"policyVersion":"2026-11","termsVersion":"2026-11","appVersion":"1.4.0","source":"first_launch"}`, http.StatusOK, neither)
+	w.expectFirstLaunch(ayla, `{"termsVersion":"2026-12","appVersion":"1.5.0","source":"settings"}`, http.StatusBadRequest, "map[error:consent.malformed]")
+	w.expectFirstLaunch(ayla, `{"termsVersion":"2026-12","appVersion":"1.5.0","source":"sign_in"}`, http.StatusOK, neither)
+	w.expectFirstLaunch(ayla, `{"choices":[{"purpose":"analytics","granted":true}],"policyVersion":"2026-12","appVersion":"1.5.0","source":"sign_in"}`, http.StatusOK, analysed)
+	w.expect("GET", ayla, "", http.StatusOK, record(analysed, "2026-12", "2026-12"))
+
+	want := "terms/true/2026-11/first_launch/1.4.0,analytics/false/2026-11/first_launch/1.4.0,terms/true/2026-12/sign_in/1.5.0,analytics/true/2026-12/sign_in/1.5.0"
+	if got := w.records(ayla); got != want {
+		t.Fatalf("records %s, want %s", got, want)
+	}
+}
+
 func TestConsentsNeedAValidAccessToken(t *testing.T) {
 	w := newWorld(t)
 	for _, method := range []string{"GET", "PUT"} {

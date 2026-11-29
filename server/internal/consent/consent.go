@@ -42,6 +42,19 @@ type FirstLaunch struct {
 	PolicyVersion string   `json:"policyVersion"`
 	TermsVersion  string   `json:"termsVersion"`
 	AppVersion    string   `json:"appVersion"`
+	Source        string   `json:"source"`
+}
+
+const (
+	SourceFirstLaunch = "first_launch"
+	SourceSignIn      = "sign_in"
+)
+
+func (f FirstLaunch) RecordSource() string {
+	if f.Source == "" {
+		return SourceFirstLaunch
+	}
+	return f.Source
 }
 
 type Record struct {
@@ -51,6 +64,9 @@ type Record struct {
 }
 
 func (f FirstLaunch) Known() bool {
+	if f.Source != "" && f.Source != SourceFirstLaunch && f.Source != SourceSignIn {
+		return false
+	}
 	if f.TermsVersion != "" && !privacy.ValidVersion(f.TermsVersion) {
 		return false
 	}
