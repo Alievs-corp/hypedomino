@@ -1,4 +1,5 @@
 using System;
+using HypeDomino.Game.Missions;
 using HypeDomino.Net.Api;
 
 namespace HypeDomino.Game.Match
@@ -42,6 +43,7 @@ namespace HypeDomino.Game.Match
         public const int MaxReads = 5;
 
         readonly ApiClient api;
+        readonly MissionLoader missions;
         readonly Action<ApiReply> answered;
         MatchResult result;
         Action<MatchRewardsLoadResult> done;
@@ -52,9 +54,10 @@ namespace HypeDomino.Game.Match
         double waitSeconds;
         double readAgainAt;
 
-        public MatchRewardsLoader(ApiClient api)
+        public MatchRewardsLoader(ApiClient api, MissionLoader missions)
         {
             this.api = api;
+            this.missions = missions;
             answered = Answered;
         }
 
@@ -114,6 +117,7 @@ namespace HypeDomino.Game.Match
             {
                 done = null;
                 result = null;
+                RefreshMissions(rewards);
             }
             else
             {
@@ -122,6 +126,14 @@ namespace HypeDomino.Game.Match
                 waitSeconds = rewards.RetryAfterSeconds;
             }
             callback(new MatchRewardsLoadResult(outcome, rewards, final));
+        }
+
+        void RefreshMissions(MatchRewards rewards)
+        {
+            if (rewards != null && !rewards.IsPending(MatchRewardParts.Missions))
+            {
+                missions.Refresh();
+            }
         }
 
         static MatchRewardsLoadOutcome Read(ApiReply reply, out MatchRewards rewards)

@@ -5,6 +5,7 @@ using HypeDomino.Game.FriendLobby;
 using HypeDomino.Game.Inventory;
 using HypeDomino.Game.Lobby;
 using HypeDomino.Game.Login;
+using HypeDomino.Game.Match;
 using HypeDomino.Game.Medals;
 using HypeDomino.Game.Missions;
 using HypeDomino.Game.Pass;
@@ -39,6 +40,7 @@ namespace HypeDomino.Game
         public static PassLoader Pass { get; private set; }
         public static PassLevelBuyer PassLevels { get; private set; }
         public static MissionLoader Missions { get; private set; }
+        public static MatchRewardsLoader Rewards { get; private set; }
         public static InventoryLoader Inventory { get; private set; }
         public static MedalLoader Medals { get; private set; }
         public static ProfileLoader Profile { get; private set; }
@@ -147,6 +149,7 @@ namespace HypeDomino.Game
             Pass = new PassLoader(api);
             PassLevels = new PassLevelBuyer(api);
             Missions = new MissionLoader(api);
+            Rewards = new MatchRewardsLoader(api, Missions);
             Inventory = new InventoryLoader(api);
             Medals = new MedalLoader(api);
             Profile = new ProfileLoader(api);
@@ -213,6 +216,7 @@ namespace HypeDomino.Game
                 Connection.Tick();
                 Maintenance.Tick();
                 FriendLobbyBoot.Tick();
+                Rewards.Tick(Time.realtimeSinceStartupAsDouble);
             }
         }
     }
