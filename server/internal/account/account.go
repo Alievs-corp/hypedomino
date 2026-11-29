@@ -73,11 +73,17 @@ type signInIdentity struct {
 	bot      bool
 }
 
+type Check func(existing Account, found bool) error
+
 func (s *Store) SignIn(ctx context.Context, identity idtoken.Identity) (Account, bool, error) {
+	return s.SignInChecked(ctx, identity, nil)
+}
+
+func (s *Store) SignInChecked(ctx context.Context, identity idtoken.Identity, check Check) (Account, bool, error) {
 	if identity.Provider.String() == "invalid" || identity.Subject == "" {
 		return Account{}, false, ErrInvalidIdentity
 	}
-	return s.signIn(ctx, fromProvider(identity))
+	return s.signIn(ctx, fromProvider(identity), check)
 }
 
 func fromProvider(identity idtoken.Identity) signInIdentity {
@@ -88,10 +94,10 @@ func (s *Store) SignInBot(ctx context.Context, bot string) (Account, bool, error
 	if bot == "" {
 		return Account{}, false, ErrInvalidIdentity
 	}
-	return s.signIn(ctx, signInIdentity{provider: BotProvider, subject: bot, bot: true})
+	return s.signIn(ctx, signInIdentity{provider: BotProvider, subject: bot, bot: true}, nil)
 }
 
-func (s *Store) signIn(ctx context.Context, identity signInIdentity) (Account, bool, error) {
+func (s *Store) signIn(ctx context.Context, identity signInIdentity, check Check) (Account, bool, error) {
 	for {
 		a, found, err := s.find(ctx, identity)
 		if err != nil {
@@ -101,7 +107,13 @@ func (s *Store) signIn(ctx context.Context, identity signInIdentity) (Account, b
 			return Account{}, false, ErrNotBot
 		}
 		if found {
-			return a, false, admitted(a, time.Now())
+			if err := admitted(a, time.Now()); err != nil {
+				return a, false, err
+			}
+			return a, false, check.run(a, true)
+		}
+		if err := check.run(Account{}, false); err != nil {
+			return Account{}, false, err
 		}
 		a, created, err := s.create(ctx, identity)
 		if err != nil {
@@ -147,6 +159,13 @@ func (s *Store) create(ctx context.Context, identity signInIdentity) (Account, b
 		return Account{}, false, err
 	}
 	return a, true, tx.Commit(ctx)
+}
+
+func (c Check) run(existing Account, found bool) error {
+	if c == nil {
+		return nil
+	}
+	return c(existing, found)
 }
 
 func isUniqueViolation(err error) bool {

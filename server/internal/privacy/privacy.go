@@ -35,6 +35,7 @@ type Config struct {
 	ConsentRecordRetentionYears int
 	PrivacyPolicyURL            string
 	TermsOfUseURL               string
+	MinAccountAges              map[string]int
 }
 
 func Parse(raw []byte) (Config, error) {
@@ -68,6 +69,8 @@ func (c *Config) set(name string, field json.RawMessage) error {
 		return link(name, field, &c.PrivacyPolicyURL)
 	case TermsOfUseURL:
 		return link(name, field, &c.TermsOfUseURL)
+	case MinAccountAgeByCountry:
+		return ages(name, field, &c.MinAccountAges)
 	}
 	return fmt.Errorf("%w: unknown key %s", ErrInvalid, name)
 }

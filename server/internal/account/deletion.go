@@ -76,6 +76,7 @@ var erasures = map[string]erasure{
 	"account_sanctions":    moveToTombstone,
 	"player_reports":       moveToTombstone,
 	"consent_records":      moveToTombstone,
+	"age_gate_records":     moveToTombstone,
 	"data_exports":         moveToTombstone,
 }
 
