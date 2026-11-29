@@ -1,0 +1,57 @@
+groups:
+  - name: server-health
+    rules:
+      - record: hd:http_responses_5xx:ratio_5m
+        expr: sum(rate(hd_http_responses_total{class="5xx"}[5m])) / sum(rate(hd_http_responses_total[5m]))
+      - record: hd:db_query_seconds:p99_5m
+        expr: histogram_quantile(0.99, sum by (le) (rate(hd_db_query_seconds_bucket[5m])))
+      - record: hd:db_query_seconds:rate_5m
+        expr: sum(rate(hd_db_query_seconds_count[5m]))
+      - alert: ServerHttpErrorRateWarning
+        expr: hd:http_responses_5xx:ratio_5m > 0.01
+        for: 5m
+        labels:
+          severity: warning
+          team: server
+        annotations:
+          summary: HTTP 5xx responses above 1% for 5 minutes
+          description: >-
+            {{ $value | humanizePercentage }} of the server's HTTP responses over the last 5 minutes
+            were 5xx (hd_http_responses_total, WebSocket upgrades counted as 1xx), above 1% for 5 minutes.
+          runbook: docs/launch-runbook.md 4.1 Launch health signals
+      - alert: ServerHttpErrorRatePage
+        expr: hd:http_responses_5xx:ratio_5m > 0.05
+        for: 5m
+        labels:
+          severity: page
+          team: server
+        annotations:
+          summary: HTTP 5xx responses above 5% for 5 minutes
+          description: >-
+            {{ $value | humanizePercentage }} of the server's HTTP responses over the last 5 minutes
+            were 5xx (hd_http_responses_total, WebSocket upgrades counted as 1xx), above 5% for 5 minutes.
+          runbook: docs/launch-runbook.md 4.1 Launch health signals
+      - alert: ServerDbPoolNearlyFull
+        expr: hd_db_connections_acquired / hd_db_connections_max > 0.8
+        for: 10m
+        labels:
+          severity: warning
+          team: server
+        annotations:
+          summary: PostgreSQL pool of one server pod above 80% in use for 10 minutes
+          description: >-
+            {{ $value | humanizePercentage }} of the PostgreSQL pool of this server pod is in use
+            (hd_db_connections_acquired over hd_db_connections_max), above 80% for 10 minutes.
+          runbook: docs/launch-runbook.md 4.1 Launch health signals
+      - alert: ServerDbQueryP99OverBudget
+        expr: hd:db_query_seconds:p99_5m > 0.25 and on() hd:db_query_seconds:rate_5m > 1
+        for: 10m
+        labels:
+          severity: warning
+          team: server
+        annotations:
+          summary: PostgreSQL query p99 over 250 ms for 10 minutes
+          description: >-
+            The server histogram hd_db_query_seconds reports a p99 of {{ $value | humanizeDuration }}
+            over the last 5 minutes, above 250 ms for 10 minutes.
+          runbook: docs/launch-runbook.md 4.1 Launch health signals

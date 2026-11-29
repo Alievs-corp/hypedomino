@@ -263,8 +263,8 @@ jobs:
           kubeconform -strict -summary tools/deploy/ci-postgres.yaml
       - name: Alert rules load and fire as their tests expect
         run: |
-          docker run --rm -v "$PWD/deploy/k8s/monitoring:/rules:ro" -w /rules --entrypoint promtool "$PROMETHEUS_IMAGE" check rules server-latency.rules.yaml
-          docker run --rm -v "$PWD/deploy/k8s/monitoring:/rules:ro" -w /rules --entrypoint promtool "$PROMETHEUS_IMAGE" test rules server-latency.rules.test.yaml
+          docker run --rm -v "$PWD/deploy/k8s/monitoring:/rules:ro" -w /rules --entrypoint promtool "$PROMETHEUS_IMAGE" check rules server-latency.rules.yaml server-health.rules.yaml
+          docker run --rm -v "$PWD/deploy/k8s/monitoring:/rules:ro" -w /rules --entrypoint promtool "$PROMETHEUS_IMAGE" test rules server-latency.rules.test.yaml server-health.rules.test.yaml
       - name: Build the server image
         run: docker build -t hypedomino-server:ci server
       - name: Image size

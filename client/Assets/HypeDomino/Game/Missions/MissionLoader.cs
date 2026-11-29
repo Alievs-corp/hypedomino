@@ -57,11 +57,15 @@ namespace HypeDomino.Game.Missions
     public sealed class MissionLoader
     {
         readonly ApiClient api;
+        readonly Action<ApiReply> refreshAnswered;
 
         public MissionLoader(ApiClient api)
         {
             this.api = api;
+            refreshAnswered = RefreshAnswered;
         }
+
+        public event Action<MissionBoard> Refreshed;
 
         public bool Busy { get; private set; }
 
@@ -76,10 +80,31 @@ namespace HypeDomino.Game.Missions
             return true;
         }
 
+        public bool Refresh()
+        {
+            if (Busy)
+            {
+                return false;
+            }
+            Busy = true;
+            api.Get(MissionBoard.BoardPath, refreshAnswered);
+            return true;
+        }
+
         void Answered(ApiReply reply, Action<MissionLoadResult> done)
         {
             Busy = false;
             done(Read(reply));
+        }
+
+        void RefreshAnswered(ApiReply reply)
+        {
+            Busy = false;
+            var result = Read(reply);
+            if (result.Outcome == MissionLoadOutcome.Loaded)
+            {
+                Refreshed?.Invoke(result.Board);
+            }
         }
 
         static MissionLoadResult Read(ApiReply reply)

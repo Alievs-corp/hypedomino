@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using HypeDomino.UI.Board;
+using HypeDomino.UI.Screens;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -83,6 +84,41 @@ namespace HypeDomino.Tests.EditMode
             AssertPlaced(3, -0.5f, -1.5f, Vector2.up, 3, 4, false);
             Assert.AreEqual(Rect.MinMaxRect(-1f, -2.5f, 2f, 0.5f), layout.Bounds);
             Assert.AreEqual(8f / 3f, layout.Scale, 1e-4f);
+        }
+
+        [TestCase(828f)]
+        [TestCase(1080f)]
+        [TestCase(1440f)]
+        public void AShortChainStopsAtTheCapAndLeavesTheBoardEmpty(float shortSidePixels)
+        {
+            var board = new Vector2(2076f, 521f);
+            var pixelsPerUnit = shortSidePixels / ScreenView.ReferenceShortSide;
+            var cap = BoardTileCap.Units(pixelsPerUnit);
+
+            layout.Arrange(new[] { D(2, 3), D(3, 3), D(3, 5) }, 0, None, None, board, cap);
+
+            Assert.AreEqual(cap, layout.Scale);
+            Assert.AreEqual(BoardTileCap.ShortSidePixels, layout.Scale * pixelsPerUnit, 0.01f);
+            Assert.Less(layout.Bounds.width * layout.Scale, board.x);
+            Assert.Less(layout.Bounds.height * layout.Scale, board.y);
+        }
+
+        [Test]
+        public void TheCapClampsEveryChainThatWouldFitLarger()
+        {
+            var board = new Vector2(2076f, 521f);
+            var line = new List<Domino>();
+            for (byte value = 0; value < 6; value++)
+            {
+                line.Add(D(value, (byte)(value + 1)));
+                layout.Arrange(line, 0, None, None, board, float.MaxValue);
+                var fitted = layout.Scale;
+
+                layout.Arrange(line, 0, None, None, board, 100f);
+
+                Assert.AreEqual(Mathf.Min(fitted, 100f), layout.Scale, 1e-3f, $"{line.Count} tiles");
+                Assert.LessOrEqual(layout.Scale, 100f);
+            }
         }
 
         [Test]
