@@ -15,6 +15,7 @@ import (
 	"github.com/Alievs-corp/hypedomino/server/internal/gamestrings"
 	"github.com/Alievs-corp/hypedomino/server/internal/medal"
 	"github.com/Alievs-corp/hypedomino/server/internal/mission"
+	"github.com/Alievs-corp/hypedomino/server/internal/rarity"
 	"github.com/Alievs-corp/hypedomino/server/internal/rbac"
 	"github.com/Alievs-corp/hypedomino/server/internal/rules"
 )
@@ -67,10 +68,15 @@ func (h *Handler) medalCatalog(w http.ResponseWriter, r *http.Request, p princip
 		h.refuse(w, err)
 		return
 	}
+	tiers, err := rarity.Published(r.Context(), h.pool)
+	if err != nil {
+		h.refuse(w, err)
+		return
+	}
 	reply(w, http.StatusOK, medalCatalogView{
 		catalogView: viewCatalog(version, raw),
 		Rules: medalRulesView{
-			Rarities:     rarityOrder(cosmetics.DefaultRarities()),
+			Rarities:     rarityOrder(tiers.ActiveTiers()),
 			SourceTypes:  []string{medal.SourceMission, medal.SourceRankReward},
 			Availability: []string{cosmetics.Live, cosmetics.Retired, cosmetics.Disabled},
 		},
@@ -122,6 +128,13 @@ func (h *Handler) medalDomain(rollback bool, publisher string) configDomain {
 			}
 			medals, err := medal.Parse(stamped)
 			if err != nil {
+				return nil, err
+			}
+			tiers, err := rarity.Published(ctx, tx)
+			if err != nil {
+				return nil, err
+			}
+			if err := tiers.CheckInUse(medals.RarityUse()); err != nil {
 				return nil, err
 			}
 			if unreviewed := medals.Unreviewed(); len(unreviewed) > 0 {

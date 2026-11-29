@@ -142,10 +142,37 @@ func validate(domain string, raw []byte) error {
 	return fmt.Errorf("%w: %s", errDomain, domain)
 }
 
+func usesActiveTiers(ctx context.Context, pool *pgxpool.Pool, rarityOf map[string]string) error {
+	tiers, err := rarity.Published(ctx, pool)
+	if err != nil {
+		return err
+	}
+	return tiers.CheckInUse(rarityOf)
+}
+
 func checkAgainstPublished(ctx context.Context, pool *pgxpool.Pool, domain string, raw []byte) error {
 	switch domain {
 	case cosmetics.Domain:
+		items, err := cosmetics.Parse(raw)
+		if err != nil {
+			return err
+		}
+		if err := usesActiveTiers(ctx, pool, items.RarityUse()); err != nil {
+			return err
+		}
 		return followsPublished(ctx, pool, raw)
+	case medal.Domain:
+		medals, err := medal.Parse(raw)
+		if err != nil {
+			return err
+		}
+		return usesActiveTiers(ctx, pool, medals.RarityUse())
+	case rarity.Domain:
+		table, err := rarity.Parse(raw)
+		if err != nil {
+			return err
+		}
+		return table.CheckPublishedUse(ctx, pool)
 	case pass.Domain:
 		return passFollowsPublished(ctx, pool, raw)
 	case mission.Domain:
@@ -191,14 +218,8 @@ func missionSourcesArePublished(ctx context.Context, pool *pgxpool.Pool, raw []b
 	if err != nil {
 		return err
 	}
-	medals := medal.Default()
-	_, published, err := snapshot.Latest(ctx, pool, medal.Domain)
-	switch {
-	case err == nil:
-		if medals, err = medal.Parse(published); err != nil {
-			return err
-		}
-	case !errors.Is(err, snapshot.ErrNone):
+	medals, err := medal.Published(ctx, pool)
+	if err != nil {
 		return err
 	}
 	items, err := cosmetics.Published(ctx, pool)

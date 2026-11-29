@@ -22,7 +22,7 @@ export default async function RarityPage() {
     return <Notice text={t("auth.forbidden")} />;
   }
   const [config, history] = await Promise.all([
-    adminApi<{ config_version: number; catalog: RarityTable | null; defaults: RarityTable; glow: string[] }>("GET", "/admin/config/rarity"),
+    adminApi<{ config_version: number; catalog: RarityTable | null; defaults: RarityTable }>("GET", "/admin/config/rarity"),
     adminApi<{ versions: RarityVersion[] }>("GET", "/admin/config/rarity/history"),
   ]);
   if (config.status !== 200 || history.status !== 200) {
@@ -41,7 +41,6 @@ export default async function RarityPage() {
       <RarityEditor
         key={config.body.config_version}
         published={config.body.catalog ?? config.body.defaults}
-        glowLevels={config.body.glow}
         canPublish={can(admin.permissions, "rarity_table", "publish")}
       />
       <section className="flex flex-col gap-3">

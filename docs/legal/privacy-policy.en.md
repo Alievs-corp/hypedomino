@@ -166,8 +166,8 @@ We never delete an account because it is inactive.
 ## 11. Children
 
 - Accounts are for players aged 13 and older. Before sign-in the game asks for your birth year and month, without suggesting an answer. Below 13 no account is created, and the game explains why.
-- We store only the birth year and month, never the day, so the rules can follow your country.
-- Below the digital consent age of your country the consent choices of section 5 are not offered and stay off. That age is 16 in the EU unless a member state sets a lower age between 13 and 15. [[LP-8: digital consent age for Turkey and Azerbaijan, and how a birth month equal to the current month is counted]]
+- We store only the birth year and month, never the day, so the rules can follow your country. Because the day is not asked, you count as having reached an age from the month after your birth month.
+- Below the digital consent age of your country the consent choices of section 5 are not offered and stay off. That age is 16 in the EU unless a member state sets a lower age between 13 and 15. [[LP-8: digital consent age for Turkey and Azerbaijan]]
 - The game sells nothing outside Google Play and the App Store, so their family and parental controls apply to every purchase.
 
 ## 12. Your rights

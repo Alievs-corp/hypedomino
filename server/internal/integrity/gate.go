@@ -29,6 +29,7 @@ type AttestedKeys interface {
 
 type SignalSink interface {
 	RecordIntegrity(ctx context.Context, account, purpose, kind string, weight int, reasons []string)
+	RecordIntegrityReason(ctx context.Context, account, purpose, kind string, weight int, reason string)
 }
 
 type Proof struct {

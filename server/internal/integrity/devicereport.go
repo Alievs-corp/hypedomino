@@ -35,11 +35,9 @@ func (d *DeviceReports) observeDevice(ctx context.Context, account string, names
 }
 
 func (d *DeviceReports) observeHooks(ctx context.Context, account string, names []string) {
-	known := knownSignals(clientHookSignals, names)
-	if len(known) == 0 {
-		return
+	for _, name := range knownSignals(clientHookSignals, names) {
+		d.signals.RecordIntegrityReason(ctx, account, PurposeClientReport, SignalHook.String(), d.policy.HookSignalWeight, name)
 	}
-	d.signals.RecordIntegrity(ctx, account, PurposeClientReport, SignalHook.String(), d.policy.HookSignalWeight, known)
 }
 
 func knownSignals(allowed, names []string) []string {

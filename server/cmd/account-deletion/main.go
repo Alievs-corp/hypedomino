@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/Alievs-corp/hypedomino/server/internal/account"
+	"github.com/Alievs-corp/hypedomino/server/internal/activity"
 	"github.com/Alievs-corp/hypedomino/server/internal/analytics"
 	"github.com/Alievs-corp/hypedomino/server/internal/db"
 	"github.com/Alievs-corp/hypedomino/server/internal/deletionlog"
@@ -87,7 +88,7 @@ func dispatch(ctx context.Context, args []string, getenv func(string) string, ou
 	if command == "replay" {
 		return replay(ctx, accounts, log, since, out)
 	}
-	return run(ctx, accounts, log, analytics.NewStore(pool), config, now(), out)
+	return run(ctx, accounts, log, analytics.NewStore(pool), activity.NewStore(pool), config, now(), out)
 }
 
 func parseSince(args []string) (time.Time, error) {
@@ -147,8 +148,8 @@ func positiveDuration(value string, target *time.Duration) error {
 	return nil
 }
 
-func run(ctx context.Context, accounts *account.Store, log *deletionlog.Log, events *analytics.Store, config settings, now time.Time, out io.Writer) error {
-	return errors.Join(erase(ctx, accounts, log, config, now, out), purgeAnalytics(ctx, events, config, now, out))
+func run(ctx context.Context, accounts *account.Store, log *deletionlog.Log, events *analytics.Store, days *activity.Store, config settings, now time.Time, out io.Writer) error {
+	return errors.Join(erase(ctx, accounts, log, config, now, out), purgeAnalytics(ctx, events, config, now, out), purgeActivity(ctx, days, config, now, out))
 }
 
 func erase(ctx context.Context, accounts *account.Store, log *deletionlog.Log, config settings, now time.Time, out io.Writer) error {
@@ -165,6 +166,12 @@ func erase(ctx context.Context, accounts *account.Store, log *deletionlog.Log, c
 func purgeAnalytics(ctx context.Context, events *analytics.Store, config settings, now time.Time, out io.Writer) error {
 	deleted, err := events.PurgeRaw(ctx, now.Add(-config.analyticsRetention))
 	fmt.Fprintf(out, "%d raw analytics events older than %s deleted\n", deleted, config.analyticsRetention)
+	return err
+}
+
+func purgeActivity(ctx context.Context, days *activity.Store, config settings, now time.Time, out io.Writer) error {
+	deleted, err := days.Purge(ctx, now.Add(-config.analyticsRetention))
+	fmt.Fprintf(out, "%d account activity days older than %s deleted\n", deleted, config.analyticsRetention)
 	return err
 }
 

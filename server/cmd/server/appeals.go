@@ -18,7 +18,7 @@ import (
 	"github.com/Alievs-corp/hypedomino/server/internal/token"
 )
 
-func enableAppeals(a *app.App, pool *pgxpool.Pool, tokens *token.Service, values *snapshot.Watcher[liveops.Values], signIn *auth.Handler, profiles *profile.Handler, logger *slog.Logger) func(account string, sanctionID int64) *pb.AppealGrant {
+func enableAppeals(a *app.App, pool *pgxpool.Pool, tokens *token.Service, values *snapshot.Watcher[liveops.Config], signIn *auth.Handler, profiles *profile.Handler, logger *slog.Logger) func(account string, sanctionID int64) *pb.AppealGrant {
 	settings := func() liveops.Appeals {
 		current, _, _ := values.Current()
 		return current.Appeals()

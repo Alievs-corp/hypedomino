@@ -27,6 +27,7 @@ namespace HypeDomino.Game.Screens
         public const string WaitingKey = "ui.plain.room.waiting";
         public const string StartMatchKey = "ui.plain.room.start_match";
         public const string InviteFriendKey = "ui.plain.room.invite_friend";
+        public const string CopyInviteKey = "ui.plain.room.copy_invite";
         public const string AcceptInviteKey = "ui.plain.lobby.accept_invite";
         public const string DeclineInviteKey = "ui.plain.lobby.decline_invite";
 
@@ -182,11 +183,13 @@ namespace HypeDomino.Game.Screens
             var at = panel.transform;
             PlainUi.Text(at, TokenTextStyle.Caption, CodeKey, strings);
             var code = PlainUi.Text(at, TokenTextStyle.Counter);
+            var link = PlainUi.Text(at, TokenTextStyle.Caption);
+            var copy = PlainUi.Button(at, CopyInviteKey, strings);
             var friends = PlainUi.List(at);
             var close = PlainUi.Button(at, ShopScreens.CloseKey, strings);
             panel.SetActive(false);
             var view = screen.gameObject.AddComponent<InvitePanelView>();
-            view.Configure(panel, friends, FriendRow(screen.transform, strings), code, close);
+            view.Configure(panel, friends, FriendRow(screen.transform, strings), code, link, copy, close);
             return view;
         }
 

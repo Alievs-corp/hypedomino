@@ -166,8 +166,8 @@ Hesabı fəaliyyətsiz olduğu üçün heç vaxt silmirik.
 ## 11. Uşaqlar
 
 - Hesablar 13 yaş və yuxarı oyunçular üçündür. Girişdən əvvəl oyun cavab təklif etmədən doğum ilinizi və ayınızı soruşur. 13 yaşdan kiçik olduqda hesab yaradılmır və oyun səbəbini izah edir.
-- Qaydaların ölkənizə uyğun işləməsi üçün yalnız doğum ili və ayını saxlayırıq, günü heç vaxt.
-- Ölkənizin rəqəmsal razılıq yaşından kiçiksinizsə, bölmə 5-dəki razılıq seçimləri təklif olunmur və söndürülü qalır. AB-də bu yaş 16-dır, üzv dövlət 13 ilə 15 arasında daha aşağı yaş müəyyən etməyibsə. [[LP-8: Türkiyə və Azərbaycan üçün rəqəmsal razılıq yaşı və doğum ayı cari aya bərabər olduqda necə hesablanır]]
+- Qaydaların ölkənizə uyğun işləməsi üçün yalnız doğum ili və ayını saxlayırıq, günü heç vaxt. Gün soruşulmadığı üçün bir yaşa doğum ayınızdan sonrakı aydan çatmış sayılırsınız.
+- Ölkənizin rəqəmsal razılıq yaşından kiçiksinizsə, bölmə 5-dəki razılıq seçimləri təklif olunmur və söndürülü qalır. AB-də bu yaş 16-dır, üzv dövlət 13 ilə 15 arasında daha aşağı yaş müəyyən etməyibsə. [[LP-8: Türkiyə və Azərbaycan üçün rəqəmsal razılıq yaşı]]
 - Oyun Google Play və App Store-dan kənarda heç nə satmır, ona görə onların ailə və valideyn nəzarəti hər alışa tətbiq olunur.
 
 ## 12. Hüquqlarınız

@@ -1,4 +1,5 @@
 using System.IO;
+using HypeDomino.Core.Config;
 using HypeDomino.Core.Diagnostics;
 using HypeDomino.UI.Cosmetics;
 using HypeDomino.UI.Rarity;
@@ -24,6 +25,10 @@ namespace HypeDomino.Content
 
         public static ActiveRarityTable Rarities { get; private set; }
 
+        public static FeatureFlags Flags { get; private set; }
+
+        public static DeliveredConfig Delivered { get; private set; }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Start()
         {
@@ -35,8 +40,11 @@ namespace HypeDomino.Content
         {
             Cosmetics = new ActiveCosmeticManifest(CosmeticManifest.LoadBuiltin());
             Rarities = new ActiveRarityTable(RarityTable.LoadBuiltin());
-            if (Application.isEditor) return;
+            Flags = new FeatureFlags();
             var folder = Folder;
+            Delivered = new DeliveredConfig(Application.isEditor ? new NoConfigStore() : new UnityConfigStore(folder), Rarities, Flags);
+            Delivered.LoadStored();
+            if (Application.isEditor) return;
             CosmeticsUpdater = new CosmeticManifestUpdater(new UnityCosmeticManifestSource(folder), Cosmetics);
             CosmeticsUpdater.LoadStored();
             Catalog = new CatalogUpdater(new AddressablesCatalogSource(folder), Platform());
