@@ -72,7 +72,7 @@ namespace Hypedomino.V1 {
             "T05HX1BIQVNFEA0SGQoVTE9CQllfUkVGVVNBTF9CTE9DS0VEEA4SJAocTE9C",
             "QllfUkVGVVNBTF9VTktOT1dOX0FDVElPThAPGgIIARIcChhMT0JCWV9SRUZV",
             "U0FMX05PVF9GUklFTkQQEBIcChhMT0JCWV9SRUZVU0FMX1JBTktFRF9CQU4Q",
-            "ERIYChRMT0JCWV9SRUZVU0FMX0NMT1NFRBASQsUBChFjb20uaHlwZWRvbWlu",
+            "ERIYChRMT0JCWV9SRUZVU0FMX0NMT1NFRBAUQsUBChFjb20uaHlwZWRvbWlu",
             "by52MUIKTG9iYnlQcm90b1ABWk9naXRodWIuY29tL0FsaWV2cy1jb3JwL2h5",
             "cGVkb21pbm8vc2VydmVyL2ludGVybmFsL3BiL2h5cGVkb21pbm8vdjE7aHlw",
             "ZWRvbWlub3YxogIDSFhYqgINSHlwZWRvbWluby5WMcoCDUh5cGVkb21pbm9c",
@@ -136,7 +136,7 @@ namespace Hypedomino.V1 {
     [pbr::OriginalName("LOBBY_REFUSAL_UNKNOWN_ACTION")] UnknownAction = 15,
     [pbr::OriginalName("LOBBY_REFUSAL_NOT_FRIEND")] NotFriend = 16,
     [pbr::OriginalName("LOBBY_REFUSAL_RANKED_BAN")] RankedBan = 17,
-    [pbr::OriginalName("LOBBY_REFUSAL_CLOSED")] Closed = 18,
+    [pbr::OriginalName("LOBBY_REFUSAL_CLOSED")] Closed = 20,
   }
 
   #endregion

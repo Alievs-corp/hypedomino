@@ -47,7 +47,7 @@ enum LobbyRefusal {
   LOBBY_REFUSAL_UNKNOWN_ACTION = 15 [deprecated = true];
   LOBBY_REFUSAL_NOT_FRIEND = 16;
   LOBBY_REFUSAL_RANKED_BAN = 17;
-  LOBBY_REFUSAL_CLOSED = 18;
+  LOBBY_REFUSAL_CLOSED = 20;
 }
 
 message LobbyIntent {
