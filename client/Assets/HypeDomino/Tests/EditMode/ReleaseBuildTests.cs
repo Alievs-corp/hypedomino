@@ -1,3 +1,4 @@
+using System.IO;
 using HypeDomino.Content;
 using HypeDomino.Editor;
 using NUnit.Framework;
@@ -51,6 +52,14 @@ namespace HypeDomino.Tests.EditMode
         public void AnAppVersionTheServerCannotCompareIsRefused(string version)
         {
             Assert.IsFalse(ReleaseBuild.IsAppVersion(version));
+        }
+
+        [Test]
+        public void TheBuildHashIsWrittenNextToThePackage()
+        {
+            var output = Path.Combine("build", "Android", "Android.aab");
+
+            Assert.AreEqual(Path.Combine(Path.GetFullPath(Path.Combine("build", "Android")), "build-hash.txt"), ReleaseBuild.BuildHashPath(output));
         }
 
         [TestCase("1", 1)]

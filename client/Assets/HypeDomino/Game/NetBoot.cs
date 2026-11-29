@@ -114,9 +114,10 @@ namespace HypeDomino.Game
             start.Begin();
         }
 
-        public static ClientHello Hello(string accessToken, RuntimePlatform platform, ulong clientTimeUnixMs) => new()
+        public static ClientHello Hello(string accessToken, RuntimePlatform platform, ulong clientTimeUnixMs, string buildHash) => new()
         {
             AppVersion = Application.version,
+            BuildHash = buildHash ?? string.Empty,
             Platform = PlatformOf(platform),
             OsVersion = SystemInfo.operatingSystem,
             DeviceModel = SystemInfo.deviceModel,
@@ -133,7 +134,7 @@ namespace HypeDomino.Game
 
         static ClientHello NextHello()
         {
-            var hello = Hello(Auth.AccessToken, Application.platform, (ulong)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+            var hello = Hello(Auth.AccessToken, Application.platform, (ulong)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), BuildHash.Current);
             startProof.Attach(hello);
             return hello;
         }

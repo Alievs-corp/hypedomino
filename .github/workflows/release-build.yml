@@ -28,6 +28,7 @@ env:
   BUNDLETOOL_SHA256: a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29
   INSTALL_SIZE_LIMIT_BYTES: 150000000
   AAB: build/Android/Android.aab
+  BUILD_HASH: build/Android/build-hash.txt
   REMOTE: client/ServerData/Android
 
 jobs:
@@ -128,6 +129,12 @@ jobs:
           [ -f "$AAB" ] || { echo "$AAB is missing"; exit 1; }
           [ -f "$REMOTE/catalog_$CATALOG_VERSION.bin" ] || { echo "the remote catalog is missing"; exit 1; }
           ls -l "$AAB" "$REMOTE"
+      - name: Show the build hash for the build allowlist
+        run: |
+          [ -f "$BUILD_HASH" ] || { echo "$BUILD_HASH is missing"; exit 1; }
+          hash="$(cat "$BUILD_HASH")"
+          [[ "$hash" =~ ^[0-9a-f]{32}$ && "$hash" != 00000000000000000000000000000000 ]] || { echo "the build hash must be 32 lowercase hex digits, not all zeros, got '$hash'"; exit 1; }
+          echo "Build hash for the build allowlist (docs/anti-cheat.md 5.2): \`$hash\`" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Install bundletool
         run: |
           curl -sSfL -o "$RUNNER_TEMP/bundletool.jar" "https://github.com/google/bundletool/releases/download/${BUNDLETOOL_VERSION}/bundletool-all-${BUNDLETOOL_VERSION}.jar"
@@ -154,6 +161,7 @@ jobs:
           name: android-release-${{ steps.release.outputs.catalog }}
           path: |
             ${{ env.AAB }}
+            ${{ env.BUILD_HASH }}
             install-size.md
           if-no-files-found: error
           retention-days: 14
