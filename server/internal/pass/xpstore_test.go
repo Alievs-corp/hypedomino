@@ -53,11 +53,14 @@ func TestMatchXpCountsOnceAndStopsAtTheDailyCap(t *testing.T) {
 	if got := f.count(t, `select count(*) from outbox where topic = $1 and key = $2`, pass.XpTopic, account+":match:match-1"); got != 1 {
 		t.Fatalf("outbox events for match-1 = %d", got)
 	}
-	if got := f.count(t, `select count(*) from analytics_events where name = $1 and received_at = $2 and analytics_id is null and client_time_ms is null and label = '' and value = 0`, analytics.PassLevel, now); got != 20 {
-		t.Fatalf("anonymous pass_level events on the first day = %d, want 20", got)
+	if got := f.count(t, `select count(distinct value) from analytics_events where name = $1 and received_at = $2 and analytics_id is null and client_time_ms is null and label = 'season_1' and value between 2 and 21`, analytics.PassLevel, now); got != 20 {
+		t.Fatalf("anonymous season_1 pass_level events for levels 2 to 21 on the first day = %d, want 20", got)
 	}
-	if got := f.count(t, `select count(*) from analytics_events where name = $1`, analytics.PassLevel); got != 21 {
+	if got := f.count(t, `select count(*) from analytics_events where name = $1 and label = 'season_1'`, analytics.PassLevel); got != 21 {
 		t.Fatalf("pass_level events = %d, want one per level from 1 to 22", got)
+	}
+	if got := f.count(t, `select count(*) from analytics_events where name = $1 and value = 22 and received_at = $2`, analytics.PassLevel, now.Add(24*time.Hour)); got != 1 {
+		t.Fatalf("pass_level events for level 22 on the next day = %d, want 1", got)
 	}
 }
 
