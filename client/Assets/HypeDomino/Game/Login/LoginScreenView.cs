@@ -79,7 +79,7 @@ namespace HypeDomino.Game.Login
         void ShowOption(Button button, AuthProvider provider)
         {
             button.gameObject.SetActive(screen.Offers(provider));
-            button.interactable = !screen.Busy;
+            button.interactable = !screen.Busy && !screen.AgeRefused;
         }
 
         void ShowMessage()

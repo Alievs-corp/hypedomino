@@ -103,6 +103,35 @@ namespace HypeDomino.Tests.EditMode
         }
 
         [Test]
+        public void TheBirthAnswerIsSentWithTheSignInOnly()
+        {
+            transport.Replies.Enqueue(new HttpReply(200, "{\"nonce\":\"n-1\"}"));
+            transport.Replies.Enqueue(new HttpReply(200, TokensJson));
+            var result = default(AuthResult);
+
+            session.SignIn(AuthProvider.Google, r => result = r, BirthAnswer.Of(2009, 12));
+
+            Assert.AreEqual(AuthOutcome.SignedIn, result.Outcome);
+            Assert.AreEqual("{}", transport.Bodies[0]);
+            var request = JsonUtility.FromJson<SignInRequest>(transport.Bodies[1]);
+            Assert.AreEqual(2009, request.birth_year);
+            Assert.AreEqual(12, request.birth_month);
+        }
+
+        [Test]
+        public void ASignInWithoutABirthAnswerSendsNone()
+        {
+            transport.Replies.Enqueue(new HttpReply(200, "{\"nonce\":\"n-1\"}"));
+            transport.Replies.Enqueue(new HttpReply(200, TokensJson));
+
+            SignIn(AuthProvider.Google);
+
+            var request = JsonUtility.FromJson<SignInRequest>(transport.Bodies[1]);
+            Assert.AreEqual(0, request.birth_year);
+            Assert.AreEqual(0, request.birth_month);
+        }
+
+        [Test]
         public void AppleGetsTheSha256OfTheNonceAndTheServerTheRawNonce()
         {
             transport.Replies.Enqueue(new HttpReply(200, "{\"nonce\":\"abc\"}"));
@@ -163,6 +192,9 @@ namespace HypeDomino.Tests.EditMode
         [TestCase(401, "{\"error\":\"nonce_rejected\"}", AuthOutcome.Rejected)]
         [TestCase(403, "{\"error\":\"banned\"}", AuthOutcome.Banned)]
         [TestCase(410, "{\"error\":\"deleted\"}", AuthOutcome.Deleted)]
+        [TestCase(403, "{\"error\":\"age_below_minimum\"}", AuthOutcome.AgeBelowMinimum)]
+        [TestCase(400, "{\"error\":\"birth_required\"}", AuthOutcome.BirthRequired)]
+        [TestCase(400, "{\"error\":\"birth_invalid\"}", AuthOutcome.BirthRequired)]
         [TestCase(503, "{\"error\":\"provider_unavailable\"}", AuthOutcome.Unavailable)]
         [TestCase(HttpReply.NoResponse, "", AuthOutcome.Offline)]
         [TestCase(200, "{\"access_token\":\"a\"}", AuthOutcome.Unavailable)]

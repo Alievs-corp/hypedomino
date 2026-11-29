@@ -55,7 +55,7 @@ namespace HypeDomino.Net.Auth
             transport.Post(RefreshPath, request, reply => End(done, Tokens(reply, true)));
         }
 
-        public void SignIn(AuthProvider provider, Action<AuthResult> done)
+        public void SignIn(AuthProvider provider, Action<AuthResult> done, BirthAnswer birth = default)
         {
             if (!identity.Supports(provider))
             {
@@ -63,7 +63,7 @@ namespace HypeDomino.Net.Auth
                 return;
             }
             if (!Begin(done)) return;
-            transport.Post(NoncePath, "{}", reply => Nonce(provider, reply, done));
+            transport.Post(NoncePath, "{}", reply => Nonce(provider, birth, reply, done));
         }
 
         public void SignOut(Action done)
@@ -90,7 +90,7 @@ namespace HypeDomino.Net.Auth
 
         public static string ProviderName(AuthProvider provider) => provider == AuthProvider.Apple ? "apple" : "google";
 
-        void Nonce(AuthProvider provider, HttpReply reply, Action<AuthResult> done)
+        void Nonce(AuthProvider provider, BirthAnswer birth, HttpReply reply, Action<AuthResult> done)
         {
             var nonce = reply.Status == 200 ? AuthJson.Read<NonceReply>(reply.Body)?.nonce : null;
             if (string.IsNullOrEmpty(nonce))
@@ -98,10 +98,10 @@ namespace HypeDomino.Net.Auth
                 End(done, reply.Status == 200 ? new AuthResult(AuthOutcome.Unavailable) : Failure(reply, false));
                 return;
             }
-            identity.RequestIdToken(provider, ProviderNonce(provider, nonce), token => IdToken(provider, nonce, token, done));
+            identity.RequestIdToken(provider, ProviderNonce(provider, nonce), token => IdToken(provider, birth, nonce, token, done));
         }
 
-        void IdToken(AuthProvider provider, string nonce, IdTokenResult token, Action<AuthResult> done)
+        void IdToken(AuthProvider provider, BirthAnswer birth, string nonce, IdTokenResult token, Action<AuthResult> done)
         {
             if (token.Outcome == IdTokenOutcome.Cancelled)
             {
@@ -113,7 +113,7 @@ namespace HypeDomino.Net.Auth
                 End(done, new AuthResult(AuthOutcome.ProviderFailed));
                 return;
             }
-            var request = JsonUtility.ToJson(new SignInRequest { provider = ProviderName(provider), id_token = token.Token, nonce = nonce, device_id = DeviceId() });
+            var request = JsonUtility.ToJson(new SignInRequest { provider = ProviderName(provider), id_token = token.Token, nonce = nonce, device_id = DeviceId(), birth_year = birth.Year, birth_month = birth.Month });
             transport.Post(SignInPath, request, reply => ProviderAnswered(provider, reply, done));
         }
 
@@ -155,6 +155,9 @@ namespace HypeDomino.Net.Auth
                     return new AuthResult(AuthOutcome.Banned, error: code, banCategory: error.category, appeal: SanctionAppeal.Of(error.appeal), bannedUntilUnixMs: bannedUntilUnixMs);
                 case "deleted": return new AuthResult(AuthOutcome.Deleted, error: code);
                 case "deletion_pending": return new AuthResult(AuthOutcome.DeletionPending, error: code, deleteAt: error.delete_at);
+                case "age_below_minimum": return new AuthResult(AuthOutcome.AgeBelowMinimum, error: code);
+                case "birth_required":
+                case "birth_invalid": return new AuthResult(AuthOutcome.BirthRequired, error: code);
             }
             return new AuthResult(refreshing ? AuthOutcome.SignInRequired : AuthOutcome.Rejected, error: code);
         }

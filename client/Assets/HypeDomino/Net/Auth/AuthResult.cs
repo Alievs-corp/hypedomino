@@ -15,6 +15,8 @@ namespace HypeDomino.Net.Auth
         Banned,
         Deleted,
         DeletionPending,
+        AgeBelowMinimum,
+        BirthRequired,
     }
 
     public readonly struct AuthResult

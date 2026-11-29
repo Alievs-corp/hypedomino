@@ -18,6 +18,7 @@ namespace HypeDomino.Tests.EditMode
         sealed class Sent
         {
             public string Path;
+            public string Json;
             public Action<HttpReply> Done;
         }
 
@@ -25,7 +26,7 @@ namespace HypeDomino.Tests.EditMode
         {
             public readonly List<Sent> Requests = new();
 
-            public void Post(string path, string json, Action<HttpReply> done) => Requests.Add(new Sent { Path = path, Done = done });
+            public void Post(string path, string json, Action<HttpReply> done) => Requests.Add(new Sent { Path = path, Json = json, Done = done });
 
             public void Answer(int status, string body)
             {
@@ -330,6 +331,62 @@ namespace HypeDomino.Tests.EditMode
         }
 
         [Test]
+        public void TheBirthAnswerGoesWithTheSignIn()
+        {
+            screen.AnswerBirth(2010, 4);
+
+            SignInAnswering(200, TokensJson);
+
+            var request = UnityEngine.JsonUtility.FromJson<SignInRequest>(transport.Requests[1].Json);
+            Assert.AreEqual(2010, request.birth_year);
+            Assert.AreEqual(4, request.birth_month);
+            Assert.AreEqual(1, signedIn);
+        }
+
+        [TestCase(2010, 0)]
+        [TestCase(0, 4)]
+        [TestCase(1899, 12)]
+        [TestCase(2010, 13)]
+        public void AnIncompleteBirthAnswerIsNotSent(int year, int month)
+        {
+            screen.AnswerBirth(2010, 4);
+            screen.AnswerBirth(year, month);
+
+            SignInAnswering(200, TokensJson);
+
+            Assert.IsFalse(screen.Birth.Given);
+            var request = UnityEngine.JsonUtility.FromJson<SignInRequest>(transport.Requests[1].Json);
+            Assert.AreEqual(0, request.birth_year);
+            Assert.AreEqual(0, request.birth_month);
+        }
+
+        [Test]
+        public void AnAgeRefusalShowsItsTextAndStopsFurtherSignIns()
+        {
+            screen.AnswerBirth(2015, 6);
+
+            SignInAnswering(403, "{\"error\":\"age_below_minimum\"}");
+
+            Assert.AreEqual(LoginKeys.AgeRefused, screen.MessageKey);
+            Assert.IsTrue(screen.AgeRefused);
+            Assert.AreEqual(0, signedIn);
+            Assert.IsFalse(screen.TrySignIn(AuthProvider.Google));
+            Assert.AreEqual(2, transport.Requests.Count);
+        }
+
+        [TestCase("birth_required")]
+        [TestCase("birth_invalid")]
+        public void AMissingBirthAnswerAsksForItAndAllowsAnotherTry(string code)
+        {
+            SignInAnswering(400, "{\"error\":\"" + code + "\"}");
+
+            Assert.AreEqual(LoginKeys.BirthRequired, screen.MessageKey);
+            Assert.IsFalse(screen.AgeRefused);
+            screen.AnswerBirth(2000, 1);
+            Assert.IsTrue(screen.TrySignIn(AuthProvider.Google));
+        }
+
+        [Test]
         public void EveryMessageIsInTheShippedBundleInAzerbaijaniAndEnglish()
         {
             var strings = BuiltinStrings.Load();
@@ -341,6 +398,8 @@ namespace HypeDomino.Tests.EditMode
                 Assert.IsNotNull(strings.Value(key, "az"), key);
             }
             Assert.AreEqual("Bu hesab bloklanıb", strings.Value(LoginKeys.Banned, "az"));
+            Assert.AreEqual(LoginKeys.AgeRefused, LoginKeys.Of(AuthOutcome.AgeBelowMinimum));
+            Assert.AreEqual(LoginKeys.BirthRequired, LoginKeys.Of(AuthOutcome.BirthRequired));
         }
     }
 }

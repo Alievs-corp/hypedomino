@@ -125,6 +125,8 @@ namespace HypeDomino.Tests.PlayMode
             var lobby = host.ScreenOf(AppState.Lobby);
 
             Assert.IsNotNull(login.GetComponent<LoginScreenView>());
+            Assert.IsNotNull(login.GetComponent<BirthAnswerView>());
+            Assert.AreEqual(2, login.GetComponentsInChildren<TMPro.TMP_Dropdown>(true).Length);
             Assert.IsNotNull(lobby.GetComponent<LobbyScreenView>());
             Assert.AreEqual(PlayModes.Count + 2 + NavButtons + RoomEntryButtons + InvitePromptButtons, lobby.GetComponentsInChildren<Button>(true).Length);
             Assert.IsFalse(login.IsShown);

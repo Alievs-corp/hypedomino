@@ -37,6 +37,8 @@ namespace HypeDomino.Net.Auth
         public string id_token;
         public string nonce;
         public string device_id;
+        public int birth_year;
+        public int birth_month;
     }
 
     [Serializable]

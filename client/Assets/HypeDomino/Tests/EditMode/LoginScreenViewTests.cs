@@ -147,6 +147,20 @@ namespace HypeDomino.Tests.EditMode
         }
 
         [Test]
+        public void AnAgeRefusalShowsItsTextAndLocksTheOptions()
+        {
+            var screen = Show(AuthProvider.Google, AuthProvider.Apple);
+            screen.AnswerBirth(2016, 2);
+
+            SignInAnswering(google, 403, "{\"error\":\"age_below_minimum\"}");
+
+            Assert.IsTrue(message.enabled);
+            Assert.AreEqual(strings.Text(LoginKeys.AgeRefused), message.text);
+            Assert.IsFalse(google.interactable);
+            Assert.IsFalse(apple.interactable);
+        }
+
+        [Test]
         public void AnAccountWaitingForDeletionShowsTheDateAndCanBeRestored()
         {
             var screen = Show(AuthProvider.Google);

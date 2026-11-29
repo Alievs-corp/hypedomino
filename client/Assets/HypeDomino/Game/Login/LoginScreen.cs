@@ -15,6 +15,8 @@ namespace HypeDomino.Game.Login
         public const string Banned = "login.banned";
         public const string BanEndsIn = "login.banned.ends_in";
         public const string BanEndsInArgument = "time";
+        public const string AgeRefused = "login.age_refused";
+        public const string BirthRequired = "login.birth_required";
 
         public static string Of(AuthOutcome outcome) => outcome switch
         {
@@ -29,6 +31,8 @@ namespace HypeDomino.Game.Login
             AuthOutcome.Rejected => Rejected,
             AuthOutcome.Banned => Banned,
             AuthOutcome.Deleted => AccountDeletionKeys.Deleted,
+            AuthOutcome.AgeBelowMinimum => AgeRefused,
+            AuthOutcome.BirthRequired => BirthRequired,
             _ => AccountDeletionKeys.Failed,
         };
     }
@@ -60,12 +64,16 @@ namespace HypeDomino.Game.Login
         public string BanReasonKey { get; private set; }
         public SanctionAppeal Appeal { get; private set; }
         public ulong BannedUntilUnixMs { get; private set; }
+        public BirthAnswer Birth { get; private set; }
+        public bool AgeRefused { get; private set; }
 
         public event Action Changed;
 
+        public void AnswerBirth(int year, int month) => Birth = BirthAnswer.Of(year, month);
+
         public bool TrySignIn(AuthProvider chosen)
         {
-            if (Busy || !Offers(chosen)) return false;
+            if (Busy || AgeRefused || !Offers(chosen)) return false;
             provider = chosen;
             Busy = true;
             DeletionPending = false;
@@ -74,7 +82,7 @@ namespace HypeDomino.Game.Login
             Appeal = default;
             BannedUntilUnixMs = 0;
             Changed?.Invoke();
-            auth.SignIn(chosen, signInAnswered);
+            auth.SignIn(chosen, signInAnswered, Birth);
             return true;
         }
 
@@ -118,6 +126,7 @@ namespace HypeDomino.Game.Login
                 BanReasonKey = result.Outcome == AuthOutcome.Banned ? BanReasonKeys.Of(result.BanCategory) : null;
                 Appeal = result.Outcome == AuthOutcome.Banned ? result.Appeal : default;
                 BannedUntilUnixMs = result.Outcome == AuthOutcome.Banned ? result.BannedUntilUnixMs : 0;
+                AgeRefused = result.Outcome == AuthOutcome.AgeBelowMinimum;
             }
             Changed?.Invoke();
             if (result.Outcome == AuthOutcome.SignedIn) signedIn();
