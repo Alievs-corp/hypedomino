@@ -96,14 +96,17 @@ T-0 is the moment the release is made available in the stores. Server and config
 |---|---|---|
 | Crash-free sessions per app version | #182 | At least 99.5% (the #193 beta exit level, `docs/closed-beta.md` BX-1) and not below the previous version |
 | Move round-trip p99 | `move_roundtrip_seconds` on the server's `/metrics` (#28) | Under 100 ms (`docs/performance.md`); alert `GameNodeMoveRoundTripOverBudget` (`deploy/k8s/monitoring/server-latency.rules.yaml`) after 15 minutes over, see 5.6 |
-| Error rate, database connections | `hd_http_responses_total{class}`, `hd_db_connections_*` and `hd_db_acquire_*` on `/metrics` (`server/README.md`, #28) | Alert thresholds: owner input OI-8 |
+| HTTP error rate | `hd_http_responses_total{class}` on `/metrics` (`server/README.md`, #28): 5xx over all responses of every server pod, over 5 minutes | Above 1% for 5 minutes: warning `ServerHttpErrorRateWarning`; above 5% for 5 minutes: page `ServerHttpErrorRatePage` (`deploy/k8s/monitoring/server-health.rules.yaml`, decided 2026-11-29, #852) |
+| Database pool | `hd_db_connections_acquired` over `hd_db_connections_max` of one server pod; `hd_db_acquire_*` for waits | Above 80% for 10 minutes: warning `ServerDbPoolNearlyFull` (decided 2026-11-29) |
+| Database query time | `hd_db_query_seconds` on `/metrics`: every `Query`, `QueryRow` and `Exec` of a server pool, from send until its result is read; p99 over 5 minutes of all server pods | Above 250 ms for 10 minutes, at more than one query per second (*default*): warning `ServerDbQueryP99OverBudget` (decided 2026-11-29) |
+| Database replication lag | None yet: PostgreSQL runs as one instance with no replica (`docs/backup-restore.md` 3.5), so there is no lag to measure and no exporter scrapes it | Above 30 s: warning (decided 2026-11-29), wired when a replica and its exporter exist |
 | Login success | `hd_signins_total{provider,result}` on `/metrics` (`server/README.md`, #643); success rate per provider is `result="ok"` over all results | Alert thresholds: owner input OI-8 |
 | Matchmaking wait | `hd_matchmaking_wait_seconds{queue,mode}` and `hd_matchmaking_left_total` on `/metrics` (#643). The server has no matchmaking timeout (`docs/matchmaking.md`), so players who give up show as queue leaves | Alert thresholds: owner input OI-8 |
 | Receipt validation success per store | `hd_receipt_validations_total{store,result}` and `hd_receipt_validation_seconds{store}` on `/metrics` (#106, #643) | Alert thresholds: owner input OI-8 |
 | Android vitals crash and ANR rates | Play Console | Below the console's bad behaviour thresholds |
 | Support tickets per symptom | Support tool | Section 9.3 escalation rule |
 
-A threshold breach with player impact is an incident (section 6).
+A threshold breach with player impact is an incident (section 6). Alert severities: `page` and `sev2` go to the on-call pager, `warning` to the incident channel without paging (routing is owner input OI-9); a page and its warning on the same signal fire together, and the OI-9 routing inhibits the warning while its page fires.
 
 ## 5. Procedures
 
@@ -357,7 +360,7 @@ Accounts, addresses, vendors and decisions only the owner can provide. A step ab
 | OI-5 | Apple developer account: distribution certificate, provisioning profile, App Store Connect API key and a macOS runner for the iOS build and TestFlight upload | Client lead, Release manager | #27 | GN-11 (iOS), GN-22, GN-23 |
 | OI-6 | Crash reporting account (EU region), its DSN and a CI token for symbol and mapping upload | Client lead | #182, #566 | GN-11 (symbols), GN-13, section 4.1 crash-free sessions |
 | OI-7 | Prometheus in the `monitoring` namespace of each cluster scraping the server debug port (already in the manifests and admitted only from `monitoring`, `server/README.md` Container and deploy) and loading the rule files of the ConfigMap `prometheus-rules-server` (`kubectl apply -k deploy/k8s/monitoring`), and Grafana dashboards in production | Server lead | #28, #566 | GN-12, section 4.1 |
-| OI-8 | Alert thresholds for error rate, database connections, login success, matchmaking wait and receipt validation per store (section 4.1) | Server lead, Product owner | #28, #566 | Section 4.1, GN-12 |
+| OI-8 | Alert thresholds for login success, matchmaking wait and receipt validation per store (section 4.1); error rate and database thresholds were decided 2026-11-29 | Server lead, Product owner | #28, #566 | Section 4.1, GN-12 |
 | OI-9 | Pager service and alert routing to it, economy alerts (`docs/economy.md` 10) and the backup alerts (`docs/backup-restore.md` 3.3) included; one test alert to the primary | Server lead | #28, #110, #566 | GN-12, GN-25, section 7 |
 | OI-10 | Incident channel and launch war room channel | Release manager | #28 | Section 6.4, section 4 T-1d |
 | OI-11 | Status page with incident and maintenance components, and its URL | Support lead | #28 | GN-27, section 8, store review replies (8.3) |

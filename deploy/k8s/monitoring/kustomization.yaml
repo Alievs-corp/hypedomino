@@ -5,6 +5,7 @@ configMapGenerator:
   - name: prometheus-rules-server
     files:
       - server-latency.rules.yaml
+      - server-health.rules.yaml
     options:
       labels:
         app.kubernetes.io/part-of: hypedomino
