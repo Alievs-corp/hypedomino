@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"reflect"
 	"testing"
 	"time"
 
@@ -105,7 +106,7 @@ func TestTheReportCountsCompletedMatchesAndRetentionFromRawEvents(t *testing.T) 
 	}
 	f.exec(`insert into activity_days (day, account_id) select distinct '2026-11-19'::date, account_id from analytics_ids limit 2`)
 
-	report, err := kpi.Build(context.Background(), pool, now, 2)
+	report, err := kpi.Build(context.Background(), pool, now, 2, kpi.DefaultFunnelDays)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -147,8 +148,77 @@ func TestTheReportCountsCompletedMatchesAndRetentionFromRawEvents(t *testing.T) 
 
 func TestTheReportCoversOneToThirteenWeeks(t *testing.T) {
 	for _, weeks := range []int{0, kpi.MaxWeeks + 1} {
-		if _, err := kpi.Build(context.Background(), nil, time.Now(), weeks); !errors.Is(err, kpi.ErrInvalidWeeks) {
+		if _, err := kpi.Build(context.Background(), nil, time.Now(), weeks, kpi.DefaultFunnelDays); !errors.Is(err, kpi.ErrInvalidWeeks) {
 			t.Errorf("%d weeks: %v", weeks, err)
 		}
+	}
+	for _, funnelDays := range []int{0, kpi.MaxFunnelDays + 1} {
+		if _, err := kpi.Build(context.Background(), nil, time.Now(), kpi.DefaultWeeks, funnelDays); !errors.Is(err, kpi.ErrInvalidFunnelDays) {
+			t.Errorf("%d funnel days: %v", funnelDays, err)
+		}
+	}
+}
+
+func TestTheFunnelCountsAccountsThatReachEveryStepWithinTheWindowFromTheirFirstAppOpen(t *testing.T) {
+	_, pool := dbtest.Fresh(t)
+	f := fixture{t, pool}
+	now := at("2026-11-21", 10)
+
+	completes := f.analyticsID()
+	f.event(completes, "app_open", at("2026-11-09", 10))
+	f.event(completes, "nickname_set", at("2026-11-09", 10).Add(5*time.Minute))
+	f.event(completes, "match_end", at("2026-11-10", 9))
+	f.event(completes, "purchase_complete", at("2026-11-15", 9))
+	matchesTooLate := f.analyticsID()
+	f.event(matchesTooLate, "app_open", at("2026-11-10", 8))
+	f.event(matchesTooLate, "sign_in", at("2026-11-10", 8))
+	f.event(matchesTooLate, "purchase_complete", at("2026-11-11", 8))
+	f.event(matchesTooLate, "match_end", at("2026-11-17", 8))
+	neverLogsIn := f.analyticsID()
+	f.event(neverLogsIn, "app_open", at("2026-11-11", 8))
+	f.event(neverLogsIn, "match_end", at("2026-11-11", 9))
+	f.event(neverLogsIn, "purchase_complete", at("2026-11-11", 10))
+	rotatesItsID := f.analyticsID()
+	f.event(rotatesItsID, "app_open", at("2026-11-12", 9))
+	rotated := f.anotherIDOfTheSameAccount(rotatesItsID)
+	f.event(rotated, "sign_in", at("2026-11-13", 8))
+	f.event(rotated, "match_end", at("2026-11-14", 8))
+	f.event(rotated, "purchase_complete", at("2026-11-14", 9))
+	f.event(nil, "purchase_complete", at("2026-11-14", 9))
+	logsInBeforeItsFirstAppOpen := f.analyticsID()
+	f.event(logsInBeforeItsFirstAppOpen, "nickname_set", at("2026-11-13", 11))
+	f.event(logsInBeforeItsFirstAppOpen, "app_open", at("2026-11-13", 12))
+	f.event(logsInBeforeItsFirstAppOpen, "match_end", at("2026-11-13", 13))
+	startedBeforeTheReport := f.analyticsID()
+	f.event(startedBeforeTheReport, "app_open", at("2026-10-01", 8))
+	f.event(startedBeforeTheReport, "sign_in", at("2026-11-10", 8))
+	secondWeek := f.analyticsID()
+	f.event(secondWeek, "app_open", at("2026-11-17", 8))
+	f.event(secondWeek, "nickname_set", at("2026-11-17", 8))
+	f.event(secondWeek, "match_end", at("2026-11-20", 8))
+	f.event(secondWeek, "purchase_complete", at("2026-11-21", 1))
+
+	report, err := kpi.Build(context.Background(), pool, now, 2, kpi.DefaultFunnelDays)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []kpi.Funnel{
+		{Start: "2026-11-09", Installs: 5, Logins: 3, FirstMatches: 2, Purchases: 2},
+		{Start: "2026-11-16", Installs: 1, Logins: 1, FirstMatches: 1},
+	}
+	if report.FunnelDays != 7 || !reflect.DeepEqual(report.WeeklyFunnels, want) {
+		t.Fatalf("seven day funnel %d %+v, want %+v", report.FunnelDays, report.WeeklyFunnels, want)
+	}
+
+	report, err = kpi.Build(context.Background(), pool, now, 2, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want = []kpi.Funnel{
+		{Start: "2026-11-09", Installs: 5, Logins: 3, FirstMatches: 1, Final: true},
+		{Start: "2026-11-16", Installs: 1, Logins: 1},
+	}
+	if report.FunnelDays != 1 || !reflect.DeepEqual(report.WeeklyFunnels, want) {
+		t.Fatalf("one day funnel %d %+v, want %+v", report.FunnelDays, report.WeeklyFunnels, want)
 	}
 }
