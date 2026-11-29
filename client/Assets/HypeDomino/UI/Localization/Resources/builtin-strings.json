@@ -71,6 +71,8 @@
     { "key": "lobby.room.refused.blocked", "en": "This player cannot be invited", "az": "Bu oyunçunu dəvət etmək olmur" },
     { "key": "lobby.room.refused.not_friend", "en": "Only friends can be invited", "az": "Yalnız dostları dəvət etmək olar" },
     { "key": "lobby.room.refused.ranked_ban", "en": "You are banned from ranked play, so custom rooms are closed for you. Casual matches stay open", "az": "Reytinq oyunlarından ban olunmusan, ona görə custom otaqlar sənin üçün bağlıdır. Casual matçlar açıqdır" },
+    { "key": "lobby.room.refused.not_ready", "en": "Everyone must be ready to start the match", "az": "Matçı başlatmaq üçün hamı hazır olmalıdır" },
+    { "key": "lobby.room.refused.not_seated", "en": "Take a seat to get ready", "az": "Hazır olmaq üçün oturacaqda olmalısan" },
     { "key": "lobby.invite.share", "en": "Join my HypeDomino room: {link} (room code {code})", "az": "HypeDomino otağıma qoşul: {link} (otaq kodu {code})" },
     { "key": "lobby.queue.refused.ranked_ban", "en": "You are banned from ranked play for now. Casual matches stay open", "az": "Hələlik reytinq oyunlarından ban olunmusan. Casual matçlar açıqdır" },
     { "key": "lobby.queue.refused.in_match", "en": "You have a match that has not ended", "az": "Bitməmiş matçın var" },

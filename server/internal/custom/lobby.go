@@ -28,6 +28,8 @@ var (
 	ErrUnknownEmoji   = errors.New("custom: emoji not equipped by the member")
 	ErrMuted          = errors.New("custom: the member is muted")
 	ErrEmojiThrottled = errors.New("custom: emoji sent too fast")
+	ErrNotReady       = errors.New("custom: every seated player must be ready")
+	ErrNotSeated      = errors.New("custom: account has no seat")
 )
 
 type Gate interface {
@@ -204,6 +206,7 @@ type Room struct {
 	phase   Phase
 	mode    rules.Mode
 	seats   [6]string
+	ready   [6]bool
 	table   *room.Room
 	closed  bool
 }
@@ -211,6 +214,7 @@ type Room struct {
 type SeatState struct {
 	Seat    rules.Seat
 	Account string
+	Ready   bool
 }
 
 type State struct {
@@ -248,7 +252,7 @@ func (r *Room) state() State {
 		state.Leader = r.members[0].Account
 	}
 	for _, seat := range r.mode.Seats() {
-		state.Seats = append(state.Seats, SeatState{Seat: seat, Account: r.seats[seat]})
+		state.Seats = append(state.Seats, SeatState{Seat: seat, Account: r.seats[seat], Ready: r.ready[seat]})
 	}
 	return state
 }
@@ -370,6 +374,7 @@ func (r *Room) Leave(account string) error {
 		r.table.Leave(seat)
 	case seated:
 		r.seats[seat] = ""
+		r.unready()
 	}
 	r.settle()
 	return nil
@@ -390,6 +395,7 @@ func (r *Room) settle() {
 func (r *Room) dissolve() {
 	r.closed = true
 	r.members, r.seats = nil, [6]string{}
+	r.unready()
 	r.lobby.close(r.code)
 }
 
@@ -413,6 +419,7 @@ func (r *Room) Remove(leader, account string) error {
 	r.drop(account)
 	if seated {
 		r.seats[seat] = ""
+		r.unready()
 	}
 	if seated && r.phase == PhaseMatch {
 		r.table.Kick(seat)
@@ -434,6 +441,7 @@ func (r *Room) Teams(leader string, mode rules.Mode) error {
 	}
 	if mode != r.mode {
 		r.mode, r.seats = mode, [6]string{}
+		r.unready()
 	}
 	r.phase = PhaseTeams
 	r.changed()
@@ -450,6 +458,7 @@ func (r *Room) Back(leader string) error {
 		return ErrWrongPhase
 	}
 	r.phase = PhaseLobby
+	r.unready()
 	r.changed()
 	return nil
 }
@@ -472,6 +481,7 @@ func (r *Room) Place(leader, account string, seat rules.Seat) error {
 		r.seats[from] = occupant
 	}
 	r.seats[seat] = account
+	r.unready()
 	r.changed()
 	return nil
 }
@@ -499,6 +509,7 @@ func (r *Room) Add(leader string, added Member, seat rules.Seat) error {
 		r.members = append(r.members, &member{Member: added})
 	}
 	r.seats[seat] = added.Account
+	r.unready()
 	if r.phase == PhaseMatch {
 		r.table.Admit(seat)
 	}
@@ -522,12 +533,16 @@ func (r *Room) Start(leader string, options room.Options) (*room.Room, error) {
 			return nil, ErrSeatsOpen
 		}
 	}
+	if !r.everyoneReady() {
+		return nil, ErrNotReady
+	}
 	options.Kind, options.Mode = room.KindCustom, r.mode
 	table, err := r.lobby.opener(options, r.state().Seats)
 	if err != nil {
 		return nil, err
 	}
 	r.table, r.phase = table, PhaseMatch
+	r.unready()
 	go r.await(table)
 	r.changed()
 	return table, nil
@@ -550,6 +565,37 @@ func (r *Room) await(table *room.Room) {
 		}
 	}
 	r.changed()
+}
+
+func (r *Room) Ready(account string, ready bool) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	switch {
+	case r.find(account) == nil:
+		return ErrNotInRoom
+	case r.phase != PhaseTeams:
+		return ErrWrongPhase
+	}
+	seat, seated := r.seatOf(account)
+	if !seated {
+		return ErrNotSeated
+	}
+	r.ready[seat] = ready
+	r.changed()
+	return nil
+}
+
+func (r *Room) everyoneReady() bool {
+	for _, seat := range r.mode.Seats() {
+		if !r.ready[seat] {
+			return false
+		}
+	}
+	return true
+}
+
+func (r *Room) unready() {
+	r.ready = [6]bool{}
 }
 
 func (r *Room) Request(account string, seat rules.Seat) error {

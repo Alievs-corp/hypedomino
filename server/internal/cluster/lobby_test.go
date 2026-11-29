@@ -175,6 +175,15 @@ func TestAFriendOnAnotherNodeIsInvitedJoinsByCodeAndPlaysTheCustomMatch(t *testi
 	ana.send(&pb.LobbyIntent{Command: pb.LobbyCommand_LOBBY_COMMAND_TEAMS, Mode: pb.Mode_MODE_1V1})
 	ana.send(&pb.LobbyIntent{Command: pb.LobbyCommand_LOBBY_COMMAND_PLACE, AccountId: "ana", Seat: pb.Seat_SEAT_X})
 	ana.send(&pb.LobbyIntent{Command: pb.LobbyCommand_LOBBY_COMMAND_PLACE, AccountId: "ben", Seat: pb.Seat_SEAT_Y})
+	ana.send(&pb.LobbyIntent{Command: pb.LobbyCommand_LOBBY_COMMAND_READY, Ready: true})
+	ben.until(func(f *pb.Envelope) bool {
+		return len(f.GetLobbyState().GetSeats()) == 2 && f.GetLobbyState().GetSeats()[1].GetAccountId() == "ben"
+	})
+	ben.send(&pb.LobbyIntent{Command: pb.LobbyCommand_LOBBY_COMMAND_READY, Ready: true})
+	ana.until(func(f *pb.Envelope) bool {
+		seats := f.GetLobbyState().GetSeats()
+		return len(seats) == 2 && seats[0].GetReady() && seats[1].GetReady()
+	})
 	ana.send(&pb.LobbyIntent{Command: pb.LobbyCommand_LOBBY_COMMAND_START})
 	for seat, c := range map[pb.Seat]*lobbyClient{pb.Seat_SEAT_X: ana, pb.Seat_SEAT_Y: ben} {
 		if view := c.until(func(f *pb.Envelope) bool { return f.GetMatchView() != nil }).GetMatchView(); view.GetSeat() != seat {
