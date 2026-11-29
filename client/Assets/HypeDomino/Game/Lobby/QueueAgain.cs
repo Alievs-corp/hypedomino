@@ -21,7 +21,7 @@ namespace HypeDomino.Game.Lobby
             flow.Changed += OnFlowChanged;
         }
 
-        public bool Offered => foundCard != NoCard && flow.State == AppState.Match;
+        public bool Offered => foundCard != NoCard && flow.State == AppState.Match && play.Offered(foundCard);
 
         public bool Tap(Session session)
         {

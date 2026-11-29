@@ -1,3 +1,4 @@
+using HypeDomino.Core.Config;
 using HypeDomino.Net;
 using Hypedomino.V1;
 
@@ -6,11 +7,16 @@ namespace HypeDomino.Game.FriendLobby
     public sealed class LobbyCommands
     {
         readonly LobbyIntent intent = new();
+        readonly FeatureFlags flags;
 
-        public bool TryCreate(Session session) => TrySend(session, LobbyCommand.Create);
+        public LobbyCommands(FeatureFlags flags = null) => this.flags = flags;
+
+        public bool RoomsOpen => flags.IsOn(FeatureFlagKeys.FriendRooms);
+
+        public bool TryCreate(Session session) => RoomsOpen && TrySend(session, LobbyCommand.Create);
 
         public bool TryJoin(Session session, string typedCode) =>
-            RoomCode.TryNormalize(typedCode, out var code) && TrySend(session, LobbyCommand.Join, code: code);
+            RoomsOpen && RoomCode.TryNormalize(typedCode, out var code) && TrySend(session, LobbyCommand.Join, code: code);
 
         public bool TryLeave(Session session) => TrySend(session, LobbyCommand.Leave);
 
