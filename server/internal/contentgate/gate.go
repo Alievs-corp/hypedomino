@@ -305,7 +305,7 @@ func (g *gate) tableContrastProblem(item cosmetics.Item) string {
 	minimum := g.in.ContrastMinimum
 	switch {
 	case !measured:
-		return "the newest passed static has no contrast measurement; upload it again"
+		return "the newest passed static has no contrast measurement; run cmd/table-contrast-backfill"
 	case !ratios.Meets(minimum):
 		return fmt.Sprintf("table contrast %.2f:1 against the median and %.2f:1 against the 90th percentile, needs %.1f:1 and %.1f:1", ratios.Median, ratios.P90, minimum.Median, minimum.P90)
 	}

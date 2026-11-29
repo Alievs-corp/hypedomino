@@ -214,7 +214,7 @@ func tablesReadable(ctx context.Context, tx pgx.Tx, added []string) error {
 		ratios, ok := measured[id]
 		switch {
 		case !ok:
-			low = append(low, id+" (no contrast measured, upload its static again)")
+			low = append(low, id+" (no contrast measured, run cmd/table-contrast-backfill)")
 		case !ratios.Meets(minimum):
 			low = append(low, fmt.Sprintf("%s (%.2f:1 against the median, %.2f:1 against the 90th percentile)", id, ratios.Median, ratios.P90))
 		}

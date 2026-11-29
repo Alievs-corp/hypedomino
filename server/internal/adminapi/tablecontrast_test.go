@@ -1,12 +1,14 @@
 package adminapi_test
 
 import (
+	"errors"
 	"image"
 	"image/color"
 	"net/http"
 	"strings"
 	"testing"
 
+	"github.com/Alievs-corp/hypedomino/server/internal/adminapi"
 	"github.com/Alievs-corp/hypedomino/server/internal/gamestrings"
 	"github.com/Alievs-corp/hypedomino/server/internal/rbac"
 )
@@ -122,6 +124,82 @@ func TestATableStaticCheckedBeforeTheContrastRuleIsNotPublished(t *testing.T) {
 	expect(t, status, body, http.StatusConflict, "table_contrast_low")
 	if detail, _ := body["detail"].(string); !strings.Contains(detail, "table.oak (no contrast measured") {
 		t.Fatalf("detail %v", body)
+	}
+}
+
+func forgetContrast(t *testing.T, a *api, assetID string) {
+	t.Helper()
+	if _, err := a.pool.Exec(t.Context(), `update cosmetic_assets set contrast = null, checks = checks - 'contrast' where id = $1`, assetID); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func storedContrast(t *testing.T, a *api, assetID string) (contrast []byte, checks map[string]bool, status string) {
+	t.Helper()
+	if err := a.pool.QueryRow(t.Context(), `select contrast, checks, status from cosmetic_assets where id = $1`, assetID).Scan(&contrast, &checks, &status); err != nil {
+		t.Fatal(err)
+	}
+	return contrast, checks, status
+}
+
+func TestTheBackfillMeasuresTableStaticsCheckedBeforeTheRuleOnce(t *testing.T) {
+	a, store := newAssetAPI(t)
+	content, root := a.signIn("ayla"), a.signIn("root")
+	dark := checkTableStatic(t, a, store, root, "table.oak", cloth(darkCloth))["id"].(string)
+	pale := checkTableStatic(t, a, store, root, "table.ash", cloth(paleCloth))["id"].(string)
+	if _, err := a.pool.Exec(t.Context(), `update cosmetic_assets set status = 'passed' where id = $1`, pale); err != nil {
+		t.Fatal(err)
+	}
+	lost := checkTableStatic(t, a, store, root, "table.elm", cloth(darkCloth))
+	delete(store.files, lost["address"].(string)+"/"+lost["id"].(string)+".png")
+	avatar, uploadURL := startUpload(t, a, root)
+	store.upload(uploadURL, encodedPNG(t, cloth(paleCloth)))
+	status, body := a.call("POST", "/admin/assets/"+avatar+"/check", root, nil)
+	expect(t, status, body, http.StatusOK, "")
+	for _, id := range []string{dark, pale, lost["id"].(string)} {
+		forgetContrast(t, a, id)
+	}
+
+	var report strings.Builder
+	result, err := adminapi.BackfillTableContrast(t.Context(), a.pool, store, a.now, &report)
+	if !errors.Is(err, adminapi.ErrTableStaticsUnmeasured) || result != (adminapi.TableContrastBackfill{Measured: 2, Below: 1, Failed: 1}) {
+		t.Fatalf("first run %+v, %v\n%s", result, err, report.String())
+	}
+	for _, line := range []string{dark + " table.oak: ", pale + " table.ash: ", "below the minimum", "meets the minimum", lost["id"].(string) + " table.elm: not measured", "2 table statics measured, 1 below the minimum, 1 not measured"} {
+		if !strings.Contains(report.String(), line) {
+			t.Fatalf("report has no %q:\n%s", line, report.String())
+		}
+	}
+	if contrast, checks, status := storedContrast(t, a, dark); contrast == nil || !checks["contrast"] || !checks["alpha"] || status != "passed" {
+		t.Fatalf("dark table %s %v %s", contrast, checks, status)
+	}
+	if contrast, checks, status := storedContrast(t, a, pale); contrast == nil || checks["contrast"] || status != "passed" {
+		t.Fatalf("pale table %s %v %s", contrast, checks, status)
+	}
+	if contrast, _, _ := storedContrast(t, a, avatar); contrast != nil {
+		t.Fatalf("an avatar was measured: %s", contrast)
+	}
+
+	report.Reset()
+	result, err = adminapi.BackfillTableContrast(t.Context(), a.pool, store, a.now, &report)
+	if !errors.Is(err, adminapi.ErrTableStaticsUnmeasured) || result != (adminapi.TableContrastBackfill{Failed: 1}) {
+		t.Fatalf("second run %+v, %v\n%s", result, err, report.String())
+	}
+
+	_, body = a.call("GET", "/admin/config/cosmetics", content, nil)
+	builtin := body["rules"].(map[string]any)["builtin"].(map[string]any)
+	ash := oakTable()
+	ash["id"], ash["sources"] = "table.ash", []any{map[string]any{"type": "shop", "ref": "offer.ash"}}
+	for _, item := range []map[string]any{oakTable(), ash} {
+		catalog := map[string]any{"items": append(append([]any{}, builtin["items"].([]any)...), item)}
+		a.nameItems(gamestrings.Approved, catalog["items"].([]any)...)
+		status, body = a.call("PUT", "/admin/config/cosmetics", content, map[string]any{"catalog": catalog, "reason": "backfilled table"})
+		if item["id"] == "table.oak" {
+			expect(t, status, body, http.StatusOK, "")
+			builtin = body["catalog"].(map[string]any)
+		} else {
+			expect(t, status, body, http.StatusConflict, "table_contrast_low")
+		}
 	}
 }
 
