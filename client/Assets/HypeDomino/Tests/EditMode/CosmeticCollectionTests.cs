@@ -1,10 +1,14 @@
+using System.IO;
 using HypeDomino.UI.Cosmetics;
+using HypeDomino.UI.Rarity;
 using NUnit.Framework;
 
 namespace HypeDomino.Tests.EditMode
 {
     public sealed class CosmeticCollectionTests
     {
+        const string RarityDefaultsPath = "Assets/HypeDomino/UI/Rarity/Resources/rarity-defaults.json";
+
         const string ManifestJson = @"{""schemaVersion"":1,""manifestVersion"":5,""items"":[
 {""id"":""avatar.starter"",""type"":""avatar"",""rarityId"":""common"",""availability"":""live"",""staticAddress"":""cosmetic/avatar/starter/static"",""sources"":[{""type"":""default""}]},
 {""id"":""frame.starter"",""type"":""frame"",""rarityId"":""common"",""availability"":""live"",""staticAddress"":""cosmetic/frame/starter/static"",""sources"":[{""type"":""default""}]},
@@ -22,11 +26,44 @@ namespace HypeDomino.Tests.EditMode
 {""id"":""avatar.paper_kite"",""type"":""avatar"",""source_type"":""pass"",""source_ref"":""pass.s1.10"",""granted_at"":""2026-11-02T10:00:00Z""}],
 ""loadout"":{""avatar"":""avatar.moon_owl"",""frame"":""frame.starter"",""emojis"":[""emoji.smile""]}}";
 
+        const string SortManifestJson = @"{""schemaVersion"":1,""manifestVersion"":6,""items"":[
+{""id"":""avatar.c1"",""type"":""avatar"",""rarityId"":""common"",""availability"":""live"",""staticAddress"":""cosmetic/avatar/c1/static"",""sources"":[{""type"":""default""}]},
+{""id"":""avatar.r1"",""type"":""avatar"",""rarityId"":""rare"",""availability"":""live"",""staticAddress"":""cosmetic/avatar/r1/static"",""sources"":[{""type"":""shop""}]},
+{""id"":""avatar.e1"",""type"":""avatar"",""rarityId"":""epic"",""availability"":""live"",""staticAddress"":""cosmetic/avatar/e1/static"",""sources"":[{""type"":""shop""}]},
+{""id"":""avatar.c2"",""type"":""avatar"",""rarityId"":""common"",""availability"":""live"",""staticAddress"":""cosmetic/avatar/c2/static"",""sources"":[{""type"":""shop""}]},
+{""id"":""avatar.r2"",""type"":""avatar"",""rarityId"":""rare"",""availability"":""retired"",""staticAddress"":""cosmetic/avatar/r2/static"",""sources"":[{""type"":""event""}]},
+{""id"":""avatar.l1"",""type"":""avatar"",""rarityId"":""legendary"",""availability"":""live"",""staticAddress"":""cosmetic/avatar/l1/static"",""sources"":[{""type"":""pass""}]},
+{""id"":""avatar.x1"",""type"":""avatar"",""rarityId"":""ancient"",""availability"":""live"",""staticAddress"":""cosmetic/avatar/x1/static"",""sources"":[{""type"":""shop""}]},
+{""id"":""avatar.c3"",""type"":""avatar"",""rarityId"":""common"",""availability"":""live"",""staticAddress"":""cosmetic/avatar/c3/static"",""sources"":[{""type"":""shop""}]},
+{""id"":""avatar.r3"",""type"":""avatar"",""rarityId"":""rare"",""availability"":""live"",""staticAddress"":""cosmetic/avatar/r3/static"",""sources"":[{""type"":""shop""}]},
+{""id"":""avatar.d1"",""type"":""avatar"",""rarityId"":""mythic"",""availability"":""disabled"",""staticAddress"":""cosmetic/avatar/d1/static"",""sources"":[{""type"":""shop""}]},
+{""id"":""emoji.c1"",""type"":""emoji"",""rarityId"":""common"",""availability"":""live"",""staticAddress"":""cosmetic/emoji/c1/static"",""sources"":[{""type"":""default""}]},
+{""id"":""emoji.l1"",""type"":""emoji"",""rarityId"":""legendary"",""availability"":""live"",""staticAddress"":""cosmetic/emoji/l1/static"",""sources"":[{""type"":""shop""}]},
+{""id"":""emoji.r1"",""type"":""emoji"",""rarityId"":""rare"",""availability"":""live"",""staticAddress"":""cosmetic/emoji/r1/static"",""sources"":[{""type"":""shop""}]},
+{""id"":""emoji.c2"",""type"":""emoji"",""rarityId"":""common"",""availability"":""live"",""staticAddress"":""cosmetic/emoji/c2/static"",""sources"":[{""type"":""shop""}]},
+{""id"":""emoji.e1"",""type"":""emoji"",""rarityId"":""epic"",""availability"":""live"",""staticAddress"":""cosmetic/emoji/e1/static"",""sources"":[{""type"":""shop""}]}]}";
+
+        const string SortInventoryJson = @"{""items"":[
+{""id"":""avatar.c1""},{""id"":""avatar.r1""},{""id"":""avatar.c2""},{""id"":""avatar.x1""},{""id"":""avatar.c3""},{""id"":""avatar.d1""},
+{""id"":""emoji.c1""},{""id"":""emoji.l1""},{""id"":""emoji.r1""},{""id"":""emoji.c2""}],
+""loadout"":{""avatar"":""avatar.c2"",""emojis"":[""emoji.c2"",""emoji.r1"",""emoji.c1""]},""emoji_slots"":4}";
+
+        static RarityTable Rarities() => RarityTable.Parse(File.ReadAllText(RarityDefaultsPath));
+
         static CosmeticCollection Collection(string type, string rarityId = null, bool withInventory = true)
         {
             Assert.IsTrue(CosmeticManifest.TryParse(ManifestJson, out var manifest));
             var collection = new CosmeticCollection(manifest);
             if (withInventory) collection.Show(InventoryReply.FromJson(InventoryJson));
+            collection.Filter(type, rarityId);
+            return collection;
+        }
+
+        static CosmeticCollection Sorted(string type, RarityTable rarities, string rarityId = null)
+        {
+            Assert.IsTrue(CosmeticManifest.TryParse(SortManifestJson, out var manifest));
+            var collection = new CosmeticCollection(manifest, rarities);
+            collection.Show(InventoryReply.FromJson(SortInventoryJson));
             collection.Filter(type, rarityId);
             return collection;
         }
@@ -38,10 +75,24 @@ namespace HypeDomino.Tests.EditMode
             return ids;
         }
 
-        [Test]
-        public void ATabListsTheLiveAndRetiredItemsOfItsTypeInManifestOrder()
+        static bool[] Equipped(CosmeticCollection collection)
         {
-            Assert.AreEqual(new[] { "avatar.starter", "avatar.comet_fox", "avatar.moon_owl" }, Ids(Collection(CosmeticAddresses.Avatar)));
+            var equipped = new bool[collection.Count];
+            for (var at = 0; at < equipped.Length; at++) equipped[at] = collection[at].Equipped;
+            return equipped;
+        }
+
+        static bool[] Held(CosmeticCollection collection)
+        {
+            var held = new bool[collection.Count];
+            for (var at = 0; at < held.Length; at++) held[at] = collection[at].Held;
+            return held;
+        }
+
+        [Test]
+        public void BeforeTheServerReplyATabListsTheLiveAndRetiredItemsOfItsTypeInManifestOrder()
+        {
+            Assert.AreEqual(new[] { "avatar.starter", "avatar.comet_fox", "avatar.moon_owl" }, Ids(Collection(CosmeticAddresses.Avatar, withInventory: false)));
             Assert.AreEqual(new[] { "frame.starter" }, Ids(Collection(CosmeticAddresses.Frame)));
             Assert.AreEqual(0, Collection(CosmeticAddresses.Table).Count);
         }
@@ -51,6 +102,7 @@ namespace HypeDomino.Tests.EditMode
         {
             CollectionAssert.DoesNotContain(Ids(Collection(CosmeticAddresses.Avatar)), "avatar.paper_kite");
             CollectionAssert.DoesNotContain(Ids(Collection(CosmeticAddresses.Avatar, "epic")), "avatar.paper_kite");
+            CollectionAssert.DoesNotContain(Ids(Sorted(CosmeticAddresses.Avatar, Rarities())), "avatar.d1");
         }
 
         [Test]
@@ -58,12 +110,9 @@ namespace HypeDomino.Tests.EditMode
         {
             var avatars = Collection(CosmeticAddresses.Avatar);
 
-            Assert.IsTrue(avatars[0].Held);
-            Assert.IsFalse(avatars[0].Equipped);
-            Assert.IsFalse(avatars[1].Held);
-            Assert.IsFalse(avatars[1].Equipped);
-            Assert.IsTrue(avatars[2].Held);
-            Assert.IsTrue(avatars[2].Equipped);
+            Assert.AreEqual(new[] { "avatar.moon_owl", "avatar.starter", "avatar.comet_fox" }, Ids(avatars));
+            Assert.AreEqual(new[] { true, true, false }, Held(avatars));
+            Assert.AreEqual(new[] { true, false, false }, Equipped(avatars));
         }
 
         [Test]
@@ -71,9 +120,9 @@ namespace HypeDomino.Tests.EditMode
         {
             var avatars = Collection(CosmeticAddresses.Avatar);
 
-            Assert.IsTrue(avatars[0].Obtainable);
+            Assert.IsFalse(avatars[0].Obtainable);
             Assert.IsTrue(avatars[1].Obtainable);
-            Assert.IsFalse(avatars[2].Obtainable);
+            Assert.IsTrue(avatars[2].Obtainable);
         }
 
         [Test]
@@ -91,7 +140,7 @@ namespace HypeDomino.Tests.EditMode
         public void TheRarityFilterKeepsOneTierAndAnEmptyFilterKeepsAll()
         {
             var avatars = Collection(CosmeticAddresses.Avatar, "rare");
-            Assert.AreEqual(new[] { "avatar.comet_fox", "avatar.moon_owl" }, Ids(avatars));
+            Assert.AreEqual(new[] { "avatar.moon_owl", "avatar.comet_fox" }, Ids(avatars));
 
             avatars.Filter(CosmeticAddresses.Avatar, "");
             Assert.AreEqual(3, avatars.Count);
@@ -119,7 +168,7 @@ namespace HypeDomino.Tests.EditMode
         {
             var avatars = Collection(CosmeticAddresses.Avatar);
 
-            Assert.IsTrue(avatars.TryEquip(0, out var request));
+            Assert.IsTrue(avatars.TryEquip(1, out var request));
             Assert.AreEqual(@"{""slot"":""avatar"",""items"":[""avatar.starter""]}", request.ToJson());
             Assert.AreEqual("/inventory/equip", CosmeticCollection.EquipPath);
         }
@@ -129,9 +178,9 @@ namespace HypeDomino.Tests.EditMode
         {
             var avatars = Collection(CosmeticAddresses.Avatar);
 
-            Assert.IsFalse(avatars.TryEquip(1, out var notHeld));
+            Assert.IsFalse(avatars.TryEquip(2, out var notHeld));
             Assert.IsNull(notHeld);
-            Assert.IsFalse(avatars.TryEquip(2, out _));
+            Assert.IsFalse(avatars.TryEquip(0, out _));
             Assert.IsFalse(avatars.TryEquip(-1, out _));
             Assert.IsFalse(avatars.TryEquip(3, out _));
         }
@@ -164,14 +213,14 @@ namespace HypeDomino.Tests.EditMode
         {
             var avatars = Collection(CosmeticAddresses.Avatar);
 
-            Assert.IsTrue(avatars.TryEquip(0, out _));
-            Assert.IsFalse(avatars[0].Equipped);
-            Assert.IsTrue(avatars[2].Equipped);
+            Assert.IsTrue(avatars.TryEquip(1, out _));
+            Assert.AreEqual(new[] { "avatar.moon_owl", "avatar.starter", "avatar.comet_fox" }, Ids(avatars));
+            Assert.AreEqual(new[] { true, false, false }, Equipped(avatars));
 
             avatars.Apply(EquipReply.FromJson(@"{""loadout"":{""avatar"":""avatar.starter"",""frame"":""frame.starter"",""emojis"":[""emoji.smile""]}}"));
 
-            Assert.IsTrue(avatars[0].Equipped);
-            Assert.IsFalse(avatars[2].Equipped);
+            Assert.AreEqual(new[] { "avatar.starter", "avatar.moon_owl", "avatar.comet_fox" }, Ids(avatars));
+            Assert.AreEqual(new[] { true, false, false }, Equipped(avatars));
         }
 
         [Test]
@@ -179,8 +228,9 @@ namespace HypeDomino.Tests.EditMode
         {
             var avatars = Collection(CosmeticAddresses.Avatar);
 
-            Assert.AreEqual(new[] { "shop" }, avatars[1].EarnPaths);
-            Assert.AreEqual(new[] { "shop" }, avatars[1].Item.Sources);
+            Assert.AreEqual("avatar.comet_fox", avatars[2].Item.Id);
+            Assert.AreEqual(new[] { "shop" }, avatars[2].EarnPaths);
+            Assert.AreEqual(new[] { "shop" }, avatars[2].Item.Sources);
         }
 
         [Test]
@@ -196,9 +246,9 @@ namespace HypeDomino.Tests.EditMode
         {
             var avatars = Collection(CosmeticAddresses.Avatar);
 
-            Assert.AreEqual(new[] { "default" }, avatars[0].Item.Sources);
+            Assert.AreEqual(new[] { "default" }, avatars[1].Item.Sources);
+            Assert.IsEmpty(avatars[1].EarnPaths);
             Assert.IsEmpty(avatars[0].EarnPaths);
-            Assert.IsEmpty(avatars[2].EarnPaths);
         }
 
         [Test]
@@ -208,6 +258,7 @@ namespace HypeDomino.Tests.EditMode
 
             avatars.Show(InventoryReply.FromJson(@"{""items"":[{""id"":""avatar.starter""}],""loadout"":{""avatar"":""avatar.starter""}}"));
 
+            Assert.AreEqual("avatar.moon_owl", avatars[2].Item.Id);
             Assert.IsFalse(avatars[2].Held);
             Assert.AreEqual(new[] { "event" }, avatars[2].Item.Sources);
             Assert.IsEmpty(avatars[2].EarnPaths);
@@ -220,10 +271,88 @@ namespace HypeDomino.Tests.EditMode
 
             avatars.Show(InventoryReply.FromJson(@"{""items"":[{""id"":""avatar.starter""},{""id"":""avatar.comet_fox""}],""loadout"":{""avatar"":""avatar.comet_fox""}}"));
 
-            Assert.IsTrue(avatars[1].Held);
-            Assert.IsTrue(avatars[1].Equipped);
-            Assert.IsFalse(avatars[2].Held);
-            Assert.IsFalse(avatars[2].Equipped);
+            Assert.AreEqual(new[] { "avatar.comet_fox", "avatar.starter", "avatar.moon_owl" }, Ids(avatars));
+            Assert.AreEqual(new[] { true, true, false }, Held(avatars));
+            Assert.AreEqual(new[] { true, false, false }, Equipped(avatars));
+        }
+
+        [Test]
+        public void EquippedItemsComeFirstThenHeldThenTheRest()
+        {
+            var avatars = Sorted(CosmeticAddresses.Avatar, Rarities());
+
+            Assert.AreEqual(new[] { true, false, false, false, false, false, false, false, false }, Equipped(avatars));
+            Assert.AreEqual(new[] { true, true, true, true, true, false, false, false, false }, Held(avatars));
+        }
+
+        [Test]
+        public void InsideEachGroupAHigherRarityComesFirstAndAnUnknownRarityLast()
+        {
+            var avatars = Sorted(CosmeticAddresses.Avatar, Rarities());
+
+            Assert.AreEqual(new[]
+            {
+                "avatar.c2",
+                "avatar.r1", "avatar.c1", "avatar.c3", "avatar.x1",
+                "avatar.l1", "avatar.e1", "avatar.r2", "avatar.r3",
+            }, Ids(avatars));
+        }
+
+        [Test]
+        public void ManifestOrderBreaksTiesAndIsTheOnlyOrderInsideAGroupWithoutARarityTable()
+        {
+            Assert.AreEqual(new[]
+            {
+                "avatar.c2",
+                "avatar.c1", "avatar.r1", "avatar.x1", "avatar.c3",
+                "avatar.e1", "avatar.r2", "avatar.l1", "avatar.r3",
+            }, Ids(Sorted(CosmeticAddresses.Avatar, null)));
+        }
+
+        [Test]
+        public void TheRarityFilterKeepsTheSortedOrderOfWhatItKeeps()
+        {
+            Assert.AreEqual(new[] { "avatar.r1", "avatar.r2", "avatar.r3" }, Ids(Sorted(CosmeticAddresses.Avatar, Rarities(), "rare")));
+            Assert.AreEqual(new[] { "avatar.c2", "avatar.c1", "avatar.c3" }, Ids(Sorted(CosmeticAddresses.Avatar, Rarities(), "common")));
+        }
+
+        [Test]
+        public void EveryWornEmojiLeadsTheTabByRarityThenManifestOrderNotBySlotOrder()
+        {
+            var emoji = Sorted(CosmeticAddresses.Emoji, Rarities());
+
+            Assert.AreEqual(new[] { "emoji.r1", "emoji.c1", "emoji.c2", "emoji.l1", "emoji.e1" }, Ids(emoji));
+            Assert.AreEqual(new[] { true, true, true, false, false }, Equipped(emoji));
+            Assert.AreEqual(new[] { true, true, true, true, false }, Held(emoji));
+        }
+
+        [Test]
+        public void TheOrderIsComputedAgainWhenTheServerLoadoutArrives()
+        {
+            var avatars = Sorted(CosmeticAddresses.Avatar, Rarities());
+            Assert.IsTrue(avatars.TryEquip(1, out var request));
+            Assert.AreEqual(@"{""slot"":""avatar"",""items"":[""avatar.r1""]}", request.ToJson());
+            Assert.AreEqual("avatar.c2", avatars[0].Item.Id);
+
+            avatars.Apply(EquipReply.FromJson(@"{""loadout"":{""avatar"":""avatar.r1"",""emojis"":[]}}"));
+
+            Assert.AreEqual(new[]
+            {
+                "avatar.r1",
+                "avatar.c1", "avatar.c2", "avatar.c3", "avatar.x1",
+                "avatar.l1", "avatar.e1", "avatar.r2", "avatar.r3",
+            }, Ids(avatars));
+        }
+
+        [Test]
+        public void WornEmojiAreSortedAgainWhenTheServerLoadoutArrives()
+        {
+            var emoji = Sorted(CosmeticAddresses.Emoji, Rarities());
+
+            emoji.Apply(EquipReply.FromJson(@"{""loadout"":{""emojis"":[""emoji.c2"",""emoji.l1""]}}"));
+
+            Assert.AreEqual(new[] { "emoji.l1", "emoji.c2", "emoji.r1", "emoji.c1", "emoji.e1" }, Ids(emoji));
+            Assert.AreEqual(new[] { true, true, false, false, false }, Equipped(emoji));
         }
     }
 }

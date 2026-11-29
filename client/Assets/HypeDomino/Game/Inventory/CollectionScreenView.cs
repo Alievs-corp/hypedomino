@@ -141,7 +141,7 @@ namespace HypeDomino.Game.Inventory
 
         void Rebuild()
         {
-            collection = new CosmeticCollection(manifest.Current);
+            collection = new CosmeticCollection(manifest.Current, stage.Rarities);
             collection.Show(inventory);
             collection.Filter(filterAt < filterTypes.Length ? filterTypes[filterAt] : null, null);
             Redraw();
