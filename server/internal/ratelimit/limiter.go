@@ -98,8 +98,12 @@ func (l *Limiter) account(r *http.Request) string {
 }
 
 func (l *Limiter) clientIP(r *http.Request) string {
-	if l.config.IPHeader != "" {
-		if forwarded := strings.TrimSpace(r.Header.Get(l.config.IPHeader)); forwarded != "" {
+	return ClientIP(r, l.config.IPHeader)
+}
+
+func ClientIP(r *http.Request, header string) string {
+	if header != "" {
+		if forwarded := strings.TrimSpace(r.Header.Get(header)); forwarded != "" {
 			return forwarded
 		}
 	}
