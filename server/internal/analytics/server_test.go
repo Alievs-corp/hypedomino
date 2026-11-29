@@ -39,8 +39,10 @@ func (w *world) expectServerEvents(name, account, want string) {
 		w.t.Fatal(err)
 	}
 	defer tx.Rollback(ctx)
-	if err := analytics.RecordServerIn(ctx, tx, name, account, 2, now); err != nil {
-		w.t.Fatal(err)
+	for range 2 {
+		if err := analytics.RecordServerIn(ctx, tx, name, account, "", 0, now); err != nil {
+			w.t.Fatal(err)
+		}
 	}
 	if err := tx.Commit(ctx); err != nil {
 		w.t.Fatal(err)
@@ -82,7 +84,7 @@ func TestServerEventsCarryTheNewestAnalyticsIDSeenSinceTheLastWithdrawal(t *test
 	w.expectServerEvents("granted_again_with_a_new_id", ayla, newestID)
 }
 
-func TestALabeledServerEventKeepsItsLabelAndTheConsentedAnalyticsID(t *testing.T) {
+func TestAServerEventKeepsItsLabelValueAndTheConsentedAnalyticsID(t *testing.T) {
 	w := newWorld(t)
 	ayla := w.stranger()
 	w.chooseAnalyticsAt(ayla, true, now.Add(-time.Hour))
@@ -93,7 +95,7 @@ func TestALabeledServerEventKeepsItsLabelAndTheConsentedAnalyticsID(t *testing.T
 		t.Fatal(err)
 	}
 	defer tx.Rollback(ctx)
-	if err := analytics.RecordServerLabeledIn(ctx, tx, analytics.RewardGrant, ayla, "shop", 1, now); err != nil {
+	if err := analytics.RecordServerIn(ctx, tx, analytics.RewardGrant, ayla, "shop_purchase", 250, now); err != nil {
 		t.Fatal(err)
 	}
 	if err := tx.Commit(ctx); err != nil {
@@ -104,7 +106,7 @@ func TestALabeledServerEventKeepsItsLabelAndTheConsentedAnalyticsID(t *testing.T
 	if err := w.pool.QueryRow(ctx, `select label, value, analytics_id::text from analytics_events where name = $1`, analytics.RewardGrant).Scan(&label, &value, &analyticsID); err != nil {
 		t.Fatal(err)
 	}
-	if label != "shop" || value != 0 || analyticsID != id {
-		t.Fatalf("labeled event %q %d %q, want shop 0 %q", label, value, analyticsID, id)
+	if label != "shop_purchase" || value != 250 || analyticsID != id {
+		t.Fatalf("labeled event %q %d %q, want shop_purchase 250 %q", label, value, analyticsID, id)
 	}
 }

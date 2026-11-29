@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"math/big"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -292,12 +293,10 @@ func (s *Store) ApplyMatch(ctx context.Context, account, matchID string, match M
 		if err := s.grantIn(ctx, tx, catalog, version, account, mission, a, endedAt); err != nil {
 			return nil, err
 		}
-		completed = append(completed, mission.ID)
-	}
-	if len(completed) > 0 {
-		if err := analytics.RecordServerIn(ctx, tx, analytics.MissionComplete, account, len(completed), endedAt); err != nil {
+		if err := analytics.RecordServerIn(ctx, tx, analytics.MissionComplete, account, strings.TrimPrefix(mission.ID, "mission."), 0, endedAt); err != nil {
 			return nil, err
 		}
+		completed = append(completed, mission.ID)
 	}
 	return completed, tx.Commit(ctx)
 }
