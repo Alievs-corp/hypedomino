@@ -12,6 +12,7 @@ using HypeDomino.UI.Match;
 using HypeDomino.UI.Motion;
 using HypeDomino.UI.Rarity;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace HypeDomino.Game.Match
 {
@@ -167,8 +168,15 @@ namespace HypeDomino.Game.Match
             }
             tilePlacing.Build(moved, shadows);
             if (effectPlayer != null) tilePlacing.Attach(effectPlayer);
+            EnsureOwnCanvas(tiles.gameObject);
             if (!tiles.TryGetComponent(out boardShake)) boardShake = tiles.gameObject.AddComponent<BoardShake>();
             tilePlacing.Attach(boardShake);
+        }
+
+        static void EnsureOwnCanvas(GameObject target)
+        {
+            if (!target.TryGetComponent<Canvas>(out _)) target.AddComponent<Canvas>();
+            if (!target.TryGetComponent<GraphicRaycaster>(out _)) target.AddComponent<GraphicRaycaster>();
         }
 
         Transform[] SeatOrigins()

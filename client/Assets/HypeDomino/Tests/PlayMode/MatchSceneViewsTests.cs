@@ -303,6 +303,8 @@ namespace HypeDomino.Tests.PlayMode
 
             Assert.AreSame(boardTiles.GetComponent<BoardShake>(), first);
             Assert.AreEqual(1, root.GetComponentsInChildren<BoardShake>().Length);
+            Assert.IsTrue(boardTiles.TryGetComponent<Canvas>(out _));
+            Assert.IsTrue(boardTiles.TryGetComponent<GraphicRaycaster>(out _));
             first.Shake(6, 0f);
             Assert.IsFalse(first.IsShaking);
 
