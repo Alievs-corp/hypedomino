@@ -1,0 +1,146 @@
+rule_files:
+  - server-health.rules.yaml
+evaluation_interval: 1m
+tests:
+  - name: two percent 5xx warns without a page
+    interval: 1m
+    input_series:
+      - series: hd_http_responses_total{class="2xx"}
+        values: 0+5880x30
+      - series: hd_http_responses_total{class="5xx"}
+        values: 0+120x30
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: ServerHttpErrorRateWarning
+        exp_alerts: []
+      - eval_time: 15m
+        alertname: ServerHttpErrorRateWarning
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              team: server
+            exp_annotations:
+              summary: HTTP 5xx responses above 1% for 5 minutes
+              description: >-
+                2% of the server's HTTP responses over the last 5 minutes
+                were 5xx (hd_http_responses_total, WebSocket upgrades counted as 1xx), above 1% for 5 minutes.
+              runbook: docs/launch-runbook.md 4.1 Launch health signals
+      - eval_time: 15m
+        alertname: ServerHttpErrorRatePage
+        exp_alerts: []
+  - name: ten percent 5xx pages
+    interval: 1m
+    input_series:
+      - series: hd_http_responses_total{class="2xx"}
+        values: 0+5400x30
+      - series: hd_http_responses_total{class="5xx"}
+        values: 0+600x30
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: ServerHttpErrorRatePage
+        exp_alerts:
+          - exp_labels:
+              severity: page
+              team: server
+            exp_annotations:
+              summary: HTTP 5xx responses above 5% for 5 minutes
+              description: >-
+                10% of the server's HTTP responses over the last 5 minutes
+                were 5xx (hd_http_responses_total, WebSocket upgrades counted as 1xx), above 5% for 5 minutes.
+              runbook: docs/launch-runbook.md 4.1 Launch health signals
+  - name: half a percent 5xx stays quiet
+    interval: 1m
+    input_series:
+      - series: hd_http_responses_total{class="2xx"}
+        values: 0+5970x30
+      - series: hd_http_responses_total{class="5xx"}
+        values: 0+30x30
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: ServerHttpErrorRateWarning
+        exp_alerts: []
+  - name: pool at 90% for 10 minutes warns
+    interval: 1m
+    input_series:
+      - series: hd_db_connections_acquired{pod="server-a"}
+        values: 9+0x30
+      - series: hd_db_connections_max{pod="server-a"}
+        values: 10+0x30
+      - series: hd_db_connections_acquired{pod="server-b"}
+        values: 7+0x30
+      - series: hd_db_connections_max{pod="server-b"}
+        values: 10+0x30
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: ServerDbPoolNearlyFull
+        exp_alerts: []
+      - eval_time: 15m
+        alertname: ServerDbPoolNearlyFull
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              team: server
+              pod: server-a
+            exp_annotations:
+              summary: PostgreSQL pool of one server pod above 80% in use for 10 minutes
+              description: >-
+                90% of the PostgreSQL pool of this server pod is in use
+                (hd_db_connections_acquired over hd_db_connections_max), above 80% for 10 minutes.
+              runbook: docs/launch-runbook.md 4.1 Launch health signals
+  - name: slow queries for 10 minutes warn
+    interval: 1m
+    input_series:
+      - series: hd_db_query_seconds_bucket{le="0.25"}
+        values: 0+5880x40
+      - series: hd_db_query_seconds_bucket{le="0.5"}
+        values: 0+6000x40
+      - series: hd_db_query_seconds_bucket{le="+Inf"}
+        values: 0+6000x40
+      - series: hd_db_query_seconds_count
+        values: 0+6000x40
+    alert_rule_test:
+      - eval_time: 8m
+        alertname: ServerDbQueryP99OverBudget
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: ServerDbQueryP99OverBudget
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              team: server
+            exp_annotations:
+              summary: PostgreSQL query p99 over 250 ms for 10 minutes
+              description: >-
+                The server histogram hd_db_query_seconds reports a p99 of 375ms
+                over the last 5 minutes, above 250 ms for 10 minutes.
+              runbook: docs/launch-runbook.md 4.1 Launch health signals
+  - name: fast queries stay quiet
+    interval: 1m
+    input_series:
+      - series: hd_db_query_seconds_bucket{le="0.25"}
+        values: 0+5997x40
+      - series: hd_db_query_seconds_bucket{le="0.5"}
+        values: 0+6000x40
+      - series: hd_db_query_seconds_bucket{le="+Inf"}
+        values: 0+6000x40
+      - series: hd_db_query_seconds_count
+        values: 0+6000x40
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: ServerDbQueryP99OverBudget
+        exp_alerts: []
+  - name: a few slow queries at night stay quiet
+    interval: 1m
+    input_series:
+      - series: hd_db_query_seconds_bucket{le="0.25"}
+        values: 0+0x40
+      - series: hd_db_query_seconds_bucket{le="0.5"}
+        values: 0+30x40
+      - series: hd_db_query_seconds_bucket{le="+Inf"}
+        values: 0+30x40
+      - series: hd_db_query_seconds_count
+        values: 0+30x40
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: ServerDbQueryP99OverBudget
+        exp_alerts: []

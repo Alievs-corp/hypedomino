@@ -42,6 +42,7 @@ namespace HypeDomino.Tests.PlayMode
             public CanvasGroup[] PassLabels;
             public RectTransform DealOrigin;
             public RectTransform DrawOrigin;
+            public Image[] Shadows;
         }
 
         GameObject root;
@@ -78,6 +79,7 @@ namespace HypeDomino.Tests.PlayMode
                 Faces = ScriptableObject.CreateInstance<TileFaceSet>(),
                 Tiles = new Button[slots],
                 Marks = new GameObject[slots],
+                Shadows = new Image[slots],
                 Badges = new TMP_Text[TableSides.Count],
                 PassLabels = new CanvasGroup[TableSides.Count],
             };
@@ -88,6 +90,8 @@ namespace HypeDomino.Tests.PlayMode
             parts.Faces.SetFaces(faces);
             for (var at = 0; at < slots; at++)
             {
+                parts.Shadows[at] = new GameObject("Shadow " + at, typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+                parts.Shadows[at].transform.SetParent(hudTransform, false);
                 parts.Tiles[at] = NewButton("Tile " + at, hudTransform);
                 parts.Marks[at] = new GameObject("Legal " + at, typeof(RectTransform));
                 parts.Marks[at].transform.SetParent(parts.Tiles[at].transform, false);
@@ -112,7 +116,7 @@ namespace HypeDomino.Tests.PlayMode
             parts.DrawOrigin = NewAnchor("Draw origin", hudTransform, new Vector3(400f, 300f, 0f));
             for (var at = 0; at < slots; at++) parts.Tiles[at].transform.localPosition = new Vector3(100f * at, -400f, 0f);
             parts.View.Configure(parts.Faces, parts.Tiles, parts.Marks, parts.Draw, parts.Pass, parts.EndTurn, parts.Ring,
-                parts.Network, parts.Afk, parts.TakeBack, parts.TakeBackText, parts.Badges, parts.PassLabels, parts.DealOrigin, parts.DrawOrigin);
+                parts.Network, parts.Afk, parts.TakeBack, parts.TakeBackText, parts.Badges, parts.PassLabels, parts.DealOrigin, parts.DrawOrigin, null, parts.Shadows);
             return parts;
         }
 
@@ -211,6 +215,54 @@ namespace HypeDomino.Tests.PlayMode
             Assert.IsFalse(hud.Pass.gameObject.activeSelf);
             Assert.IsFalse(hud.Draw.gameObject.activeSelf);
             Assert.IsFalse(hud.EndTurn.gameObject.activeSelf);
+        }
+
+        void AssertShadow(int slot, TileLift lift)
+        {
+            var shadow = hud.Shadows[slot];
+            Assert.IsTrue(shadow.enabled, $"shadow {slot} shows");
+            var tileAt = hud.Tiles[slot].transform.localPosition;
+            AssertNear(new Vector3(tileAt.x, tileAt.y - TileElevation.OffsetY(lift), tileAt.z), shadow.transform.localPosition);
+            Color tint = TokenColor.Shadow;
+            tint.a = TileElevation.Alpha(lift);
+            Assert.AreEqual(tint, shadow.color, $"shadow {slot} tint");
+        }
+
+        [Test]
+        public void HandTilesRestAtE1AndTheSelectedTileLiftsToE2()
+        {
+            var view = Playing(new LegalMove { Tile = T(3, 3), End = BoardEnd.Left }, new LegalMove { Tile = T(3, 3), End = BoardEnd.Right });
+            var hand = ShowHand(view);
+            for (var at = 0; at < 3; at++) AssertShadow(at, TileLift.Resting);
+            Assert.IsFalse(hud.Shadows[3].enabled);
+
+            Assert.AreEqual(HandTap.Selected, hand.Tap(1, out _));
+            host.Hud.ShowHand(hand);
+            hud.View.Refresh();
+
+            AssertShadow(0, TileLift.Resting);
+            AssertShadow(1, TileLift.Selected);
+            AssertShadow(2, TileLift.Resting);
+            Assert.AreEqual(TokenElevation.E2OffsetY, hud.Tiles[1].transform.localPosition.y - hud.Shadows[1].transform.localPosition.y, 1e-3f);
+
+            Assert.AreEqual(HandTap.Deselected, hand.Tap(1, out _));
+            host.Hud.ShowHand(hand);
+            hud.View.Refresh();
+
+            AssertShadow(1, TileLift.Resting);
+        }
+
+        [Test]
+        public void ADealtTileCarriesItsRestingShadow()
+        {
+            ShowHand(Playing());
+            Arrive(new HandArrivals(), Playing(), 0f);
+            hud.View.Refresh(TokenDurationMs.Base / 2f);
+
+            var tileAt = hud.Tiles[0].transform.localPosition;
+            AssertNear(new Vector3(tileAt.x, tileAt.y - TokenElevation.E1OffsetY, tileAt.z), hud.Shadows[0].transform.localPosition);
+            hud.View.Refresh(TokenDurationMs.Base + 2 * TokenDurationMs.Micro);
+            AssertShadow(0, TileLift.Resting);
         }
 
         [Test]

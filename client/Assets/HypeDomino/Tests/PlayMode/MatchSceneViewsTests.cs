@@ -293,6 +293,17 @@ namespace HypeDomino.Tests.PlayMode
 
             Assert.AreSame(first, views.TilePlacing);
             Assert.AreEqual(1, boardTiles.GetComponents<TilePlaceLayer>().Length);
+            Assert.AreEqual(1, boardTiles.GetComponents<BoardZoom>().Length);
+        }
+
+        [Test]
+        public void TheBoardCapsTheTileAt128PixelsOfTheMatchCanvas()
+        {
+            Attach();
+
+            var pixelsPerUnit = root.GetComponent<Canvas>().rootCanvas.scaleFactor;
+            Assert.AreEqual(BoardTileCap.ShortSidePixels / pixelsPerUnit, views.Table.BoardMaxScale, Tolerance);
+            Assert.AreEqual(BoardTileCap.ShortSidePixels, views.Table.BoardMaxScale * pixelsPerUnit, Tolerance);
         }
 
         [Test]

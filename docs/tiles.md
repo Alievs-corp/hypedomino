@@ -95,7 +95,7 @@ The tile is smallest when the board is fullest: at most 25 tiles in 2v2 (all 28 
 | 1v1 landscape | 52.1 units (40.0 px) | 86.9 units (66.6 px) |
 | 1v1 portrait | 63.9 units (49.0 px) | 87.3 units (67.0 px) |
 
-The test fails when any of these boards draws a tile short side under 41.7 units, the 32 px of the check below. The largest tile size (the layout's scale cap) is not decided, so the tile never gets smaller than this from the cap.
+The test fails when any of these boards draws a tile short side under 41.7 units, the 32 px of the check below. The test lays its boards out under the scale cap (`docs/ui-motion.md`, Board; owner decision 2026-11-29): a tile's short side is at most 128 px, the native face width of section 1, which is 128 x 1080 / 828 = 167 units on the XR. Every full board above draws its tiles well under the cap, so the cap only stops a short chain from growing past 128 px and never makes a full board's tiles smaller.
 
 The match canvas is a screen space overlay, which renders at the native resolution on every graphics level (`docs/performance.md` 1.1), so 32 px is the size on screen. The check also runs at 28 px, the size if the board were drawn by the camera at the Low level's 720 px cap.
 
@@ -112,7 +112,7 @@ Result for `ivory` on 2026-11-15 (`assets-src/tile/ivory/provenance.md`):
 
 ## 4. Pip readability on screen
 
-At 32 px, a pip is 5.6 px across and two neighbouring pips are 3.0 px apart. On the XR that is 0.44 mm, about 5 minutes of arc at 30 cm, the size of a letter on the 20/20 line of an eye chart: readable for normal vision and at its limit. 32 px is the floor `ChainReadabilityTests` holds for full boards on the smallest phone; the smallest tile of its boards is 37.4 px, with 6.5 px pips, and the median full board shows pips at 8.2 px or more. A larger floor for the tile is a layout decision (the scale cap and the board region), not an art one. The check on a real XR is part of #191.
+At 32 px, a pip is 5.6 px across and two neighbouring pips are 3.0 px apart. On the XR that is 0.44 mm, about 5 minutes of arc at 30 cm, the size of a letter on the 20/20 line of an eye chart: readable for normal vision and at its limit. 32 px is the floor `ChainReadabilityTests` holds for full boards on the smallest phone; the smallest tile of its boards is 37.4 px, with 6.5 px pips, and the median full board shows pips at 8.2 px or more. A larger floor for the tile is a layout decision (the board region), not an art one; the ceiling is the 128 px scale cap, so a face is never drawn above its native size. The check on a real XR is part of #191.
 
 ## 5. Runtime layers
 
@@ -120,13 +120,12 @@ Authored white or greyscale and tinted at runtime (`docs/art-direction.md` secti
 
 | Sprite | Source | Canvas and pivot | Runtime |
 |---|---|---|---|
-| Tile shadow | `assets-src/effect/tile_shadow/`, made from the alpha of a face | 176 x 304, centre; the tile's silhouette padded by 24 px and blurred (sigma 6 px), drawn at the tile's scale under the tile | Tint `color.shadow`; alpha and Y offset from `elevation.e1` at rest, a higher level while a tile is lifted or travels. `BoardTilesView` gives every tile slot one shadow `Image` from a fixed pool of the same size, with the shadow sprite from the effects atlas, the tile's rotation, and the tile's position moved down by `TokenElevation.E1OffsetY` on the board axis only. The shadow images sit in their own layer below the tile images, so all shadows batch as one draw call from the effects atlas and all faces as one from the face atlas: one overdraw layer for the shadows |
+| Tile shadow | `assets-src/effect/tile_shadow/`, made from the alpha of a face | 176 x 304, centre; the tile's silhouette padded by 24 px and blurred (sigma 6 px), drawn at the tile's scale under the tile | Tint `color.shadow`; alpha and Y offset from `elevation.e1` at rest, `e2` for the selected (lifted) hand tile and `e3` for a dragged tile (`docs/ui-motion.md` section 4, owner decision 2026-11-29). `BoardTilesView` gives every tile slot one shadow `Image` from a fixed pool of the same size, with the shadow sprite from the effects atlas, the tile's rotation, and the tile's position moved down by `TokenElevation.E1OffsetY` on the board axis only. The shadow images sit in their own layer below the tile images, so all shadows batch as one draw call from the effects atlas and all faces as one from the face atlas: one overdraw layer for the shadows |
 | Sheen | `assets-src/effect/sheen/` | 64 x 256, centre; a soft white streak with a thin second line, faded at both ends | The one shared streak, masked by the asset it crosses and moved by a transform tween (art-direction section 4). Tile faces do not get the sheen; back skins, frames and gold rims do |
 
 ## 6. Open items
 
 - The match scene asset that holds the board's `Image` pool; `MatchSceneViews` already drives `BoardTilesView` and `TilePlaceLayer` (`docs/ui-motion.md`, Tile place).
-- The lifted and travelling shadow levels (`elevation.e2`, `elevation.e3`) during a tile's travel; laid tiles use `e1` (section 5), and until this is decided a travelling tile's shadow moves with it at `e1`.
+- The shadow level of a placed tile while it travels from its seat to the board; laid tiles use `e1`, the selected hand tile `e2` and a dragged tile `e3` (section 5), and until this is decided a travelling tile's shadow moves with it at `e1`.
 - Size and placement of the face-down rows beside each seat and the hand tile size (`docs/art-direction.md` section 10).
-- The board's scale cap (`docs/ui-motion.md` section 9).
 - The shared effects atlas and the sheen's sweep timing (#176).

@@ -17,7 +17,9 @@ namespace HypeDomino.Game.Missions
 
         readonly Dictionary<string, object> nameArgs = new();
         GameStrings strings;
+        MissionLoader source;
         Action<MissionLoadResult> loaded;
+        Action<MissionBoard> refreshed;
         MissionBoard board;
         MissionTab tab;
         string[] names = Array.Empty<string>();
@@ -37,12 +39,15 @@ namespace HypeDomino.Game.Missions
             strings = texts;
             board = null;
             loaded ??= OnLoaded;
+            refreshed ??= OnRefreshed;
             if (list.RowCount == 0)
             {
                 var template = (RectTransform)rowTemplate.transform;
                 list.Build(template, template.rect.height, TokenSpacing.Sm);
             }
             strings.Changed += ShowRows;
+            source = loader;
+            source.Refreshed += refreshed;
             ShowRows();
             loader.Load(loaded);
         }
@@ -65,12 +70,20 @@ namespace HypeDomino.Game.Missions
             if (strings == null) return;
             strings.Changed -= ShowRows;
             strings = null;
+            source.Refreshed -= refreshed;
+            source = null;
         }
 
         void OnLoaded(MissionLoadResult result)
         {
             if (strings == null) return;
             board = result.Outcome == MissionLoadOutcome.Loaded ? result.Board : null;
+            ShowRows();
+        }
+
+        void OnRefreshed(MissionBoard fresh)
+        {
+            board = fresh;
             ShowRows();
         }
 
