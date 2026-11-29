@@ -5,6 +5,8 @@ MatchCoinsCasual1v1,18;6,coins win;loss,config,2.1
 MatchCoinsCasual2v2,24;8,coins win;loss,config,2.1
 BotSeatRewardPercent,50,percent,config,2.1
 DailyMatchCoinCap,400,coins per economy day,config,2.1
+TrainingRewardPercent,25,percent,config,2.1
+TrainingDailyRewardMatches,5,matches per economy day,config,2.1
 FirstWinBonusCoins,100,coins,config,2.2
 DailyLoginCoins,30;30;50;50;70;70;150,coins day 1..7,config,2.3
 DailyMissionCoinBudget,120,coins per economy day,config,2.4

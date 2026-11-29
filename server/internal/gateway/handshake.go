@@ -151,6 +151,14 @@ type Lobbyist interface {
 	Lobby(intent *pb.LobbyIntent)
 }
 
+type Trainee interface {
+	StartTraining(intent *pb.StartTrainingIntent)
+}
+
+func TrainingStateFrame(state *pb.TrainingState, acked uint64) *pb.Envelope {
+	return &pb.Envelope{ProtocolVersion: ProtocolVersion, AckedSequence: acked, Payload: &pb.Envelope_TrainingState{TrainingState: state}}
+}
+
 func LobbyStateFrame(state *pb.LobbyState, acked uint64) *pb.Envelope {
 	return &pb.Envelope{ProtocolVersion: ProtocolVersion, AckedSequence: acked, Payload: &pb.Envelope_LobbyState{LobbyState: state}}
 }

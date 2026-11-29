@@ -61,7 +61,7 @@ func has(names []string, want string) bool {
 	return false
 }
 
-const head = 67
+const head = 72
 
 func TestUpFromEmptyToHeadDownToZeroAndUpAgain(t *testing.T) {
 	url := dbtest.Empty(t)
@@ -92,8 +92,12 @@ func TestUpFromEmptyToHeadDownToZeroAndUpAgain(t *testing.T) {
 	if version, err := migrator.Up(ctx); err != nil || version != head {
 		t.Fatalf("second up: version %d, %v", version, err)
 	}
+	migrations, err := db.ListMigrations()
+	if err != nil {
+		t.Fatal(err)
+	}
 	statuses, err := migrator.Status(ctx)
-	if err != nil || len(statuses) != head || !statuses[head-1].Applied || statuses[head-1].Version != head {
+	if err != nil || len(statuses) != len(migrations) || !statuses[len(statuses)-1].Applied || statuses[len(statuses)-1].Version != head {
 		t.Fatalf("status %+v, %v", statuses, err)
 	}
 	if version, err := migrator.DownTo(ctx, 0); err != nil || version != 0 {

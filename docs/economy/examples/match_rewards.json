@@ -17,6 +17,8 @@
     "loss": 8
   },
   "botSeatRewardPercent": 50,
+  "trainingRewardPercent": 25,
+  "trainingDailyRewardMatches": 5,
   "dailyMatchCoinCap": 400,
   "firstWinBonusCoins": 100
 }

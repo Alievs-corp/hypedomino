@@ -9,12 +9,16 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/Alievs-corp/hypedomino/server/internal/matchstore"
 	"github.com/Alievs-corp/hypedomino/server/internal/reward"
 	"github.com/Alievs-corp/hypedomino/server/internal/snapshot"
 	"github.com/Alievs-corp/hypedomino/server/internal/wallet"
 )
 
-const SourceMatch = "match"
+const (
+	SourceMatch    = "match"
+	SourceTraining = "training"
+)
 
 var ErrNoConfig = errors.New("match_rewards.unavailable")
 
@@ -57,12 +61,19 @@ func (s *Store) Award(ctx context.Context, match Match) (Result, error) {
 		return Result{}, err
 	}
 	day := EconomyDay(match.EndedAt)
-	var earned int64
-	if err := tx.QueryRow(ctx, `select coalesce(sum(amount), 0) from ledger_entries where account_id = $1 and reason = $2 and created_at >= $3 and created_at < $4 and idempotency_key <> $5`,
-		match.Account, wallet.MatchReward, day, day.AddDate(0, 0, 1), "match:"+match.ID).Scan(&earned); err != nil {
+	var earned, trainingPaid int64
+	if err := tx.QueryRow(ctx, `select coalesce(sum(amount), 0), count(*) filter (where source_type = $6) from ledger_entries
+		where account_id = $1 and reason = $2 and created_at >= $3 and created_at < $4 and idempotency_key <> $5`,
+		match.Account, wallet.MatchReward, day, day.AddDate(0, 0, 1), "match:"+match.ID, SourceTraining).Scan(&earned, &trainingPaid); err != nil {
 		return Result{}, err
 	}
 	source := wallet.Source{Type: SourceMatch, Ref: match.ID}
+	if match.Kind == matchstore.KindTraining {
+		source.Type = SourceTraining
+		if trainingPaid >= config.TrainingDailyRewardMatches {
+			coins = 0
+		}
+	}
 	var result Result
 	if amount := capToRemainder(coins, earned, config.DailyMatchCoinCap); amount > 0 {
 		if result.Coins, err = s.credit(ctx, tx, wallet.Entry{Account: match.Account, Amount: amount, Reason: wallet.MatchReward, Source: source, Key: "match:" + match.ID, ConfigVersion: int(version)}, match.EndedAt); err != nil {

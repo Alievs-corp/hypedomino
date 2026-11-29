@@ -22,9 +22,10 @@ var (
 )
 
 const (
-	KindRanked = "ranked"
-	KindCasual = "casual"
-	KindCustom = "custom"
+	KindRanked   = "ranked"
+	KindCasual   = "casual"
+	KindCustom   = "custom"
+	KindTraining = "training"
 )
 
 const (
@@ -390,8 +391,11 @@ func MatchMessages(kind string, key string, payload any) []Message {
 	if kind == KindRanked {
 		topics = append([]string{TopicRating}, topics...)
 	}
-	if kind == KindCustom {
+	switch kind {
+	case KindCustom:
 		topics = []string{TopicMissions}
+	case KindTraining:
+		topics = []string{TopicEconomy}
 	}
 	topics = append(topics, TopicAnalytics)
 	out := make([]Message, 0, len(topics))

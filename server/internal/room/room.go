@@ -29,6 +29,7 @@ const (
 	KindRanked Kind = iota
 	KindCasual
 	KindCustom
+	KindTraining
 )
 
 func (k Kind) String() string {
@@ -37,6 +38,8 @@ func (k Kind) String() string {
 		return "casual"
 	case KindCustom:
 		return "custom"
+	case KindTraining:
+		return "training"
 	}
 	return "ranked"
 }
@@ -385,8 +388,30 @@ func (r *Room) leave(seat rules.Seat) {
 	}
 	r.seats[seat].sink = nil
 	r.seats[seat].absentSince = time.Time{}
-	r.presence.Leave(seat)
+	r.left(seat)
 	r.settle()
+}
+
+func (r *Room) left(seat rules.Seat) {
+	r.presence.Leave(seat)
+	if r.options.Kind == KindTraining && r.human(seat) {
+		r.abandon()
+	}
+}
+
+func (r *Room) human(seat rules.Seat) bool {
+	for _, player := range r.options.Roster {
+		if player.Seat == seat {
+			return !player.Bot
+		}
+	}
+	return false
+}
+
+func (r *Room) abandon() {
+	r.state = StateFinished
+	r.timer = nil
+	r.close()
 }
 
 func (r *Room) intent(seat rules.Seat, sequence uint64, intent replay.Intent, received time.Time) {
@@ -490,7 +515,7 @@ func (r *Room) actingSeat() (rules.Seat, bool) {
 }
 
 func (r *Room) settle() {
-	if r.recorder != nil {
+	if r.recorder != nil && !r.ended {
 		for guard := 0; guard < 8*rules.SetSize; guard++ {
 			r.state = stateOf(r.match().Phase())
 			if r.state == StateFinished {
@@ -537,7 +562,7 @@ func (r *Room) onTimer() {
 	}
 	r.settleAbsences()
 	seat, acting := r.actingSeat()
-	if !acting {
+	if !acting || r.ended {
 		return
 	}
 	r.presence.Timeout(seat)
@@ -620,7 +645,7 @@ func (r *Room) settleAbsence(seat rules.Seat) {
 		return
 	}
 	if r.options.Clock.Now().Sub(since) >= r.options.ReconnectGrace {
-		r.presence.Leave(seat)
+		r.left(seat)
 		r.seats[seat].absentSince = time.Time{}
 	}
 }

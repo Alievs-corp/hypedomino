@@ -73,7 +73,6 @@ namespace HypeDomino.Net
         }
 
         static bool IsPayload(int field) =>
-            (field >= (int)Envelope.PayloadOneofCase.ClientHello && field <= (int)Envelope.PayloadOneofCase.LobbyInvite) ||
-            (field >= (int)Envelope.PayloadOneofCase.PlaceTileIntent && field <= (int)Envelope.PayloadOneofCase.LobbyIntent);
+            field >= (int)Envelope.PayloadOneofCase.ClientHello && field <= (int)Envelope.PayloadOneofCase.TrainingState;
     }
 }
