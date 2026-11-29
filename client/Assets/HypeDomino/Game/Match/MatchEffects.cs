@@ -87,12 +87,15 @@ namespace HypeDomino.Game.Match
         readonly RectTransform meterMine;
         readonly RectTransform meterTheirs;
         readonly ScorePopupView popups;
+        readonly BoardShake shake;
         readonly EffectCues cues = new();
         Team mine = Team.A;
 
-        public MatchEffects(EffectPlayer player, TilePlaceLayer tiles, RectTransform board, RectTransform banner, RectTransform meterMine, RectTransform meterTheirs, ScorePopupView popups)
+        public MatchEffects(EffectPlayer player, TilePlaceLayer tiles, RectTransform board, RectTransform banner, RectTransform meterMine, RectTransform meterTheirs, ScorePopupView popups,
+            BoardShake shake = null)
         {
             this.popups = popups ? popups : throw new ArgumentNullException(nameof(popups));
+            this.shake = shake;
             this.player = player;
             this.tiles = tiles;
             this.board = board;
@@ -143,6 +146,7 @@ namespace HypeDomino.Game.Match
                 : EffectRequest.On(TokenEffectKind.ScoreCascade, lastTile, startMs).TrailTo(meter.position);
             player.Play(request.AtStep(step));
             popups.Show(points, step, request.At, startMs);
+            if (shake != null) shake.Shake(step, startMs);
         }
     }
 }
