@@ -128,6 +128,46 @@ const (
 	both      = "map[analytics:true diagnostics:true]"
 )
 
+func record(choices, policy, terms string) string {
+	return strings.TrimSuffix(choices, "]") + " policyVersion:" + policy + " termsVersion:" + terms + "]"
+}
+
+func TestFirstLaunchRecordsEachNewTermsVersionTheAccountAccepts(t *testing.T) {
+	w := newWorld(t)
+	ayla, kamal := w.player(), w.player()
+
+	w.expectFirstLaunch(ayla, `{"choices":[],"termsVersion":"2026-11"}`, http.StatusBadRequest, "map[error:consent.context_required]")
+	w.expectFirstLaunch(ayla, `{"termsVersion":"2026 11","appVersion":"1.4.0"}`, http.StatusBadRequest, "map[error:consent.malformed]")
+	w.expectFirstLaunch(ayla, `{"choices":[{"purpose":"terms","granted":true}],"policyVersion":"2026-11","appVersion":"1.4.0"}`, http.StatusBadRequest, "map[error:consent.malformed]")
+	if got := w.records(ayla); got != "" {
+		t.Fatalf("recorded a refused terms acceptance: %s", got)
+	}
+
+	w.expectFirstLaunch(ayla, `{"choices":[],"termsVersion":"2026-11","appVersion":"1.4.0"}`, http.StatusOK, neither)
+	w.expect("GET", ayla, "", http.StatusOK, record(neither, "", "2026-11"))
+	w.expectFirstLaunch(ayla, `{"termsVersion":"2026-11","appVersion":"1.4.0"}`, http.StatusOK, neither)
+	w.expectFirstLaunch(ayla, `{"choices":[{"purpose":"analytics","granted":true}],"policyVersion":"2026-11","termsVersion":"2026-11","appVersion":"1.4.1"}`, http.StatusOK, analysed)
+	w.expect("GET", ayla, "", http.StatusOK, record(analysed, "2026-11", "2026-11"))
+	w.expectFirstLaunch(ayla, `{"termsVersion":"2026-12","appVersion":"1.5.0"}`, http.StatusOK, analysed)
+	w.expect("GET", ayla, "", http.StatusOK, record(analysed, "2026-11", "2026-12"))
+	w.expectFirstLaunch(ayla, `{"termsVersion":"2026-11","appVersion":"1.5.1"}`, http.StatusOK, analysed)
+	w.expect("GET", ayla, "", http.StatusOK, record(analysed, "2026-11", "2026-11"))
+
+	want := "terms/true/2026-11/first_launch/1.4.0,analytics/true/2026-11/first_launch/1.4.1,terms/true/2026-12/first_launch/1.5.0,terms/true/2026-11/first_launch/1.5.1"
+	if got := w.records(ayla); got != want {
+		t.Fatalf("records %s, want %s", got, want)
+	}
+
+	w.expectFirstLaunch(kamal, `{"choices":[{"purpose":"diagnostics","granted":true}],"policyVersion":"2026-11","termsVersion":"2026-11","appVersion":"1.4.0"}`, http.StatusOK, diagnosed)
+	if got := w.records(kamal); got != "terms/true/2026-11/first_launch/1.4.0,diagnostics/true/2026-11/first_launch/1.4.0" {
+		t.Fatalf("terms and choices records %s", got)
+	}
+	granted, err := w.store.Granted(context.Background(), kamal, consent.Diagnostics)
+	if err != nil || !granted {
+		t.Fatalf("diagnostics granted %t %v", granted, err)
+	}
+}
+
 func TestConsentsNeedAValidAccessToken(t *testing.T) {
 	w := newWorld(t)
 	for _, method := range []string{"GET", "PUT"} {
@@ -150,7 +190,7 @@ func TestConsentsStartOffAndRecordEveryChange(t *testing.T) {
 	w := newWorld(t)
 	ayla := w.player()
 
-	w.expect("GET", ayla, "", http.StatusOK, neither)
+	w.expect("GET", ayla, "", http.StatusOK, record(neither, "", ""))
 	w.expect("PUT", ayla, `{`, http.StatusBadRequest, "map[error:consent.malformed]")
 	w.expect("PUT", ayla, `{"analytics":true}`, http.StatusBadRequest, "map[error:consent.context_required]")
 	w.expect("PUT", ayla, `{"analytics":true,"policyVersion":"2026-11"}`, http.StatusBadRequest, "map[error:consent.context_required]")
@@ -161,9 +201,9 @@ func TestConsentsStartOffAndRecordEveryChange(t *testing.T) {
 	w.expect("PUT", ayla, `{"analytics":true,"policyVersion":"2026-11","appVersion":"1.4.0"}`, http.StatusOK, analysed)
 	w.expect("PUT", ayla, `{"diagnostics":true,"policyVersion":"2026-11","appVersion":"1.4.1"}`, http.StatusOK, both)
 	w.expect("PUT", ayla, `{"analytics":true}`, http.StatusOK, both)
-	w.expect("GET", ayla, "", http.StatusOK, both)
+	w.expect("GET", ayla, "", http.StatusOK, record(both, "2026-11", ""))
 	w.expect("PUT", ayla, `{"analytics":false,"diagnostics":false,"policyVersion":"2026-12","appVersion":"1.5.0"}`, http.StatusOK, neither)
-	w.expect("GET", ayla, "", http.StatusOK, neither)
+	w.expect("GET", ayla, "", http.StatusOK, record(neither, "2026-12", ""))
 
 	want := "analytics/true/2026-11/settings/1.4.0,diagnostics/true/2026-11/settings/1.4.1,analytics/false/2026-12/settings/1.5.0,diagnostics/false/2026-12/settings/1.5.0"
 	if got := w.records(ayla); got != want {
@@ -180,7 +220,7 @@ func TestConsentsBelongToTheirAccountAndIgnoreOtherPurposes(t *testing.T) {
 	}
 
 	w.expect("PUT", ayla, `{"analytics":true,"policyVersion":"2026-11","appVersion":"1.4.0"}`, http.StatusOK, analysed)
-	w.expect("GET", kamal, "", http.StatusOK, neither)
+	w.expect("GET", kamal, "", http.StatusOK, record(neither, "2026-11", ""))
 
 	for _, check := range []struct {
 		account string
@@ -212,7 +252,7 @@ func TestFirstLaunchChoicesAreWrittenInTheOrderTheyWereMade(t *testing.T) {
 	}
 
 	w.expectFirstLaunch(ayla, `{"choices":[{"purpose":"analytics","granted":true},{"purpose":"diagnostics","granted":true},{"purpose":"analytics","granted":false}],"policyVersion":"2026-11","appVersion":"1.4.0"}`, http.StatusOK, diagnosed)
-	w.expect("GET", ayla, "", http.StatusOK, diagnosed)
+	w.expect("GET", ayla, "", http.StatusOK, record(diagnosed, "2026-11", ""))
 
 	want := "analytics/true/2026-11/first_launch/1.4.0,diagnostics/true/2026-11/first_launch/1.4.0,analytics/false/2026-11/first_launch/1.4.0"
 	if got := w.records(ayla); got != want {

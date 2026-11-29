@@ -1,6 +1,10 @@
 package consent
 
-import "errors"
+import (
+	"errors"
+
+	"github.com/Alievs-corp/hypedomino/server/internal/privacy"
+)
 
 type Purpose string
 
@@ -8,6 +12,7 @@ const (
 	Analytics       Purpose = "analytics"
 	Diagnostics     Purpose = "diagnostics"
 	PromotionalPush Purpose = "promotional_push"
+	Terms           Purpose = "terms"
 )
 
 var (
@@ -35,10 +40,20 @@ type Choice struct {
 type FirstLaunch struct {
 	Choices       []Choice `json:"choices"`
 	PolicyVersion string   `json:"policyVersion"`
+	TermsVersion  string   `json:"termsVersion"`
 	AppVersion    string   `json:"appVersion"`
 }
 
+type Record struct {
+	Choices
+	PolicyVersion string `json:"policyVersion"`
+	TermsVersion  string `json:"termsVersion"`
+}
+
 func (f FirstLaunch) Known() bool {
+	if f.TermsVersion != "" && !privacy.ValidVersion(f.TermsVersion) {
+		return false
+	}
 	for _, choice := range f.Choices {
 		if choice.Purpose != Analytics && choice.Purpose != Diagnostics && choice.Purpose != PromotionalPush {
 			return false
