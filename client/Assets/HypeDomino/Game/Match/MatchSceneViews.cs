@@ -18,8 +18,6 @@ namespace HypeDomino.Game.Match
 {
     public sealed class MatchSceneViews : MonoBehaviour, IMatchViews
     {
-        public const float NoTileSizeCap = float.MaxValue;
-
         [SerializeField] MatchLayoutView layout;
         [SerializeField] ScorePanelView score;
         [SerializeField] BoardTilesView tiles;
@@ -42,6 +40,7 @@ namespace HypeDomino.Game.Match
         EffectSettingsLink popupSettings;
         MatchTable matchTable;
         TilePlaceLayer tilePlacing;
+        BoardZoom boardZoom;
         BoardShake boardShake;
         LoadingScreen loading;
         ActiveCosmeticManifest cosmetics;
@@ -93,8 +92,8 @@ namespace HypeDomino.Game.Match
             cosmetics = manifest;
             texts = strings;
             stage = new CosmeticStage(stills, loops, rarities.Current, builtInAvatar, builtInFrame, graphics.Effects, motion.ReduceMotion);
-            var board = new MatchBoard(tiles, tilePlacing, SeatOrigins(), NewEffects(), NowMs, AudioBoot.PlayMatch);
-            matchTable = new MatchTable(new SeatAvatars(stage, seats), new TableBackground(stage, table), manifest, score, board, layout, NoTileSizeCap);
+            var board = new MatchBoard(tiles, tilePlacing, SeatOrigins(), NewEffects(), NowMs, AudioBoot.PlayMatch, boardZoom);
+            matchTable = new MatchTable(new SeatAvatars(stage, seats), new TableBackground(stage, table), manifest, score, board, layout);
             loading = new LoadingScreen(loadingScreen, stage, manifest, strings);
             BuildEmoji();
             effects = new CosmeticEffectsLink(stage, graphics, motion, RefreshEffects);
@@ -168,6 +167,7 @@ namespace HypeDomino.Game.Match
             }
             tilePlacing.Build(moved, shadows);
             if (effectPlayer != null) tilePlacing.Attach(effectPlayer);
+            if (!tiles.TryGetComponent(out boardZoom)) boardZoom = tiles.gameObject.AddComponent<BoardZoom>();
             EnsureOwnCanvas(tiles.gameObject);
             if (!tiles.TryGetComponent(out boardShake)) boardShake = tiles.gameObject.AddComponent<BoardShake>();
             tilePlacing.Attach(boardShake);
@@ -194,8 +194,8 @@ namespace HypeDomino.Game.Match
 
         IEffectSettingsTarget[] EffectTargets() =>
             effectPlayer != null
-                ? new IEffectSettingsTarget[] { hud, emojiLayer, tilePlacing, boardShake, effectPlayer }
-                : new IEffectSettingsTarget[] { hud, emojiLayer, tilePlacing, boardShake };
+                ? new IEffectSettingsTarget[] { hud, emojiLayer, tilePlacing, boardZoom, boardShake, effectPlayer }
+                : new IEffectSettingsTarget[] { hud, emojiLayer, tilePlacing, boardZoom, boardShake };
 
         void BuildEmoji()
         {
