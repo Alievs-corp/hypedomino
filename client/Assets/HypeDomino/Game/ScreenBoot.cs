@@ -20,7 +20,7 @@ namespace HypeDomino.Game
             var motion = MotionBoot.Motion;
             stack.ReduceMotion = motion.ReduceMotion;
             motion.Changed += () => stack.ReduceMotion = motion.ReduceMotion;
-            Host = new ScreenHost(stack, LanguageBoot.Strings, Settings(), TutorialBoot.Offer);
+            Host = new ScreenHost(stack, LanguageBoot.Strings, Settings(), TutorialBoot.Offer, ContentBoot.Flags);
             Host.ScreenShown += AnalyticsBoot.ScreenShown;
             Host.Follow(AppBoot.Flow.State);
             AppBoot.Flow.Changed += Host.Follow;
