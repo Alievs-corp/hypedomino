@@ -1,3 +1,4 @@
+using HypeDomino.Core.Config;
 using HypeDomino.Game.Lobby;
 using HypeDomino.UI.Screens;
 using HypeDomino.UI.Tokens;
@@ -33,8 +34,10 @@ namespace HypeDomino.Game.Screens
             var cancel = PlainUi.Button(column, "ui.plain.lobby.cancel", host.Strings);
             var countdown = PlainUi.Text(column, TokenTextStyle.Body);
             var message = PlainUi.Text(column, TokenTextStyle.Body);
-            RoomScreens.Invitation(screen, column, host.Strings);
-            RoomScreens.Entry(screen, column, host.Strings);
+            var rooms = PlainUi.Column(column);
+            RoomScreens.Invitation(screen, rooms.transform, host.Strings);
+            RoomScreens.Entry(screen, rooms.transform, host.Strings);
+            host.Sections.Show(rooms, FeatureFlagKeys.FriendRooms);
             nav = PlainUi.Column(column).transform;
             screen.gameObject.AddComponent<LobbyScreenView>().Configure(cards, busy, cancel, countdown, message, coins, crystals, level, retryHeader);
             return screen;

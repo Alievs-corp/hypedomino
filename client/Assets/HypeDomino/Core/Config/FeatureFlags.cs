@@ -23,6 +23,8 @@ namespace HypeDomino.Core.Config
 
         public int Count => flags.Count;
 
+        public event Action Changed;
+
         public bool IsEnabled(string key, bool fallback) => flags.TryGetValue(key, out var flag) ? flag.enabled : fallback;
 
         public string Variant(string key, string fallback) =>
@@ -32,9 +34,10 @@ namespace HypeDomino.Core.Config
         {
             if (file == null) return;
             flags.Clear();
-            if (file.flags == null) return;
-            foreach (var flag in file.flags)
-                if (flag != null && !string.IsNullOrEmpty(flag.key)) flags[flag.key] = flag;
+            if (file.flags != null)
+                foreach (var flag in file.flags)
+                    if (flag != null && !string.IsNullOrEmpty(flag.key)) flags[flag.key] = flag;
+            Changed?.Invoke();
         }
     }
 }
