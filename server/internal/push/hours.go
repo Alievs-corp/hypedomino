@@ -15,11 +15,30 @@ func (h Hours) QuietAt(hour int) bool {
 	return hour >= h.QuietStart || hour < h.QuietEnd
 }
 
-func (h Hours) Allows(message Message, local time.Time) bool {
-	return message.IgnoresQuietHours || !h.QuietAt(local.Hour())
+func (h Hours) SendAt(message Message, local time.Time) (time.Time, bool) {
+	at := local
+	if !message.IgnoresQuietHours && h.QuietAt(local.Hour()) {
+		at = h.quietEndAfter(local)
+	}
+	if !message.ExpiresAt.IsZero() && !message.ExpiresAt.After(at) {
+		return time.Time{}, false
+	}
+	return at, true
 }
 
 func (h Hours) ScheduledOn(local time.Time) time.Time {
+	return atHour(local, 0, h.Scheduled)
+}
+
+func (h Hours) quietEndAfter(local time.Time) time.Time {
+	end := atHour(local, 0, h.QuietEnd)
+	if !end.After(local) {
+		end = atHour(local, 1, h.QuietEnd)
+	}
+	return end
+}
+
+func atHour(local time.Time, days, hour int) time.Time {
 	year, month, day := local.Date()
-	return time.Date(year, month, day, h.Scheduled, 0, 0, 0, local.Location())
+	return time.Date(year, month, day+days, hour, 0, 0, 0, local.Location())
 }

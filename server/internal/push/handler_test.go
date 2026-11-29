@@ -141,6 +141,25 @@ func TestDevicesRegisterMoveAndUnregister(t *testing.T) {
 	}
 }
 
+func TestADeviceKeepsItsTimeZoneAndAnUnknownOneIsRefused(t *testing.T) {
+	w := newWorld(t)
+	ayla := w.player()
+
+	for _, zone := range []string{"Azerbaijan Standard Time", "Local", "Mars/Olympus", strings.Repeat("A/", 33)} {
+		w.expect("PUT", "/push/devices", ayla, `{"token":"t1","platform":"android","timeZone":"`+zone+`"}`, http.StatusBadRequest, "push.unknown_time_zone")
+	}
+	w.expect("PUT", "/push/devices", ayla, `{"token":"t1","platform":"android","timeZone":"Asia/Baku"}`, http.StatusNoContent, "")
+	w.expect("PUT", "/push/devices", ayla, `{"token":"t2","platform":"ios"}`, http.StatusNoContent, "")
+	devices, err := w.store.Devices(context.Background(), ayla)
+	if err != nil || len(devices) != 2 || devices[0].TimeZone != "Asia/Baku" || devices[0].Location().String() != "Asia/Baku" || devices[1].TimeZone != "" || devices[1].Location() != time.UTC {
+		t.Fatalf("devices %v %v", devices, err)
+	}
+	w.expect("PUT", "/push/devices", ayla, `{"token":"t1","platform":"android","timeZone":"Europe/Istanbul"}`, http.StatusNoContent, "")
+	if devices, _ := w.store.Devices(context.Background(), ayla); devices[0].TimeZone != "Europe/Istanbul" {
+		t.Fatalf("time zone not updated: %v", devices)
+	}
+}
+
 func TestSettingsDefaultAndChangeOneCategoryAtATime(t *testing.T) {
 	w := newWorld(t)
 	ayla := w.player()
@@ -204,16 +223,16 @@ func TestATurnedOffCategoryReachesNoDevice(t *testing.T) {
 	w.expect("PUT", "/push/devices", ayla, `{"token":"t1","platform":"android"}`, http.StatusNoContent, "")
 	w.expect("PUT", "/push/settings", ayla, `{"gameplay":false}`, http.StatusOK, "")
 	sender := &fakeSender{}
-	notifier := push.NewNotifier(w.store, sender)
+	notifier := push.NewNotifier(w.store, sender, launchHours)
 
-	if sent, err := notifier.Notify(context.Background(), ayla, push.Message{Category: push.Gameplay, TitleKey: "g"}); err != nil || sent != 0 {
-		t.Fatalf("gameplay off sent %d %v", sent, err)
+	if delivery, err := notifier.Notify(context.Background(), ayla, push.Message{Category: push.Gameplay, TitleKey: "g"}, noon); err != nil || delivery.Sent != 0 {
+		t.Fatalf("gameplay off sent %d %v", delivery.Sent, err)
 	}
-	if sent, err := notifier.Notify(context.Background(), ayla, push.Message{Category: push.Promotional, TitleKey: "p"}); err != nil || sent != 0 {
-		t.Fatalf("promotional without consent sent %d %v", sent, err)
+	if delivery, err := notifier.Notify(context.Background(), ayla, push.Message{Category: push.Promotional, TitleKey: "p"}, noon); err != nil || delivery.Sent != 0 {
+		t.Fatalf("promotional without consent sent %d %v", delivery.Sent, err)
 	}
 	w.expect("PUT", "/push/settings", ayla, `{"gameplay":true}`, http.StatusOK, "")
-	if sent, err := notifier.Notify(context.Background(), ayla, push.Message{Category: push.Gameplay, TitleKey: "g"}); err != nil || sent != 1 || sender.sent[0] != "t1:g" {
-		t.Fatalf("gameplay on sent %d %v %v", sent, sender.sent, err)
+	if delivery, err := notifier.Notify(context.Background(), ayla, push.Message{Category: push.Gameplay, TitleKey: "g"}, noon); err != nil || delivery.Sent != 1 || sender.sent[0] != "t1:g" {
+		t.Fatalf("gameplay on sent %d %v %v", delivery.Sent, sender.sent, err)
 	}
 }

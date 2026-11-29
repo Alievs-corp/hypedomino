@@ -93,7 +93,7 @@ func (h *Handler) authed(serve func(r *http.Request, account string) (any, error
 }
 
 func (h *Handler) refuse(w http.ResponseWriter, err error) {
-	for _, known := range []error{ErrNoToken, ErrUnknownPlatform, ErrMalformed, ErrConsentContext} {
+	for _, known := range []error{ErrNoToken, ErrUnknownPlatform, ErrUnknownTimeZone, ErrMalformed, ErrConsentContext} {
 		if errors.Is(err, known) {
 			reply(w, http.StatusBadRequest, errorResponse{Error: known.Error()})
 			return

@@ -3,6 +3,8 @@ package push
 import (
 	"context"
 	"errors"
+	"time"
+	_ "time/tzdata"
 )
 
 type Category string
@@ -17,9 +19,12 @@ const (
 	IOS     = "ios"
 )
 
+const MaxTimeZoneLength = 64
+
 var (
 	ErrNoToken         = errors.New("push.token_required")
 	ErrUnknownPlatform = errors.New("push.unknown_platform")
+	ErrUnknownTimeZone = errors.New("push.unknown_time_zone")
 	ErrMalformed       = errors.New("push.malformed")
 	ErrConsentContext  = errors.New("push.consent_context_required")
 	ErrInvalidToken    = errors.New("push: token rejected by the provider")
@@ -51,6 +56,7 @@ func (s Settings) Allows(category Category) bool {
 type Device struct {
 	Token    string `json:"token"`
 	Platform string `json:"platform"`
+	TimeZone string `json:"timeZone"`
 }
 
 func (d Device) Validate() error {
@@ -60,7 +66,32 @@ func (d Device) Validate() error {
 	if d.Platform != Android && d.Platform != IOS {
 		return ErrUnknownPlatform
 	}
+	if !knownTimeZone(d.TimeZone) {
+		return ErrUnknownTimeZone
+	}
 	return nil
+}
+
+func (d Device) Location() *time.Location {
+	if d.TimeZone == "" {
+		return time.UTC
+	}
+	location, err := time.LoadLocation(d.TimeZone)
+	if err != nil {
+		return time.UTC
+	}
+	return location
+}
+
+func knownTimeZone(name string) bool {
+	if name == "" {
+		return true
+	}
+	if len(name) > MaxTimeZoneLength || name == "Local" {
+		return false
+	}
+	_, err := time.LoadLocation(name)
+	return err == nil
 }
 
 type Message struct {
@@ -68,6 +99,7 @@ type Message struct {
 	TitleKey          string
 	BodyKey           string
 	IgnoresQuietHours bool
+	ExpiresAt         time.Time
 }
 
 type Sender interface {
@@ -80,36 +112,61 @@ type Recipients interface {
 	Forget(ctx context.Context, token string) error
 }
 
+type Held struct {
+	Device Device
+	SendAt time.Time
+}
+
+type Delivery struct {
+	Sent    int
+	Held    []Held
+	Dropped int
+}
+
 type Notifier struct {
 	recipients Recipients
 	sender     Sender
+	hours      func() Hours
 }
 
-func NewNotifier(recipients Recipients, sender Sender) *Notifier {
-	return &Notifier{recipients: recipients, sender: sender}
+func NewNotifier(recipients Recipients, sender Sender, hours func() Hours) *Notifier {
+	return &Notifier{recipients: recipients, sender: sender, hours: hours}
 }
 
-func (n *Notifier) Notify(ctx context.Context, account string, message Message) (int, error) {
+func (n *Notifier) Notify(ctx context.Context, account string, message Message, now time.Time) (Delivery, error) {
+	var delivery Delivery
 	settings, err := n.recipients.Settings(ctx, account)
 	if err != nil || !settings.Allows(message.Category) {
-		return 0, err
+		return delivery, err
 	}
 	devices, err := n.recipients.Devices(ctx, account)
 	if err != nil {
-		return 0, err
+		return delivery, err
 	}
-	sent := 0
+	hours := n.hours()
 	var failures []error
 	for _, device := range devices {
-		err := n.sender.Send(ctx, device, message)
+		at, live := hours.SendAt(message, now.In(device.Location()))
 		switch {
-		case errors.Is(err, ErrInvalidToken):
-			failures = append(failures, n.recipients.Forget(ctx, device.Token))
-		case err != nil:
-			failures = append(failures, err)
+		case !live:
+			delivery.Dropped++
+		case at.After(now):
+			delivery.Held = append(delivery.Held, Held{Device: device, SendAt: at})
 		default:
-			sent++
+			failures = append(failures, n.send(ctx, device, message, &delivery))
 		}
 	}
-	return sent, errors.Join(failures...)
+	return delivery, errors.Join(failures...)
+}
+
+func (n *Notifier) send(ctx context.Context, device Device, message Message, delivery *Delivery) error {
+	err := n.sender.Send(ctx, device, message)
+	switch {
+	case errors.Is(err, ErrInvalidToken):
+		return n.recipients.Forget(ctx, device.Token)
+	case err != nil:
+		return err
+	}
+	delivery.Sent++
+	return nil
 }

@@ -34,20 +34,54 @@ func TestEqualBoundsMeanNoQuietHours(t *testing.T) {
 	}
 }
 
-func TestOnlySev1NoticesPassQuietHoursInThePlayersLocalTime(t *testing.T) {
+func TestAPushInTheQuietHoursIsHeldUntilTheyEndUnlessItIsASev1Notice(t *testing.T) {
 	hours := push.Hours{QuietStart: 22, QuietEnd: 9, Scheduled: 18}
 	baku := time.FixedZone("UTC+4", 4*60*60)
-	lateInBaku := time.Date(2026, 11, 29, 19, 30, 0, 0, time.UTC).In(baku)
 	reward := push.Message{Category: push.Gameplay, TitleKey: "push.reward.title"}
 	incident := push.Message{Category: push.Gameplay, TitleKey: "push.incident.title", IgnoresQuietHours: true}
-	if hours.Allows(reward, lateInBaku) {
-		t.Error("a reward push at 23:30 local was allowed")
+	tests := []struct {
+		name    string
+		message push.Message
+		local   time.Time
+		want    time.Time
+	}{
+		{"afternoon goes at once", reward, time.Date(2026, 11, 29, 15, 0, 0, 0, baku), time.Date(2026, 11, 29, 15, 0, 0, 0, baku)},
+		{"late evening waits for the next morning", reward, time.Date(2026, 11, 29, 23, 30, 0, 0, baku), time.Date(2026, 11, 30, 9, 0, 0, 0, baku)},
+		{"after midnight waits for the same morning", reward, time.Date(2026, 11, 30, 2, 0, 0, 0, baku), time.Date(2026, 11, 30, 9, 0, 0, 0, baku)},
+		{"the quiet end hour goes at once", reward, time.Date(2026, 11, 30, 9, 0, 0, 0, baku), time.Date(2026, 11, 30, 9, 0, 0, 0, baku)},
+		{"a SEV1 notice goes at once", incident, time.Date(2026, 11, 29, 23, 30, 0, 0, baku), time.Date(2026, 11, 29, 23, 30, 0, 0, baku)},
 	}
-	if !hours.Allows(incident, lateInBaku) {
-		t.Error("a SEV1 notice at 23:30 local was held")
+	for _, test := range tests {
+		got, live := hours.SendAt(test.message, test.local)
+		if !live || !got.Equal(test.want) {
+			t.Errorf("%s: %v %v, want %v", test.name, got, live, test.want)
+		}
 	}
-	if !hours.Allows(reward, lateInBaku.In(time.UTC)) {
-		t.Error("19:30 in UTC is outside the quiet hours")
+}
+
+func TestAPushThatExpiresBeforeItsSendTimeIsDropped(t *testing.T) {
+	hours := push.Hours{QuietStart: 22, QuietEnd: 9, Scheduled: 18}
+	baku := time.FixedZone("UTC+4", 4*60*60)
+	late := time.Date(2026, 11, 29, 23, 30, 0, 0, baku)
+	tests := []struct {
+		name      string
+		expiresAt time.Time
+		live      bool
+	}{
+		{"never expires", time.Time{}, true},
+		{"ends before the morning", time.Date(2026, 11, 30, 8, 59, 0, 0, baku), false},
+		{"ends at the quiet end", time.Date(2026, 11, 30, 9, 0, 0, 0, baku), false},
+		{"still running in the morning", time.Date(2026, 11, 30, 12, 0, 0, 0, baku), true},
+	}
+	for _, test := range tests {
+		message := push.Message{Category: push.Gameplay, TitleKey: "push.event.title", ExpiresAt: test.expiresAt}
+		if _, live := hours.SendAt(message, late); live != test.live {
+			t.Errorf("%s: live %v, want %v", test.name, live, test.live)
+		}
+	}
+	expired := push.Message{Category: push.Gameplay, ExpiresAt: time.Date(2026, 11, 29, 15, 0, 0, 0, baku), IgnoresQuietHours: true}
+	if _, live := hours.SendAt(expired, late); live {
+		t.Error("an expired SEV1 notice was sent")
 	}
 }
 
