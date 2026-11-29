@@ -29,7 +29,7 @@ type Verifier interface {
 }
 
 type Accounts interface {
-	SignIn(ctx context.Context, identity idtoken.Identity) (account.Account, bool, error)
+	SignInChecked(ctx context.Context, identity idtoken.Identity, check account.Check) (account.Account, bool, error)
 	AdoptCountry(ctx context.Context, id, code string) error
 }
 
@@ -67,6 +67,7 @@ type Handler struct {
 	mux           *http.ServeMux
 	signIns       *metrics.Counter
 	bots          *botSignIn
+	ages          *AgeGate
 }
 
 func New(verifier Verifier, accounts Accounts, tokens Tokens, connections Connections, logger *slog.Logger) *Handler {
@@ -96,10 +97,12 @@ type nonceResponse struct {
 }
 
 type signInRequest struct {
-	Provider string `json:"provider"`
-	IDToken  string `json:"id_token"`
-	Nonce    string `json:"nonce"`
-	DeviceID string `json:"device_id"`
+	Provider   string `json:"provider"`
+	IDToken    string `json:"id_token"`
+	Nonce      string `json:"nonce"`
+	DeviceID   string `json:"device_id"`
+	BirthYear  int    `json:"birth_year"`
+	BirthMonth int    `json:"birth_month"`
 }
 
 type refreshRequest struct {
@@ -160,11 +163,16 @@ func (h *Handler) attemptSignIn(w http.ResponseWriter, r *http.Request) (string,
 		reply(w, http.StatusBadRequest, errorResponse{Error: "device_required"})
 		return name, "device_required"
 	}
+	ages, ok := h.newAgeCheck(r, request)
+	if !ok {
+		reply(w, http.StatusBadRequest, errorResponse{Error: "birth_invalid"})
+		return name, "birth_invalid"
+	}
 	identity, err := h.verifier.Verify(r.Context(), provider, request.IDToken, request.Nonce)
 	if err != nil {
 		return name, h.refuse(w, err)
 	}
-	a, created, err := h.accounts.SignIn(r.Context(), identity)
+	a, created, err := h.accounts.SignInChecked(r.Context(), identity, ages.checker())
 	if errors.Is(err, account.ErrDeletionPending) {
 		reply(w, http.StatusConflict, deletionResponse{Error: "deletion_pending", DeleteAt: h.deleteAt(a)})
 		return name, "deletion_pending"
@@ -176,6 +184,9 @@ func (h *Handler) attemptSignIn(w http.ResponseWriter, r *http.Request) (string,
 		if err := h.accounts.AdoptCountry(r.Context(), a.ID, strings.ToUpper(strings.TrimSpace(r.Header.Get(h.countryHeader)))); err != nil {
 			return name, h.refuse(w, err)
 		}
+	}
+	if err := ages.record(r.Context(), a.ID); err != nil {
+		return name, h.refuse(w, err)
 	}
 	return name, h.issue(w, r, a, created, request.DeviceID)
 }
@@ -339,6 +350,10 @@ func classify(err error) (int, string) {
 		return http.StatusGone, "deleted"
 	case errors.Is(err, account.ErrUnknown):
 		return http.StatusNotFound, "account_unknown"
+	case errors.Is(err, errBirthRequired):
+		return http.StatusBadRequest, "birth_required"
+	case errors.Is(err, errBelowMinimumAge):
+		return http.StatusForbidden, "age_below_minimum"
 	case errors.Is(err, account.ErrNoDeletionPending):
 		return http.StatusConflict, "no_deletion_pending"
 	}

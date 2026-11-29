@@ -2,6 +2,7 @@ package rarity
 
 import (
 	"bytes"
+	"context"
 	_ "embed"
 	"encoding/json"
 	"errors"
@@ -11,20 +12,17 @@ import (
 	"sort"
 	"strconv"
 
+	"github.com/Alievs-corp/hypedomino/server/internal/cosmetics"
+	"github.com/Alievs-corp/hypedomino/server/internal/medal"
 	pb "github.com/Alievs-corp/hypedomino/server/internal/pb/hypedomino/v1"
+	"github.com/Alievs-corp/hypedomino/server/internal/snapshot"
 )
 
-const (
-	Domain  = "rarity"
-	MaxPips = 6
-)
+const Domain = "rarity"
 
 var ErrInvalid = errors.New("rarity: invalid rarity table")
 
-var (
-	tierID = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
-	hex    = regexp.MustCompile(`^#[0-9A-Fa-f]{6}$`)
-)
+var hex = regexp.MustCompile(`^#[0-9A-Fa-f]{6}$`)
 
 type Tier struct {
 	Ordinal int    `json:"ordinal"`
@@ -35,6 +33,11 @@ type Tier struct {
 	Pips    int    `json:"pips"`
 	Glow    string `json:"glow"`
 	Flow    bool   `json:"flow"`
+	Active  *bool  `json:"active,omitempty"`
+}
+
+func (tier Tier) IsActive() bool {
+	return tier.Active == nil || *tier.Active
 }
 
 type Table struct {
@@ -59,14 +62,18 @@ type tokens struct {
 //go:embed defaults.json
 var defaultsJSON []byte
 
-var builtin = loadTokens()
+var builtin, fixedTiers = loadTokens()
 
-func loadTokens() tokens {
+func loadTokens() (tokens, map[string]Tier) {
 	var loaded tokens
 	if err := json.Unmarshal(defaultsJSON, &loaded); err != nil {
 		panic(fmt.Errorf("rarity: built-in defaults: %w", err))
 	}
-	return loaded
+	var table Table
+	if err := json.Unmarshal(loaded.Table, &table); err != nil {
+		panic(fmt.Errorf("rarity: built-in table: %w", err))
+	}
+	return loaded, table.Tiers
 }
 
 func Default() Table {
@@ -81,15 +88,24 @@ func DefaultJSON() json.RawMessage {
 	return builtin.Table
 }
 
-func GlowLevels() []string {
-	levels := make([]string, 0, len(builtin.Glow))
-	for name := range builtin.Glow {
-		levels = append(levels, name)
+func Published(ctx context.Context, db snapshot.Querier) (Table, error) {
+	_, raw, err := snapshot.Latest(ctx, db, Domain)
+	if errors.Is(err, snapshot.ErrNone) {
+		return Default(), nil
 	}
-	sort.Slice(levels, func(a, b int) bool {
-		return builtin.Glow[levels[a]].Alpha < builtin.Glow[levels[b]].Alpha || builtin.Glow[levels[a]].Alpha == builtin.Glow[levels[b]].Alpha && levels[a] < levels[b]
-	})
-	return levels
+	if err != nil {
+		return Table{}, err
+	}
+	return Parse(raw)
+}
+
+func Following(current func() (Table, int64, bool), fallback cosmetics.Rarities) func() cosmetics.Rarities {
+	return func() cosmetics.Rarities {
+		if table, _, ok := current(); ok {
+			return table.Ordinals()
+		}
+		return fallback
+	}
 }
 
 func Parse(raw []byte) (Table, error) {
@@ -112,38 +128,40 @@ func (t Table) validate() error {
 	if t.FlowPeriodMs < 1 {
 		return errors.New("flowPeriodMs must be a positive integer")
 	}
-	if len(t.Tiers) == 0 {
-		return errors.New("at least one tier is required")
+	if err := t.keepsTheFixedTiers(); err != nil {
+		return err
 	}
 	for _, id := range t.ids() {
-		if err := checkTier(id, t.Tiers[id]); err != nil {
+		if err := checkColours(id, t.Tiers[id]); err != nil {
 			return err
 		}
 	}
-	if err := t.checkOrder(); err != nil {
-		return err
-	}
-	return t.keepsBuiltinTiers()
+	return nil
 }
 
-func checkTier(id string, tier Tier) error {
-	switch {
-	case !tierID.MatchString(id):
-		return fmt.Errorf("tier id %q must match %s", id, tierID)
-	case tier.NameKey != "rarity."+id+".name":
-		return fmt.Errorf("%s nameKey must be rarity.%s.name", id, id)
-	case !hex.MatchString(tier.Fill) || !hex.MatchString(tier.On) || !hex.MatchString(tier.Text):
+func (t Table) keepsTheFixedTiers() error {
+	for _, id := range t.ids() {
+		if _, fixed := fixedTiers[id]; !fixed {
+			return fmt.Errorf("tier %s cannot be added: the tier set is fixed", id)
+		}
+	}
+	fixed := Table{Tiers: fixedTiers}
+	for _, id := range fixed.ids() {
+		got, kept := t.Tiers[id]
+		if !kept {
+			return fmt.Errorf("tier %s cannot be removed: the tier set is fixed", id)
+		}
+		if want := fixedTiers[id]; got.Ordinal != want.Ordinal || got.NameKey != want.NameKey || got.Pips != want.Pips || got.Glow != want.Glow || got.Flow != want.Flow {
+			return fmt.Errorf("%s may change only fill, on, text and active", id)
+		}
+	}
+	return nil
+}
+
+func checkColours(id string, tier Tier) error {
+	if !hex.MatchString(tier.Fill) || !hex.MatchString(tier.On) || !hex.MatchString(tier.Text) {
 		return fmt.Errorf("%s fill, on and text must be #RRGGBB", id)
-	case tier.Pips < 1 || tier.Pips > MaxPips:
-		return fmt.Errorf("%s pips must be 1 to %d", id, MaxPips)
 	}
-	if _, known := builtin.Glow[tier.Glow]; !known {
-		return fmt.Errorf("%s glow %q is not a glow level", id, tier.Glow)
-	}
-	return checkContrast(id, tier)
-}
-
-func checkContrast(id string, tier Tier) error {
 	for _, ground := range builtin.Grounds {
 		if ratio := contrast(tier.Fill, ground); ratio < builtin.NonTextMinimumContrast {
 			return fmt.Errorf("%s fill on %s is %.2f, needs %v", id, ground, ratio, builtin.NonTextMinimumContrast)
@@ -158,38 +176,52 @@ func checkContrast(id string, tier Tier) error {
 	return nil
 }
 
-func (t Table) checkOrder() error {
-	ids := t.ids()
-	pips := make(map[int]string, len(ids))
-	for at, id := range ids {
-		tier := t.Tiers[id]
-		if tier.Ordinal != at+1 {
-			return fmt.Errorf("ordinals must be 1 to %d without gaps or repeats", len(ids))
+func (t Table) Ordinals() cosmetics.Rarities {
+	ordinals := make(cosmetics.Rarities, len(t.Tiers))
+	for id, tier := range t.Tiers {
+		ordinals[id] = tier.Ordinal
+	}
+	return ordinals
+}
+
+func (t Table) ActiveTiers() cosmetics.Rarities {
+	active := cosmetics.Rarities{}
+	for id, tier := range t.Tiers {
+		if tier.IsActive() {
+			active[id] = tier.Ordinal
 		}
-		if other, taken := pips[tier.Pips]; taken {
-			return fmt.Errorf("%s and %s share %d pips", other, id, tier.Pips)
-		}
-		pips[tier.Pips] = id
-		if at > 0 && builtin.Glow[tier.Glow].Alpha < builtin.Glow[t.Tiers[ids[at-1]].Glow].Alpha {
-			return fmt.Errorf("%s glow is weaker than the glow of a lower tier", id)
+	}
+	return active
+}
+
+func (t Table) CheckInUse(rarityOf map[string]string) error {
+	objects := make([]string, 0, len(rarityOf))
+	for object := range rarityOf {
+		objects = append(objects, object)
+	}
+	sort.Strings(objects)
+	active := t.ActiveTiers()
+	for _, object := range objects {
+		if _, ok := active[rarityOf[object]]; !ok {
+			return fmt.Errorf("%w: %s uses %q, which is not an active tier", ErrInvalid, object, rarityOf[object])
 		}
 	}
 	return nil
 }
 
-func (t Table) keepsBuiltinTiers() error {
-	var defaults struct {
-		Tiers map[string]json.RawMessage `json:"tiers"`
-	}
-	if err := json.Unmarshal(builtin.Table, &defaults); err != nil {
+func (t Table) CheckPublishedUse(ctx context.Context, db snapshot.Querier) error {
+	items, err := cosmetics.Published(ctx, db)
+	if err != nil {
 		return err
 	}
-	for id := range defaults.Tiers {
-		if _, kept := t.Tiers[id]; !kept {
-			return fmt.Errorf("tier %s is referenced by items and cannot be removed", id)
-		}
+	if err := t.CheckInUse(items.RarityUse()); err != nil {
+		return err
 	}
-	return nil
+	medals, err := medal.Published(ctx, db)
+	if err != nil {
+		return err
+	}
+	return t.CheckInUse(medals.RarityUse())
 }
 
 func (t Table) ids() []string {

@@ -48,14 +48,15 @@ func (v *fakeVerifier) Verify(_ context.Context, provider idtoken.Provider, toke
 }
 
 type fakeAccounts struct {
-	adopted []string
-	states  map[string]error
-	known   map[string]bool
-	pending map[string]time.Time
-	calls   int
+	adopted   []string
+	states    map[string]error
+	known     map[string]bool
+	countries map[string]string
+	pending   map[string]time.Time
+	calls     int
 }
 
-func (a *fakeAccounts) SignIn(_ context.Context, identity idtoken.Identity) (account.Account, bool, error) {
+func (a *fakeAccounts) SignInChecked(_ context.Context, identity idtoken.Identity, check account.Check) (account.Account, bool, error) {
 	a.calls++
 	id := identity.Provider.String() + "-" + identity.Subject
 	if err := a.states[id]; err != nil {
@@ -64,9 +65,19 @@ func (a *fakeAccounts) SignIn(_ context.Context, identity idtoken.Identity) (acc
 	if at, pending := a.pending[id]; pending {
 		return account.Account{ID: id, State: account.StateDeleting, DeletionAt: &at}, false, account.ErrDeletionPending
 	}
-	created := !a.known[id]
+	found := a.known[id]
+	signedIn := account.Account{ID: id, State: account.StateActive, Email: identity.Email, Country: a.countries[id]}
+	existing := signedIn
+	if !found {
+		existing = account.Account{}
+	}
+	if check != nil {
+		if err := check(existing, found); err != nil {
+			return account.Account{}, false, err
+		}
+	}
 	a.known[id] = true
-	return account.Account{ID: id, State: account.StateActive, Email: identity.Email}, created, nil
+	return signedIn, !found, nil
 }
 
 type fakeTokens struct {
