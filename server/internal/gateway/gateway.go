@@ -116,6 +116,7 @@ type Options struct {
 	Analytics func() *pb.AnalyticsConfig
 	Privacy   func() *pb.PrivacyVersions
 	Rarity    func() *pb.RarityTableConfig
+	Flags     func(platform pb.Platform, appVersion string) *pb.FeatureFlagSet
 	Admission func() Admission
 	Moves     MoveObserver
 }

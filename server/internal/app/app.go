@@ -54,6 +54,7 @@ type App struct {
 	analytics    atomic.Pointer[func() *pb.AnalyticsConfig]
 	privacy      atomic.Pointer[func() *pb.PrivacyVersions]
 	rarity       atomic.Pointer[func() *pb.RarityTableConfig]
+	flags        atomic.Pointer[func(pb.Platform, string) *pb.FeatureFlagSet]
 	admission    atomic.Pointer[func() gateway.Admission]
 	moves        *metrics.Histogram
 	responses    responseCounts
@@ -71,7 +72,7 @@ func New(config Config, logger *slog.Logger, handler gateway.Handler) *App {
 		addr:   make(chan string, 1),
 	}
 	a.rooms.LimitEmoji(config.Emoji)
-	a.gateway = gateway.New(gateway.Options{Config: config.Gateway, Handler: handler, Origins: config.Origins, Strings: a.localized, Cosmetics: a.announcedCosmetics, Analytics: a.announcedAnalytics, Rarity: a.announcedRarity, Privacy: a.announcedPrivacy, Admission: a.admitted, Moves: a.moves})
+	a.gateway = gateway.New(gateway.Options{Config: config.Gateway, Handler: handler, Origins: config.Origins, Strings: a.localized, Cosmetics: a.announcedCosmetics, Analytics: a.announcedAnalytics, Rarity: a.announcedRarity, Flags: a.announcedFlags, Privacy: a.announcedPrivacy, Admission: a.admitted, Moves: a.moves})
 	a.mux.HandleFunc("GET /healthz", a.healthz)
 	a.mux.HandleFunc("GET /readyz", a.readyz)
 	a.mux.HandleFunc("GET /ws", a.ws)
@@ -162,6 +163,18 @@ func (a *App) announcedRarity() *pb.RarityTableConfig {
 		return nil
 	}
 	return (*current)()
+}
+
+func (a *App) AnnounceFlags(current func(platform pb.Platform, appVersion string) *pb.FeatureFlagSet) {
+	a.flags.Store(&current)
+}
+
+func (a *App) announcedFlags(platform pb.Platform, appVersion string) *pb.FeatureFlagSet {
+	current := a.flags.Load()
+	if current == nil {
+		return nil
+	}
+	return (*current)(platform, appVersion)
 }
 
 func (a *App) Admit(current func() gateway.Admission) {
