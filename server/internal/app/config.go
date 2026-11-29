@@ -133,7 +133,7 @@ func DefaultConfig() Config {
 		Risk:            risk.DefaultConfig(),
 		Economy:         economy.DefaultConfig(),
 		Integrity:       integrity.NonceConfig{TTL: 5 * time.Minute},
-		IntegrityPolicy: integrity.Policy{IntegrityFailureAction: integrity.ActionFlag, IntegrityFailureWeight: 20, DeviceRiskAction: integrity.DeviceRiskFlag, DeviceRiskWeight: 5, MinDeviceLevel: integrity.DeviceLevelDevice},
+		IntegrityPolicy: integrity.Policy{IntegrityFailureAction: integrity.ActionFlag, IntegrityFailureWeight: 20, DeviceRiskAction: integrity.DeviceRiskFlag, DeviceRiskWeight: 5, HookSignalWeight: 10, MinDeviceLevel: integrity.DeviceLevelDevice},
 		PlayIntegrity:   integrity.PlayIntegrityConfig{TokenMaxAge: 2 * time.Minute},
 	}
 }

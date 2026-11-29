@@ -28,9 +28,9 @@ type Key struct {
 }
 
 var keys = []Key{
-	{Name: IllegalIntentThreshold, Unit: "intents"},
-	{Name: IllegalIntentWindowMinutes, Unit: "minutes", Max: bound(MaxWindowMinutes)},
-	{Name: IllegalIntentWeight, Unit: "points"},
+	{Name: IllegalIntentThreshold, Unit: "intents", Default: 5},
+	{Name: IllegalIntentWindowMinutes, Unit: "minutes", Max: bound(MaxWindowMinutes), Default: 60},
+	{Name: IllegalIntentWeight, Unit: "points", Default: 5},
 }
 
 func bound(limit int) *int {
