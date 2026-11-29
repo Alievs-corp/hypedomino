@@ -17,8 +17,10 @@ namespace HypeDomino.Game.Match
         readonly Func<float> clockMs;
         readonly Action<MatchSounds> playSounds;
         readonly Action<int> settled;
+        readonly BoardZoom zoom;
 
-        public MatchBoard(BoardTilesView tiles, TilePlaceLayer placing, Transform[] origins, MatchEffects effects, Func<float> clockMs, Action<MatchSounds> playSounds)
+        public MatchBoard(BoardTilesView tiles, TilePlaceLayer placing, Transform[] origins, MatchEffects effects, Func<float> clockMs, Action<MatchSounds> playSounds,
+            BoardZoom zoom = null)
         {
             this.tiles = tiles ? tiles : throw new ArgumentNullException(nameof(tiles));
             this.placing = placing ? placing : throw new ArgumentNullException(nameof(placing));
@@ -26,6 +28,7 @@ namespace HypeDomino.Game.Match
             this.clockMs = clockMs ?? throw new ArgumentNullException(nameof(clockMs));
             this.playSounds = playSounds ?? throw new ArgumentNullException(nameof(playSounds));
             this.effects = effects;
+            this.zoom = zoom;
             settled = PlaySettled;
             placing.Settled += settled;
         }
@@ -35,6 +38,7 @@ namespace HypeDomino.Game.Match
             if (placements.Change == BoardChange.Snap) placing.Land();
             tiles.Show(board);
             var nowMs = clockMs();
+            if (zoom != null) zoom.Show(board.Scale, nowMs, placements.Change == BoardChange.Snap);
             Follow(board, nowMs);
             if (placements.Change != BoardChange.Placed || !placements.HasPlacer) return;
             var origin = OriginOf(placements.PlacerSide);
@@ -51,6 +55,7 @@ namespace HypeDomino.Game.Match
         {
             placing.Settled -= settled;
             placing.Land();
+            if (zoom != null) zoom.Land();
         }
 
         void Follow(ChainLayout board, float nowMs)

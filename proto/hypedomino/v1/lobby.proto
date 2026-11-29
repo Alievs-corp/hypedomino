@@ -19,6 +19,7 @@ enum LobbyCommand {
   LOBBY_COMMAND_INVITE = 10;
   LOBBY_COMMAND_REQUEST_SEAT = 11;
   LOBBY_COMMAND_ADD = 12;
+  LOBBY_COMMAND_READY = 13;
 }
 
 enum LobbyPhase {
@@ -47,6 +48,8 @@ enum LobbyRefusal {
   LOBBY_REFUSAL_UNKNOWN_ACTION = 15 [deprecated = true];
   LOBBY_REFUSAL_NOT_FRIEND = 16;
   LOBBY_REFUSAL_RANKED_BAN = 17;
+  LOBBY_REFUSAL_NOT_READY = 18;
+  LOBBY_REFUSAL_NOT_SEATED = 19;
   LOBBY_REFUSAL_CLOSED = 20;
 }
 
@@ -57,11 +60,13 @@ message LobbyIntent {
   string account_id = 4;
   Seat seat = 5;
   string action = 6 [deprecated = true];
+  bool ready = 7;
 }
 
 message LobbySeat {
   Seat seat = 1;
   string account_id = 2;
+  bool ready = 3;
 }
 
 message LobbyState {

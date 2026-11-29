@@ -385,7 +385,7 @@ func TestAntiCheatSnapshotsAreCheckedBeforeTheyArePublished(t *testing.T) {
 	}{
 		{`{}`, nil},
 		{`{"IllegalIntentThreshold": 3, "IllegalIntentWindowMinutes": 10, "IllegalIntentWeight": 5}`, nil},
-		{`{"IllegalIntentThreshold": 3}`, anticheat.ErrInvalid},
+		{`{"IllegalIntentThreshold": 3, "IllegalIntentWindowMinutes": 0}`, anticheat.ErrInvalid},
 		{`{"IllegalIntentWeight": -1}`, anticheat.ErrInvalid},
 		{`{"HookSignalWeight": 1}`, anticheat.ErrInvalid},
 	}

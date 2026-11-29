@@ -368,7 +368,7 @@ func TestIntegrityPolicyStartsAtTheLaunchValuesAndCanBeTightened(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	launch := integrity.Policy{IntegrityFailureAction: integrity.ActionFlag, IntegrityFailureWeight: 20, DeviceRiskAction: integrity.DeviceRiskFlag, DeviceRiskWeight: 5, MinDeviceLevel: integrity.DeviceLevelDevice}
+	launch := integrity.Policy{IntegrityFailureAction: integrity.ActionFlag, IntegrityFailureWeight: 20, DeviceRiskAction: integrity.DeviceRiskFlag, DeviceRiskWeight: 5, HookSignalWeight: 10, MinDeviceLevel: integrity.DeviceLevelDevice}
 	if config.IntegrityPolicy != launch || config.PlayIntegrity.TokenMaxAge != 2*time.Minute || config.PlayIntegrity.CertificateDigests != nil {
 		t.Fatalf("launch %+v %+v", config.IntegrityPolicy, config.PlayIntegrity)
 	}

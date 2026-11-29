@@ -130,6 +130,51 @@ namespace HypeDomino.Tests.EditMode
         }
 
         [Test]
+        public void ARefreshHandsTheNewBoardToItsListeners()
+        {
+            var boards = new List<MissionBoard>();
+            loader.Refreshed += boards.Add;
+
+            Assert.IsTrue(loader.Refresh());
+            Assert.IsTrue(loader.Busy);
+            Assert.IsFalse(loader.Refresh());
+            Assert.IsFalse(loader.Load(results.Add));
+            Assert.AreEqual(1, api.Requests.Count);
+            Assert.AreEqual("GET", api.Requests[0].Method);
+            Assert.AreEqual("/missions", api.Requests[0].PathAndQuery);
+
+            api.Requests[0].Done(new HttpReply(200, BoardJson));
+            Assert.IsFalse(loader.Busy);
+            Assert.IsEmpty(results);
+            Assert.AreEqual(1, boards.Count);
+            Assert.AreEqual(45, boards[0].Card(MissionTab.Daily, 0).Progress);
+        }
+
+        [Test]
+        public void ARefreshWhileALoadIsInFlightSendsNothing()
+        {
+            loader.Load(results.Add);
+            Assert.IsFalse(loader.Refresh());
+            Assert.AreEqual(1, api.Requests.Count);
+        }
+
+        [TestCase(HttpReply.NoResponse, null)]
+        [TestCase(429, "{\"error\":\"rate_limited\"}")]
+        [TestCase(500, "{\"error\":\"internal\"}")]
+        [TestCase(200, NoWeekJson)]
+        public void AFailedRefreshHandsNoBoard(int status, string body)
+        {
+            var boards = new List<MissionBoard>();
+            loader.Refreshed += boards.Add;
+            loader.Refresh();
+            api.Requests[0].Done(new HttpReply(status, body));
+
+            Assert.IsFalse(loader.Busy);
+            Assert.IsEmpty(boards);
+            Assert.IsEmpty(results);
+        }
+
+        [Test]
         public void TheShippedBundleHasEveryLoadKeyInAzerbaijaniAndEnglish()
         {
             var strings = BuiltinStrings.Load();

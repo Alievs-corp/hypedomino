@@ -9,7 +9,7 @@ Owned elsewhere and only referenced: game rules of custom play (`docs/rules.md` 
 | Stage | What the players see | Who moves it on |
 |---|---|---|
 | FL-1 Lobby | Every member's equipped avatar in its frame with nickname and rank badge, the leader marked, the invite panel and emoji | The creator, with Start |
-| FL-2 Team setup | Two team columns with the seats of the chosen mode, the friends panel to invite into free seats | The creator, with Start match |
+| FL-2 Team setup | Two team columns with the seats of the chosen mode, each with its ready mark, the friends panel to invite into free seats | The creator, with Start match once every other seated player is ready |
 | FL-3 Loading | The loading screen of every match (R-57, #85) | The server, when everyone is ready or `MatchLoadingSeconds` have passed |
 | FL-4 Match | The match scene | The match end |
 | FL-5 Back to lobby | Every member who is still in the room returns to FL-1 with the result shown | Automatic |
@@ -41,12 +41,16 @@ Owner decision 2026-11-29 (#852 item 4, for #154 and #279): the invite link of a
 
 - The creator picks the mode, 1v1 or 2v2, and places members into seats: N and S are one team, E and W the other (R-6); X and Y in 1v1 (R-8). Members may ask for a seat by tapping it; the creator decides (R-55).
 - Free seats can still be filled by invite from the friends panel. Members who get no seat in 1v1 wait in the lobby until the match ends and see its result.
-- Start match needs every seat of the mode filled (#268). Then the match opens with the loading phase (FL-3).
+- Ready: every seat has a ready toggle that only the player in that seat switches, on and off, during team setup. A member without a seat has none (owner decision 2026-11-29, #852 item 12, #279).
+- The leader does not press ready: their Start counts as their ready (owner decision 2026-11-29). The screen offers the leader no toggle and shows no ready mark on the leader's seat. The server leaves the leader's seat out of the start check; a `READY` the leader sends anyway is accepted and changes nothing about the start. When leadership passes, the new leader's own mark stops counting as well.
+- Start match needs every seat of the mode filled (#268) and every seated player other than the leader ready. Then the match opens with the loading phase (FL-3).
+- Ready means the player agrees to this line-up, so any change to the seating clears the ready mark of every seat: the creator places a member (a swap too), adds a member to a seat or removes a seated member, a seated member leaves or disconnects, or the mode changes. Going back to the lobby clears them too, and so does the start, so the next match after FL-5 is readied again. A member without a seat joining or leaving, an invite, a seat request or an emoji keeps them.
+- There are no quick messages in the room; members talk with emoji only (#852 item 12).
 - The creator can go back to the lobby from team setup; seats are kept.
 
 ## 4. What the server decides
 
-- Membership, leadership, seats, mode, the start and the return to the lobby are server state; the client sends intents only (CLAUDE.md, zero trust).
+- Membership, leadership, seats, the ready mark of each seat, mode, the start and the return to the lobby are server state; the client sends intents only (CLAUDE.md, zero trust).
 - Emoji are relayed, not trusted: ownership is checked on every intent.
 - A member whose match has not ended cannot join another room or queue (R-58).
 - While the `friend_rooms.enabled` flag is off for the player (`docs/admin.md` 5.14), `CREATE`, `JOIN` and `START` are refused `CLOSED`; a custom match already started finishes. The client then hides the room entry and drops a room link instead of holding it.
@@ -76,12 +80,15 @@ A refused command comes back as the `LobbyRefusal` of the `LobbyState`, and the 
 | `WRONG_PHASE` | `lobby.room.refused.wrong_phase` | Bu, hazırda mümkün deyil | This is not possible right now |
 | `BLOCKED` | `lobby.room.refused.blocked` | Bu oyunçunu dəvət etmək olmur | This player cannot be invited |
 | `NOT_FRIEND` | `lobby.room.refused.not_friend` | Yalnız dostları dəvət etmək olar | Only friends can be invited |
+| `NOT_READY` | `lobby.room.refused.not_ready` | Matçı başlatmaq üçün hamı hazır olmalıdır | Everyone must be ready to start the match |
+| `NOT_SEATED` | `lobby.room.refused.not_seated` | Hazır olmaq üçün oturacaqda olmalısan | Take a seat to get ready |
 | `CLOSED` | `lobby.room.refused.closed` | Dost otaqları hələlik bağlıdır. Casual və reytinq matçları açıqdır | Friend rooms are closed for now. Casual and ranked matches stay open |
 | `RANKED_BAN` | `lobby.room.refused.ranked_ban` | Reytinq oyunlarından ban olunmusan, ona görə custom otaqlar sənin üçün bağlıdır. Casual matçlar açıqdır | You are banned from ranked play, so custom rooms are closed for you. Casual matches stay open |
 | Any other refusal, including the deprecated `UNKNOWN_ACTION` | `notice.generic` | Nəsə alınmadı. Yenidən cəhd et | Something went wrong. Try again |
 
 ## 5. Decisions and open items
 
+- Decided 2026-11-29 (#852 item 12, #279): every seat has a ready toggle and the creator starts only when every other seated player is ready; the creator's Start counts as their own ready (3); the room has no quick messages, only emoji.
 - Decided 2026-11-29: the room link is `hypedomino://room/<CODE>` (2, Room link); https App Links and Universal Links wait for a web domain.
 - Decided 2026-11-12, replacing the 2026-10-28 decision on lobby actions: the lobby has no 3D characters and no actions, and the `action` cosmetic type is removed (`docs/cosmetics.md`). Members show as avatars with frames.
 - Decided 2026-10-28: no bot seats in custom matches. A 2v2 needs four players; with fewer, the room plays 1v1.

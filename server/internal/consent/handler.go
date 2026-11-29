@@ -29,8 +29,8 @@ type errorResponse struct {
 
 func NewHandler(verifier token.Verifier, store *Store, logger *slog.Logger, now func() time.Time) *Handler {
 	h := &Handler{verifier: verifier, store: store, logger: logger, now: now, mux: http.NewServeMux()}
-	h.mux.HandleFunc("GET /consents", h.authed(func(r *http.Request, account string) (Choices, error) {
-		return h.store.Choices(r.Context(), account)
+	h.mux.HandleFunc("GET /consents", h.authed(func(r *http.Request, account string) (any, error) {
+		return h.store.Record(r.Context(), account)
 	}))
 	h.mux.HandleFunc("PUT /consents", h.authed(h.save))
 	h.mux.HandleFunc("POST "+FirstLaunchPath, h.authed(h.saveFirstLaunch))
@@ -41,7 +41,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	h.mux.ServeHTTP(w, r)
 }
 
-func (h *Handler) save(r *http.Request, account string) (Choices, error) {
+func (h *Handler) save(r *http.Request, account string) (any, error) {
 	var change Change
 	if err := json.NewDecoder(r.Body).Decode(&change); err != nil {
 		return Choices{}, ErrMalformed
@@ -49,7 +49,7 @@ func (h *Handler) save(r *http.Request, account string) (Choices, error) {
 	return h.store.Save(r.Context(), account, change, h.now())
 }
 
-func (h *Handler) saveFirstLaunch(r *http.Request, account string) (Choices, error) {
+func (h *Handler) saveFirstLaunch(r *http.Request, account string) (any, error) {
 	var first FirstLaunch
 	if err := json.NewDecoder(r.Body).Decode(&first); err != nil || !first.Known() {
 		return Choices{}, ErrMalformed
@@ -57,7 +57,7 @@ func (h *Handler) saveFirstLaunch(r *http.Request, account string) (Choices, err
 	return h.store.SaveFirstLaunch(r.Context(), account, first, h.now())
 }
 
-func (h *Handler) authed(serve func(r *http.Request, account string) (Choices, error)) http.HandlerFunc {
+func (h *Handler) authed(serve func(r *http.Request, account string) (any, error)) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		claims, err := token.Authorize(h.verifier, r)
 		switch {
@@ -69,12 +69,12 @@ func (h *Handler) authed(serve func(r *http.Request, account string) (Choices, e
 			return
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, MaxBodyBytes)
-		choices, err := serve(r, claims.Account)
+		answer, err := serve(r, claims.Account)
 		if err != nil {
 			h.refuse(w, err)
 			return
 		}
-		reply(w, http.StatusOK, choices)
+		reply(w, http.StatusOK, answer)
 	}
 }
 

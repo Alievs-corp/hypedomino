@@ -144,7 +144,7 @@ namespace HypeDomino.Tests.EditMode
             view = Child("View", root.transform).AddComponent<FriendRoomView>();
             view.Configure(lobbyPanel, teamsPanel, members, Text("Code", root.transform), Text("Message", root.transform), NewButton("Leave", root.transform), NewButton("Invite", root.transform), invites);
             view.ConfigureStart(NewButton("1v1", lobbyPanel.transform), NewButton("2v2", lobbyPanel.transform));
-            view.ConfigureTeams(Cells("Team A", 2, teamsPanel.transform), Cells("Team B", 2, teamsPanel.transform), Cells("Waiting", 2, teamsPanel.transform), NewButton("Start match", teamsPanel.transform), NewButton("Back", teamsPanel.transform));
+            view.ConfigureTeams(Cells("Team A", 2, teamsPanel.transform), Cells("Team B", 2, teamsPanel.transform), Cells("Waiting", 2, teamsPanel.transform), NewButton("Start match", teamsPanel.transform), NewButton("Ready", teamsPanel.transform), NewButton("Not ready", teamsPanel.transform), NewButton("Back", teamsPanel.transform));
             var slotTemplate = NewButton("Slot template", root.transform);
             NewArt("Art", slotTemplate.transform);
             slotTemplate.gameObject.SetActive(false);
@@ -210,7 +210,7 @@ namespace HypeDomino.Tests.EditMode
                 var avatar = Child("Avatar", cell.transform).AddComponent<AvatarView>();
                 avatar.Configure(NewArt("Art", avatar.transform), NewArt("Frame", avatar.transform), null, null);
                 cells[at] = cell.AddComponent<RoomMemberCell>();
-                cells[at].Configure(avatar, Text("Nickname", cell.transform), Child("Leader", cell.transform), Child("Selected", cell.transform), NewButton("Tap", cell.transform));
+                cells[at].Configure(avatar, Text("Nickname", cell.transform), Child("Leader", cell.transform), Child("Selected", cell.transform), Child("Ready", cell.transform), NewButton("Tap", cell.transform));
                 cells[at].ConfigureEmoji(NewArt("Emoji", cell.transform));
             }
             return cells;

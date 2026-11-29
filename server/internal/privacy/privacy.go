@@ -75,9 +75,13 @@ func (c *Config) set(name string, field json.RawMessage) error {
 	return fmt.Errorf("%w: unknown key %s", ErrInvalid, name)
 }
 
+func ValidVersion(text string) bool {
+	return versionPattern.MatchString(text)
+}
+
 func version(name string, field json.RawMessage, target *string) error {
 	var text string
-	if err := json.Unmarshal(field, &text); err != nil || !versionPattern.MatchString(text) {
+	if err := json.Unmarshal(field, &text); err != nil || !ValidVersion(text) {
 		return fmt.Errorf("%w: %s must be 1 to 32 letters, digits, dots, dashes or underscores starting with a letter or digit, got %s", ErrInvalid, name, field)
 	}
 	*target = text

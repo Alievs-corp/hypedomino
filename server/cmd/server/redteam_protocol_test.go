@@ -207,7 +207,7 @@ func TestRedTeamFramesAreBoundToTheirSessionAndShape(t *testing.T) {
 		if state := nextLobbyState(t, c); state.GetRefusal() != pb.LobbyRefusal_LOBBY_REFUSAL_UNSPECIFIED || state.GetCode() != code {
 			t.Fatalf("joining the lobby answered %v", state)
 		}
-		for _, command := range []pb.LobbyCommand{pb.LobbyCommand_LOBBY_COMMAND_TEAMS, pb.LobbyCommand_LOBBY_COMMAND_START, pb.LobbyCommand_LOBBY_COMMAND_REMOVE} {
+		for _, command := range []pb.LobbyCommand{pb.LobbyCommand_LOBBY_COMMAND_TEAMS, pb.LobbyCommand_LOBBY_COMMAND_START, pb.LobbyCommand_LOBBY_COMMAND_REMOVE, pb.LobbyCommand_LOBBY_COMMAND_READY} {
 			intent := lobby(command)
 			intent.GetLobbyIntent().AccountId, intent.GetLobbyIntent().Mode = leader.account, pb.Mode_MODE_1V1
 			send(t, c, h.frame(c, intent))

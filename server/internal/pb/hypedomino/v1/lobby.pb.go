@@ -38,6 +38,7 @@ const (
 	LobbyCommand_LOBBY_COMMAND_INVITE       LobbyCommand = 10
 	LobbyCommand_LOBBY_COMMAND_REQUEST_SEAT LobbyCommand = 11
 	LobbyCommand_LOBBY_COMMAND_ADD          LobbyCommand = 12
+	LobbyCommand_LOBBY_COMMAND_READY        LobbyCommand = 13
 )
 
 // Enum value maps for LobbyCommand.
@@ -56,6 +57,7 @@ var (
 		10: "LOBBY_COMMAND_INVITE",
 		11: "LOBBY_COMMAND_REQUEST_SEAT",
 		12: "LOBBY_COMMAND_ADD",
+		13: "LOBBY_COMMAND_READY",
 	}
 	LobbyCommand_value = map[string]int32{
 		"LOBBY_COMMAND_UNSPECIFIED":  0,
@@ -71,6 +73,7 @@ var (
 		"LOBBY_COMMAND_INVITE":       10,
 		"LOBBY_COMMAND_REQUEST_SEAT": 11,
 		"LOBBY_COMMAND_ADD":          12,
+		"LOBBY_COMMAND_READY":        13,
 	}
 )
 
@@ -175,6 +178,8 @@ const (
 	LobbyRefusal_LOBBY_REFUSAL_UNKNOWN_ACTION LobbyRefusal = 15
 	LobbyRefusal_LOBBY_REFUSAL_NOT_FRIEND     LobbyRefusal = 16
 	LobbyRefusal_LOBBY_REFUSAL_RANKED_BAN     LobbyRefusal = 17
+	LobbyRefusal_LOBBY_REFUSAL_NOT_READY      LobbyRefusal = 18
+	LobbyRefusal_LOBBY_REFUSAL_NOT_SEATED     LobbyRefusal = 19
 	LobbyRefusal_LOBBY_REFUSAL_CLOSED         LobbyRefusal = 20
 )
 
@@ -199,6 +204,8 @@ var (
 		15: "LOBBY_REFUSAL_UNKNOWN_ACTION",
 		16: "LOBBY_REFUSAL_NOT_FRIEND",
 		17: "LOBBY_REFUSAL_RANKED_BAN",
+		18: "LOBBY_REFUSAL_NOT_READY",
+		19: "LOBBY_REFUSAL_NOT_SEATED",
 		20: "LOBBY_REFUSAL_CLOSED",
 	}
 	LobbyRefusal_value = map[string]int32{
@@ -220,6 +227,8 @@ var (
 		"LOBBY_REFUSAL_UNKNOWN_ACTION":   15,
 		"LOBBY_REFUSAL_NOT_FRIEND":       16,
 		"LOBBY_REFUSAL_RANKED_BAN":       17,
+		"LOBBY_REFUSAL_NOT_READY":        18,
+		"LOBBY_REFUSAL_NOT_SEATED":       19,
 		"LOBBY_REFUSAL_CLOSED":           20,
 	}
 )
@@ -260,6 +269,7 @@ type LobbyIntent struct {
 	Seat      Seat                   `protobuf:"varint,5,opt,name=seat,proto3,enum=hypedomino.v1.Seat" json:"seat,omitempty"`
 	// Deprecated: Marked as deprecated in hypedomino/v1/lobby.proto.
 	Action        string `protobuf:"bytes,6,opt,name=action,proto3" json:"action,omitempty"`
+	Ready         bool   `protobuf:"varint,7,opt,name=ready,proto3" json:"ready,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -337,10 +347,18 @@ func (x *LobbyIntent) GetAction() string {
 	return ""
 }
 
+func (x *LobbyIntent) GetReady() bool {
+	if x != nil {
+		return x.Ready
+	}
+	return false
+}
+
 type LobbySeat struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Seat          Seat                   `protobuf:"varint,1,opt,name=seat,proto3,enum=hypedomino.v1.Seat" json:"seat,omitempty"`
 	AccountId     string                 `protobuf:"bytes,2,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
+	Ready         bool                   `protobuf:"varint,3,opt,name=ready,proto3" json:"ready,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -387,6 +405,13 @@ func (x *LobbySeat) GetAccountId() string {
 		return x.AccountId
 	}
 	return ""
+}
+
+func (x *LobbySeat) GetReady() bool {
+	if x != nil {
+		return x.Ready
+	}
+	return false
 }
 
 type LobbyState struct {
@@ -631,7 +656,7 @@ var File_hypedomino_v1_lobby_proto protoreflect.FileDescriptor
 
 const file_hypedomino_v1_lobby_proto_rawDesc = "" +
 	"\n" +
-	"\x19hypedomino/v1/lobby.proto\x12\rhypedomino.v1\x1a\x19hypedomino/v1/match.proto\x1a\x19hypedomino/v1/queue.proto\"\xe5\x01\n" +
+	"\x19hypedomino/v1/lobby.proto\x12\rhypedomino.v1\x1a\x19hypedomino/v1/match.proto\x1a\x19hypedomino/v1/queue.proto\"\xfb\x01\n" +
 	"\vLobbyIntent\x125\n" +
 	"\acommand\x18\x01 \x01(\x0e2\x1b.hypedomino.v1.LobbyCommandR\acommand\x12\x12\n" +
 	"\x04code\x18\x02 \x01(\tR\x04code\x12'\n" +
@@ -639,11 +664,13 @@ const file_hypedomino_v1_lobby_proto_rawDesc = "" +
 	"\n" +
 	"account_id\x18\x04 \x01(\tR\taccountId\x12'\n" +
 	"\x04seat\x18\x05 \x01(\x0e2\x13.hypedomino.v1.SeatR\x04seat\x12\x1a\n" +
-	"\x06action\x18\x06 \x01(\tB\x02\x18\x01R\x06action\"S\n" +
+	"\x06action\x18\x06 \x01(\tB\x02\x18\x01R\x06action\x12\x14\n" +
+	"\x05ready\x18\a \x01(\bR\x05ready\"i\n" +
 	"\tLobbySeat\x12'\n" +
 	"\x04seat\x18\x01 \x01(\x0e2\x13.hypedomino.v1.SeatR\x04seat\x12\x1d\n" +
 	"\n" +
-	"account_id\x18\x02 \x01(\tR\taccountId\"\xdb\x03\n" +
+	"account_id\x18\x02 \x01(\tR\taccountId\x12\x14\n" +
+	"\x05ready\x18\x03 \x01(\bR\x05ready\"\xdb\x03\n" +
 	"\n" +
 	"LobbyState\x12\x12\n" +
 	"\x04code\x18\x01 \x01(\tR\x04code\x12*\n" +
@@ -667,7 +694,7 @@ const file_hypedomino_v1_lobby_proto_rawDesc = "" +
 	"\x0erequested_seat\x18\x04 \x01(\x0e2\x13.hypedomino.v1.SeatR\rrequestedSeat\"I\n" +
 	"\vLobbyInvite\x12\x12\n" +
 	"\x04code\x18\x01 \x01(\tR\x04code\x12&\n" +
-	"\x0ffrom_account_id\x18\x02 \x01(\tR\rfromAccountId*\xe1\x02\n" +
+	"\x0ffrom_account_id\x18\x02 \x01(\tR\rfromAccountId*\xfa\x02\n" +
 	"\fLobbyCommand\x12\x1d\n" +
 	"\x19LOBBY_COMMAND_UNSPECIFIED\x10\x00\x12\x18\n" +
 	"\x14LOBBY_COMMAND_CREATE\x10\x01\x12\x16\n" +
@@ -682,13 +709,14 @@ const file_hypedomino_v1_lobby_proto_rawDesc = "" +
 	"\x14LOBBY_COMMAND_INVITE\x10\n" +
 	"\x12\x1e\n" +
 	"\x1aLOBBY_COMMAND_REQUEST_SEAT\x10\v\x12\x15\n" +
-	"\x11LOBBY_COMMAND_ADD\x10\f*n\n" +
+	"\x11LOBBY_COMMAND_ADD\x10\f\x12\x17\n" +
+	"\x13LOBBY_COMMAND_READY\x10\r*n\n" +
 	"\n" +
 	"LobbyPhase\x12\x1b\n" +
 	"\x17LOBBY_PHASE_UNSPECIFIED\x10\x00\x12\x15\n" +
 	"\x11LOBBY_PHASE_LOBBY\x10\x01\x12\x15\n" +
 	"\x11LOBBY_PHASE_TEAMS\x10\x02\x12\x15\n" +
-	"\x11LOBBY_PHASE_MATCH\x10\x03*\xcf\x04\n" +
+	"\x11LOBBY_PHASE_MATCH\x10\x03*\x8a\x05\n" +
 	"\fLobbyRefusal\x12\x1d\n" +
 	"\x19LOBBY_REFUSAL_UNSPECIFIED\x10\x00\x12\x1d\n" +
 	"\x19LOBBY_REFUSAL_UNAVAILABLE\x10\x01\x12\x1e\n" +
@@ -708,7 +736,9 @@ const file_hypedomino_v1_lobby_proto_rawDesc = "" +
 	"\x15LOBBY_REFUSAL_BLOCKED\x10\x0e\x12$\n" +
 	"\x1cLOBBY_REFUSAL_UNKNOWN_ACTION\x10\x0f\x1a\x02\b\x01\x12\x1c\n" +
 	"\x18LOBBY_REFUSAL_NOT_FRIEND\x10\x10\x12\x1c\n" +
-	"\x18LOBBY_REFUSAL_RANKED_BAN\x10\x11\x12\x18\n" +
+	"\x18LOBBY_REFUSAL_RANKED_BAN\x10\x11\x12\x1b\n" +
+	"\x17LOBBY_REFUSAL_NOT_READY\x10\x12\x12\x1c\n" +
+	"\x18LOBBY_REFUSAL_NOT_SEATED\x10\x13\x12\x18\n" +
 	"\x14LOBBY_REFUSAL_CLOSED\x10\x14B\xc5\x01\n" +
 	"\x11com.hypedomino.v1B\n" +
 	"LobbyProtoP\x01ZOgithub.com/Alievs-corp/hypedomino/server/internal/pb/hypedomino/v1;hypedominov1\xa2\x02\x03HXX\xaa\x02\rHypedomino.V1\xca\x02\rHypedomino\\V1\xe2\x02\x19Hypedomino\\V1\\GPBMetadata\xea\x02\x0eHypedomino::V1b\x06proto3"

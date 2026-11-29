@@ -20,6 +20,8 @@ namespace HypeDomino.Game.FriendLobby
         public const string Blocked = "lobby.room.refused.blocked";
         public const string NotFriend = "lobby.room.refused.not_friend";
         public const string RankedBan = "lobby.room.refused.ranked_ban";
+        public const string NotReady = "lobby.room.refused.not_ready";
+        public const string NotSeated = "lobby.room.refused.not_seated";
         public const string Closed = "lobby.room.refused.closed";
         public const string Unknown = "notice.generic";
 
@@ -42,6 +44,8 @@ namespace HypeDomino.Game.FriendLobby
             LobbyRefusal.Blocked => Blocked,
             LobbyRefusal.NotFriend => NotFriend,
             LobbyRefusal.RankedBan => RankedBan,
+            LobbyRefusal.NotReady => NotReady,
+            LobbyRefusal.NotSeated => NotSeated,
             LobbyRefusal.Closed => Closed,
             _ => Unknown,
         };

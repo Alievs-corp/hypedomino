@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Google.Protobuf;
 using HypeDomino.Game.Match;
+using HypeDomino.Game.Missions;
 using HypeDomino.Game.Ranking;
 using HypeDomino.Net;
 using HypeDomino.Net.Api;
@@ -59,6 +60,7 @@ namespace HypeDomino.Tests.EditMode
         }
 
         Api api;
+        Api missionApi;
         MatchRewardsLoader loader;
         MatchResult result;
         List<MatchRewardsLoadResult> results;
@@ -73,7 +75,8 @@ namespace HypeDomino.Tests.EditMode
             store.Write(AuthSession.RefreshTokenKey, "refresh-0");
             session.Resume(_ => { });
             auth.Refreshes[0](new HttpReply(200, "{\"access_token\":\"access-1\",\"refresh_token\":\"refresh-1\",\"expires_in\":900,\"request_key\":\"" + Convert.ToBase64String(new byte[32]) + "\",\"account_id\":\"acc-1\"}"));
-            loader = new MatchRewardsLoader(new ApiClient(api, session));
+            missionApi = new Api();
+            loader = new MatchRewardsLoader(new ApiClient(api, session), new MissionLoader(new ApiClient(missionApi, session)));
             result = Finished(MatchId);
             results = new List<MatchRewardsLoadResult>();
         }
@@ -240,6 +243,73 @@ namespace HypeDomino.Tests.EditMode
             Assert.IsTrue(MatchRewards.TryRead(CompleteJson, out var rewards));
             Assert.IsFalse(Finished("6d1c7a52-0e8b-4c43-b1f5-5f0a9b2c4e77").ShowRewards(rewards));
             Assert.IsTrue(result.ShowRewards(rewards));
+        }
+
+        [Test]
+        public void TheMissionsAreReadOnceWhenTheResultIsComplete()
+        {
+            loader.Load(result, results.Add);
+            Answer(0, CoinsOnlyJson);
+            Assert.IsEmpty(missionApi.Requests);
+
+            loader.Tick(0);
+            loader.Tick(10);
+            Answer(1, CompleteJson);
+            Assert.AreEqual(1, missionApi.Requests.Count);
+            Assert.AreEqual("GET", missionApi.Requests[0].Method);
+            Assert.AreEqual("/missions", missionApi.Requests[0].PathAndQuery);
+
+            loader.Tick(20);
+            loader.Tick(100);
+            Assert.AreEqual(1, missionApi.Requests.Count);
+        }
+
+        [Test]
+        public void TheMissionsAreReadAtTheLastReadOnceTheirPartIsSettled()
+        {
+            loader.Load(result, results.Add);
+            var now = 0.0;
+            for (var read = 0; read < MatchRewardsLoader.MaxReads; read++)
+            {
+                Assert.IsEmpty(missionApi.Requests);
+                Answer(read, Pending(CompleteJson, read));
+                loader.Tick(now);
+                now += 10;
+                loader.Tick(now);
+            }
+            Assert.AreEqual(MatchRewardsLoadOutcome.Partial, results[MatchRewardsLoader.MaxReads - 1].Outcome);
+            Assert.AreEqual(1, missionApi.Requests.Count);
+            Assert.AreEqual("/missions", missionApi.Requests[0].PathAndQuery);
+        }
+
+        [Test]
+        public void TheMissionsAreNotReadWhileTheirPartIsStillPending()
+        {
+            loader.Load(result, results.Add);
+            var now = 0.0;
+            for (var read = 0; read < MatchRewardsLoader.MaxReads; read++)
+            {
+                Answer(read, CoinsOnlyJson);
+                loader.Tick(now);
+                now += 10;
+                loader.Tick(now);
+            }
+            Assert.IsTrue(results[MatchRewardsLoader.MaxReads - 1].Final);
+            Assert.IsTrue(result.Rewards.IsPending(MatchRewardParts.Missions));
+            Assert.IsEmpty(missionApi.Requests);
+        }
+
+        [TestCase(404, "{\"error\":\"match.not_played\"}")]
+        [TestCase(HttpReply.NoResponse, null)]
+        [TestCase(500, "{\"error\":\"internal\"}")]
+        [TestCase(200, "{\"match\":\"6d1c7a52-0e8b-4c43-b1f5-5f0a9b2c4e77\",\"pending\":[],\"coins\":{\"match\":0,\"first_win\":0},\"pass_xp\":0,\"missions\":[],\"rating\":null}")]
+        public void AFailedResultReadsNoMissions(int status, string body)
+        {
+            loader.Load(result, results.Add);
+            api.Requests[0].Done(new HttpReply(status, body));
+
+            Assert.IsTrue(results[0].Final);
+            Assert.IsEmpty(missionApi.Requests);
         }
 
         [Test]
