@@ -17,7 +17,7 @@ namespace HypeDomino.Game.Match
         readonly MatchBoard board;
         readonly MatchLayoutView layout;
 
-        public MatchTable(SeatAvatars avatars, TableBackground background, ActiveCosmeticManifest manifest, ScorePanelView score, MatchBoard board, MatchLayoutView layout, float boardMaxScale)
+        public MatchTable(SeatAvatars avatars, TableBackground background, ActiveCosmeticManifest manifest, ScorePanelView score, MatchBoard board, MatchLayoutView layout)
         {
             this.avatars = avatars ?? throw new ArgumentNullException(nameof(avatars));
             this.background = background ?? throw new ArgumentNullException(nameof(background));
@@ -25,11 +25,10 @@ namespace HypeDomino.Game.Match
             this.score = score ? score : throw new ArgumentNullException(nameof(score));
             this.board = board ?? throw new ArgumentNullException(nameof(board));
             this.layout = layout ? layout : throw new ArgumentNullException(nameof(layout));
-            BoardMaxScale = boardMaxScale;
         }
 
         public Vector2 BoardSize => layout.Layout.Board.size;
-        public float BoardMaxScale { get; }
+        public float BoardMaxScale => BoardTileCap.Units(layout.PixelsPerUnit);
 
         public void ShowBackground(MatchSnapshot view) => background.Show(view, manifest.Current);
 
