@@ -28,7 +28,10 @@ type Handler struct {
 	now      func() time.Time
 	mux      *http.ServeMux
 	closed   func() bool
+	disabled DisabledFunc
 }
+
+type DisabledFunc func(r *http.Request, offer string) (code string, disabled bool)
 
 func NewHandler(verifier token.Verifier, shop Shop, logger *slog.Logger, now func() time.Time) *Handler {
 	h := &Handler{verifier: verifier, shop: shop, logger: logger, now: now, mux: http.NewServeMux()}
@@ -40,6 +43,21 @@ func NewHandler(verifier token.Verifier, shop Shop, logger *slog.Logger, now fun
 
 func (h *Handler) CloseCheckoutWhen(closed func() bool) {
 	h.closed = closed
+}
+
+func (h *Handler) RefuseDisabled(disabled DisabledFunc) {
+	h.disabled = disabled
+}
+
+func (h *Handler) refusedAsDisabled(w http.ResponseWriter, r *http.Request, offer string) bool {
+	if h.disabled == nil {
+		return false
+	}
+	code, disabled := h.disabled(r, offer)
+	if disabled {
+		reply(w, http.StatusServiceUnavailable, errorResponse{Error: code})
+	}
+	return disabled
 }
 
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -70,7 +88,7 @@ func (h *Handler) view(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) buy(w http.ResponseWriter, r *http.Request) {
 	claims, request, ok := h.accept(w, r)
-	if !ok {
+	if !ok || h.refusedAsDisabled(w, r, request.Offer) {
 		return
 	}
 	purchase, err := h.shop.Buy(r.Context(), claims.Account, request.Offer, request.RequestID, h.now())
@@ -83,7 +101,7 @@ func (h *Handler) buy(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) begin(w http.ResponseWriter, r *http.Request) {
 	claims, request, ok := h.accept(w, r)
-	if !ok {
+	if !ok || h.refusedAsDisabled(w, r, request.Offer) {
 		return
 	}
 	if h.closed != nil && h.closed() {

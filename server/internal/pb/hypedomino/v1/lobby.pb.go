@@ -175,6 +175,7 @@ const (
 	LobbyRefusal_LOBBY_REFUSAL_UNKNOWN_ACTION LobbyRefusal = 15
 	LobbyRefusal_LOBBY_REFUSAL_NOT_FRIEND     LobbyRefusal = 16
 	LobbyRefusal_LOBBY_REFUSAL_RANKED_BAN     LobbyRefusal = 17
+	LobbyRefusal_LOBBY_REFUSAL_CLOSED         LobbyRefusal = 18
 )
 
 // Enum value maps for LobbyRefusal.
@@ -198,6 +199,7 @@ var (
 		15: "LOBBY_REFUSAL_UNKNOWN_ACTION",
 		16: "LOBBY_REFUSAL_NOT_FRIEND",
 		17: "LOBBY_REFUSAL_RANKED_BAN",
+		18: "LOBBY_REFUSAL_CLOSED",
 	}
 	LobbyRefusal_value = map[string]int32{
 		"LOBBY_REFUSAL_UNSPECIFIED":      0,
@@ -218,6 +220,7 @@ var (
 		"LOBBY_REFUSAL_UNKNOWN_ACTION":   15,
 		"LOBBY_REFUSAL_NOT_FRIEND":       16,
 		"LOBBY_REFUSAL_RANKED_BAN":       17,
+		"LOBBY_REFUSAL_CLOSED":           18,
 	}
 )
 
@@ -685,7 +688,7 @@ const file_hypedomino_v1_lobby_proto_rawDesc = "" +
 	"\x17LOBBY_PHASE_UNSPECIFIED\x10\x00\x12\x15\n" +
 	"\x11LOBBY_PHASE_LOBBY\x10\x01\x12\x15\n" +
 	"\x11LOBBY_PHASE_TEAMS\x10\x02\x12\x15\n" +
-	"\x11LOBBY_PHASE_MATCH\x10\x03*\xb5\x04\n" +
+	"\x11LOBBY_PHASE_MATCH\x10\x03*\xcf\x04\n" +
 	"\fLobbyRefusal\x12\x1d\n" +
 	"\x19LOBBY_REFUSAL_UNSPECIFIED\x10\x00\x12\x1d\n" +
 	"\x19LOBBY_REFUSAL_UNAVAILABLE\x10\x01\x12\x1e\n" +
@@ -705,7 +708,8 @@ const file_hypedomino_v1_lobby_proto_rawDesc = "" +
 	"\x15LOBBY_REFUSAL_BLOCKED\x10\x0e\x12$\n" +
 	"\x1cLOBBY_REFUSAL_UNKNOWN_ACTION\x10\x0f\x1a\x02\b\x01\x12\x1c\n" +
 	"\x18LOBBY_REFUSAL_NOT_FRIEND\x10\x10\x12\x1c\n" +
-	"\x18LOBBY_REFUSAL_RANKED_BAN\x10\x11B\xc5\x01\n" +
+	"\x18LOBBY_REFUSAL_RANKED_BAN\x10\x11\x12\x18\n" +
+	"\x14LOBBY_REFUSAL_CLOSED\x10\x12B\xc5\x01\n" +
 	"\x11com.hypedomino.v1B\n" +
 	"LobbyProtoP\x01ZOgithub.com/Alievs-corp/hypedomino/server/internal/pb/hypedomino/v1;hypedominov1\xa2\x02\x03HXX\xaa\x02\rHypedomino.V1\xca\x02\rHypedomino\\V1\xe2\x02\x19Hypedomino\\V1\\GPBMetadata\xea\x02\x0eHypedomino::V1b\x06proto3"
 

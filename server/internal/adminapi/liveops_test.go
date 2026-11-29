@@ -95,3 +95,52 @@ func TestTheLiveopsKeysAreWholeNumbersFromZeroAndFollowTheRoleMatrix(t *testing.
 		t.Fatalf("refused publishes left entries: %v", entries)
 	}
 }
+
+func TestTheLiveopsFlagsAreListedPublishedNextToTheKeysAndShownInTheHistory(t *testing.T) {
+	a := newAPI(t)
+	a.create("leyla@example.com", rbac.LiveOps)
+	liveOps := a.signIn("leyla")
+	path := "/admin/config/liveops"
+
+	status, body := a.call("GET", path, liveOps, nil)
+	flags := body["flags"].([]any)
+	if status != http.StatusOK || len(flags) != 6 {
+		t.Fatalf("flags %d %v", status, body)
+	}
+	for index, key := range []string{"shop.enabled", "ranked.enabled", "friend_rooms.enabled", "promo_codes.enabled", "pass.enabled", "tutorial.enabled"} {
+		flag := flags[index].(map[string]any)
+		if flag["key"] != key || flag["type"] != "boolean" || flag["default"] != true || flag["value"] != true || flag["set"] != false || len(flag["platforms"].([]any)) != 0 {
+			t.Fatalf("flag %d %v, want %s on by default", index, flag, key)
+		}
+	}
+	values := map[string]any{
+		"ReviewSlaHours": 12,
+		"shop.enabled":   map[string]any{"value": false, "platforms": []string{"ios"}, "maxAppVersion": "1.4.0"},
+		"pass.enabled":   map[string]any{"value": false},
+	}
+	status, body = a.call("PUT", path, liveOps, map[string]any{"values": values, "reason": "shop broken on old ios builds"})
+	if value, set := ruleValue(t, body, "ReviewSlaHours"); status != http.StatusOK || body["config_version"] != float64(1) || value != 12 || !set {
+		t.Fatalf("publish %d %v", status, body)
+	}
+	shop, pass := body["flags"].([]any)[0].(map[string]any), body["flags"].([]any)[4].(map[string]any)
+	if shop["value"] != false || shop["set"] != true || shop["platforms"].([]any)[0] != "ios" || shop["maxAppVersion"] != "1.4.0" || shop["minAppVersion"] != "" || pass["value"] != false || pass["set"] != true {
+		t.Fatalf("published flags shop %v pass %v", shop, pass)
+	}
+	for name, entry := range map[string]any{
+		"bare boolean":     true,
+		"variant":          map[string]any{"value": "off"},
+		"unknown platform": map[string]any{"value": false, "platforms": []string{"web"}},
+	} {
+		status, body := a.call("PUT", path, liveOps, map[string]any{"values": map[string]any{"ranked.enabled": entry}, "reason": "tune"})
+		if status != http.StatusBadRequest || body["error"] != "invalid" {
+			t.Fatalf("%s: %d %v", name, status, body)
+		}
+	}
+	status, body = a.call("GET", path+"/history", liveOps, nil)
+	versions := body["versions"].([]any)
+	latest := versions[0].(map[string]any)
+	published := latest["flags"].(map[string]any)
+	if status != http.StatusOK || len(versions) != 1 || latest["values"].(map[string]any)["ReviewSlaHours"] != float64(12) || len(published) != 2 || published["shop.enabled"].(map[string]any)["maxAppVersion"] != "1.4.0" {
+		t.Fatalf("history %d %v", status, body)
+	}
+}

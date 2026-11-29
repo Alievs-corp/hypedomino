@@ -176,8 +176,12 @@ func (o Offer) Validate() error {
 	return o.validateSection()
 }
 
+func (o Offer) ForPass() bool {
+	return o.Kind == KindPass || o.Kind == KindPassLevels
+}
+
 func (o Offer) validateBundle() error {
-	if o.Kind == KindPass || o.Kind == KindPassLevels {
+	if o.ForPass() {
 		if o.Bundle.ID == "" {
 			return nil
 		}

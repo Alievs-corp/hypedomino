@@ -220,6 +220,13 @@ func build(ctx context.Context, config app.Config, logger *slog.Logger, sessions
 		current, _, _ := liveopsConfig.Current()
 		return current.FeatureFlags(platform, appVersion)
 	})
+	flags := func() liveops.Config {
+		current, _, _ := liveopsConfig.Current()
+		return current
+	}
+	sessions.FollowFlags(func(name string, platform pb.Platform, appVersion string) bool {
+		return flags().Enabled(name, platform, appVersion)
+	})
 	appealGrants := enableAppeals(a, pool, tokens, liveopsConfig, signIn, profiles, logger)
 	sessions.GrantAppeals(appealGrants)
 	unowned := risk.NewUnownedEquips(signals, config.Risk, systemClock{}, logger)
@@ -402,6 +409,7 @@ func build(ctx context.Context, config app.Config, logger *slog.Logger, sessions
 	passHandler := casualOnly(critical(pass.NewHandler(tokens, passes, logger, time.Now)))
 	a.Handle("/pass", passHandler)
 	a.Handle("/pass/", passHandler)
+	a.Handle("POST /pass/levels", liveops.Require(liveops.FlagPass, flags, passHandler))
 	medalRequests := medal.NewHandler(tokens, medals, logger, time.Now)
 	medalRequests.FlagUnowned(unowned)
 	medalHandler := critical(medalRequests)
@@ -415,6 +423,16 @@ func build(ctx context.Context, config app.Config, logger *slog.Logger, sessions
 	shopHandler.CloseCheckoutWhen(func() bool {
 		current, _, _ := controls.Current()
 		return current.PurchasesDisabled
+	})
+	shopHandler.RefuseDisabled(func(r *http.Request, offer string) (string, bool) {
+		current := flags()
+		switch {
+		case !current.EnabledFor(r, liveops.FlagShop):
+			return liveops.DisabledCode(liveops.FlagShop), true
+		case passOffer(offers, offer) && !current.EnabledFor(r, liveops.FlagPass):
+			return liveops.DisabledCode(liveops.FlagPass), true
+		}
+		return "", false
 	})
 	store := casualOnly(critical(shopHandler))
 	a.Handle("/shop", store)
@@ -463,7 +481,7 @@ func build(ctx context.Context, config app.Config, logger *slog.Logger, sessions
 		pool.Close()
 		return nil, nil, err
 	}
-	a.Handle("POST /promo/redeem", casualOnly(critical(promo.NewHandler(tokens, promos, logger, time.Now))))
+	a.Handle("POST /promo/redeem", liveops.Require(liveops.FlagPromoCodes, flags, casualOnly(critical(promo.NewHandler(tokens, promos, logger, time.Now)))))
 	return a, pool.Close, nil
 }
 
@@ -519,6 +537,15 @@ func integrityGate(config app.Config, handler *integrity.Handler, nonces *integr
 	handler.EnableAppAttest(verifier, keys, systemClock{})
 	gate.WithAppAttest(verifier, keys)
 	return gate, nil
+}
+
+func passOffer(offers *snapshot.Watcher[*shop.Catalog], id string) bool {
+	catalog, _, ok := offers.Current()
+	if !ok {
+		return false
+	}
+	offer, found := catalog.Offer(id)
+	return found && offer.ForPass()
 }
 
 func guarded(gate *integrity.Gate, verifier token.Verifier, purpose integrity.Purpose, next http.Handler) http.Handler {

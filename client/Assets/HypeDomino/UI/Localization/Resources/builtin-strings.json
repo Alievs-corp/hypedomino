@@ -70,6 +70,7 @@
     { "key": "lobby.room.refused.wrong_phase", "en": "This is not possible right now", "az": "Bu, hazırda mümkün deyil" },
     { "key": "lobby.room.refused.blocked", "en": "This player cannot be invited", "az": "Bu oyunçunu dəvət etmək olmur" },
     { "key": "lobby.room.refused.not_friend", "en": "Only friends can be invited", "az": "Yalnız dostları dəvət etmək olar" },
+    { "key": "lobby.room.refused.closed", "en": "Friend rooms are closed for now. Casual and ranked matches stay open", "az": "Dost otaqları hələlik bağlıdır. Casual və reytinq matçları açıqdır" },
     { "key": "lobby.room.refused.ranked_ban", "en": "You are banned from ranked play, so custom rooms are closed for you. Casual matches stay open", "az": "Reytinq oyunlarından ban olunmusan, ona görə custom otaqlar sənin üçün bağlıdır. Casual matçlar açıqdır" },
     { "key": "lobby.invite.share", "en": "Join my HypeDomino room: {link} (room code {code})", "az": "HypeDomino otağıma qoşul: {link} (otaq kodu {code})" },
     { "key": "lobby.queue.refused.ranked_ban", "en": "You are banned from ranked play for now. Casual matches stay open", "az": "Hələlik reytinq oyunlarından ban olunmusan. Casual matçlar açıqdır" },

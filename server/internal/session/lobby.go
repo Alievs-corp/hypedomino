@@ -10,6 +10,7 @@ import (
 
 	"github.com/Alievs-corp/hypedomino/server/internal/custom"
 	"github.com/Alievs-corp/hypedomino/server/internal/gateway"
+	"github.com/Alievs-corp/hypedomino/server/internal/liveops"
 	pb "github.com/Alievs-corp/hypedomino/server/internal/pb/hypedomino/v1"
 	"github.com/Alievs-corp/hypedomino/server/internal/room"
 	"github.com/Alievs-corp/hypedomino/server/internal/rules"
@@ -245,7 +246,12 @@ func (c *connection) explainBan(state *pb.LobbyState, err error) {
 	}
 }
 
+var friendRoomEntries = []pb.LobbyCommand{pb.LobbyCommand_LOBBY_COMMAND_CREATE, pb.LobbyCommand_LOBBY_COMMAND_JOIN, pb.LobbyCommand_LOBBY_COMMAND_START}
+
 func (c *connection) command(intent *pb.LobbyIntent) error {
+	if slices.Contains(friendRoomEntries, intent.GetCommand()) && !c.enabled(liveops.FlagFriendRooms) {
+		return refusalError(pb.LobbyRefusal_LOBBY_REFUSAL_CLOSED)
+	}
 	switch intent.GetCommand() {
 	case pb.LobbyCommand_LOBBY_COMMAND_CREATE:
 		return c.openCustomRoom(func() error { return c.enter(c.create) })

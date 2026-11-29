@@ -6,6 +6,7 @@ import (
 	"github.com/coder/websocket"
 
 	"github.com/Alievs-corp/hypedomino/server/internal/gateway"
+	"github.com/Alievs-corp/hypedomino/server/internal/liveops"
 	pb "github.com/Alievs-corp/hypedomino/server/internal/pb/hypedomino/v1"
 )
 
@@ -33,6 +34,8 @@ func (c *connection) join(intent *pb.JoinQueueIntent) *pb.QueueState {
 		return refused(pb.QueueRefusal_QUEUE_REFUSAL_IN_MATCH)
 	case c.manager.queue == nil:
 		return refused(pb.QueueRefusal_QUEUE_REFUSAL_UNAVAILABLE)
+	case intent.GetQueue() == pb.QueueKind_QUEUE_KIND_RANKED && !c.enabled(liveops.FlagRanked):
+		return refused(pb.QueueRefusal_QUEUE_REFUSAL_RANKED_CLOSED)
 	}
 	if refusal := c.matchIntegrity(intent); refusal != pb.QueueRefusal_QUEUE_REFUSAL_UNSPECIFIED {
 		return refused(refusal)

@@ -1,7 +1,10 @@
 package liveops
 
 import (
+	"encoding/json"
 	"errors"
+	"net/http"
+	"net/http/httptest"
 	"slices"
 	"testing"
 
@@ -24,9 +27,16 @@ func testFlags() []Flag {
 	}
 }
 
-func TestTheShippedFlagCatalogIsEmptyAndConsistent(t *testing.T) {
-	if len(Flags()) != 0 {
-		t.Fatalf("flags %v, the mechanism ships with no flag keys (owner decision 2026-11-29)", Flags())
+func TestTheShippedFlagsAreTheSixKillSwitchesAndConsistent(t *testing.T) {
+	var names []string
+	for _, flag := range Flags() {
+		names = append(names, flag.Name)
+		if !flag.Boolean() || !flag.Default.Enabled {
+			t.Errorf("flag %s is %+v, every kill switch is boolean with default true (owner decision 2026-11-29)", flag.Name, flag)
+		}
+	}
+	if want := []string{"shop.enabled", "ranked.enabled", "friend_rooms.enabled", "promo_codes.enabled", "pass.enabled", "tutorial.enabled"}; !slices.Equal(names, want) {
+		t.Fatalf("flags %v, want %v", names, want)
 	}
 	for _, catalog := range [][]Flag{Flags(), testFlags()} {
 		for index, flag := range catalog {
@@ -86,13 +96,127 @@ func TestFlagEntriesAreCheckedAgainstTheCatalog(t *testing.T) {
 	}
 }
 
-func TestTheShippedCatalogRefusesEveryFlagEntry(t *testing.T) {
+func TestTheShippedCatalogTakesTheKillSwitchesOnly(t *testing.T) {
 	if _, err := Parse([]byte(`{"NewShop": {"value": true}}`)); !errors.Is(err, ErrInvalid) {
 		t.Fatalf("a flag entry outside the catalog was accepted: %v", err)
 	}
-	set := Config{}.FeatureFlags(pb.Platform_PLATFORM_ANDROID, "1.0.0")
-	if set == nil || len(set.GetFlags()) != 0 {
-		t.Fatalf("the hello carries an empty flag set until a flag key exists: %v", set)
+	if _, err := Parse([]byte(`{"shop.enabled": {"value": "off"}}`)); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("a kill switch took a variant: %v", err)
+	}
+	config, err := ParseConfig([]byte(`{"shop.enabled": {"value": false, "platforms": ["ios"]}, "tutorial.enabled": {"value": false}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := &pb.FeatureFlagSet{Flags: []*pb.FeatureFlag{{Key: FlagShop, Enabled: false}, {Key: FlagRanked, Enabled: true}, {Key: FlagFriendRooms, Enabled: true}, {Key: FlagPromoCodes, Enabled: true}, {Key: FlagPass, Enabled: true}, {Key: FlagTutorial, Enabled: false}}}
+	if got := config.FeatureFlags(pb.Platform_PLATFORM_IOS, "1.0.0"); !proto.Equal(got, want) {
+		t.Errorf("ios hello flags %v, want %v", got, want)
+	}
+	want.Flags[0].Enabled = true
+	if got := config.FeatureFlags(pb.Platform_PLATFORM_ANDROID, "1.0.0"); !proto.Equal(got, want) {
+		t.Errorf("android hello flags %v, want %v", got, want)
+	}
+	for _, flag := range (Config{}).FeatureFlags(pb.Platform_PLATFORM_ANDROID, "1.0.0").GetFlags() {
+		if !flag.GetEnabled() {
+			t.Errorf("%s is off before any publish", flag.GetKey())
+		}
+	}
+}
+
+func TestEnabledResolvesAKillSwitchForTheClient(t *testing.T) {
+	config, err := ParseConfig([]byte(`{"ranked.enabled": {"value": false, "platforms": ["android"], "maxAppVersion": "1.4.0"}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	tests := []struct {
+		name     string
+		flag     string
+		platform pb.Platform
+		version  string
+		want     bool
+	}{
+		{"inside the audience", FlagRanked, pb.Platform_PLATFORM_ANDROID, "1.3.0", false},
+		{"newer version", FlagRanked, pb.Platform_PLATFORM_ANDROID, "1.5.0", true},
+		{"other platform", FlagRanked, pb.Platform_PLATFORM_IOS, "1.3.0", true},
+		{"flag not published", FlagShop, pb.Platform_PLATFORM_ANDROID, "1.3.0", true},
+		{"unknown flag", "chat.enabled", pb.Platform_PLATFORM_ANDROID, "1.3.0", false},
+	}
+	for _, test := range tests {
+		if got := config.Enabled(test.flag, test.platform, test.version); got != test.want {
+			t.Errorf("%s: %v, want %v", test.name, got, test.want)
+		}
+	}
+}
+
+func TestEnabledForReadsTheAudienceFromTheRequestHeaders(t *testing.T) {
+	config, err := ParseConfig([]byte(`{"shop.enabled": {"value": false, "platforms": ["ios"]}, "pass.enabled": {"value": true, "platforms": ["ios"]}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	request := func(platform, version string) *http.Request {
+		r := httptest.NewRequest(http.MethodPost, "/shop/buy", nil)
+		if platform != "" {
+			r.Header.Set(PlatformHeader, platform)
+		}
+		if version != "" {
+			r.Header.Set(AppVersionHeader, version)
+		}
+		return r
+	}
+	tests := []struct {
+		name    string
+		config  Config
+		request *http.Request
+		flag    string
+		want    bool
+	}{
+		{"published off for this platform", config, request("ios", "1.0.0"), FlagShop, false},
+		{"published off for another platform", config, request("android", "1.0.0"), FlagShop, true},
+		{"no platform header fails closed", config, request("", ""), FlagShop, false},
+		{"unknown platform fails closed", config, request("web", "1.0.0"), FlagShop, false},
+		{"no platform header and a published on", config, request("", ""), FlagPass, true},
+		{"no platform header and nothing published", config, request("", ""), FlagRanked, true},
+		{"nothing published at all", Config{}, request("", ""), FlagShop, true},
+		{"unknown flag", Config{}, request("ios", "1.0.0"), "chat.enabled", false},
+	}
+	for _, test := range tests {
+		if got := test.config.EnabledFor(test.request, test.flag); got != test.want {
+			t.Errorf("%s: %v, want %v", test.name, got, test.want)
+		}
+	}
+}
+
+func TestRequireRefusesARequestWhileItsFlagIsOff(t *testing.T) {
+	config, err := ParseConfig([]byte(`{"promo_codes.enabled": {"value": false}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	reached := 0
+	next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { reached++ })
+	for flag, want := range map[string]string{FlagPromoCodes: "promo_codes.disabled", FlagShop: ""} {
+		recorder := httptest.NewRecorder()
+		r := httptest.NewRequest(http.MethodPost, "/promo/redeem", nil)
+		r.Header.Set(PlatformHeader, "android")
+		Require(flag, func() Config { return config }, next).ServeHTTP(recorder, r)
+		if want == "" {
+			if recorder.Code != http.StatusOK {
+				t.Errorf("%s open: status %d", flag, recorder.Code)
+			}
+			continue
+		}
+		var body struct {
+			Error string `json:"error"`
+		}
+		if err := json.Unmarshal(recorder.Body.Bytes(), &body); err != nil || recorder.Code != http.StatusServiceUnavailable || body.Error != want {
+			t.Errorf("%s off: status %d body %s", flag, recorder.Code, recorder.Body)
+		}
+	}
+	if reached != 1 {
+		t.Errorf("next reached %d times, want once", reached)
+	}
+	for flag, want := range map[string]string{FlagShop: "shop.disabled", FlagFriendRooms: "friend_rooms.disabled", FlagPass: "pass.disabled"} {
+		if got := DisabledCode(flag); got != want {
+			t.Errorf("DisabledCode(%s) = %s, want %s", flag, got, want)
+		}
 	}
 }
 

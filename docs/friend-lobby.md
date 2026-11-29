@@ -49,6 +49,7 @@ Owner decision 2026-11-29 (#852 item 4, for #154 and #279): the invite link of a
 - Membership, leadership, seats, mode, the start and the return to the lobby are server state; the client sends intents only (CLAUDE.md, zero trust).
 - Emoji are relayed, not trusted: ownership is checked on every intent.
 - A member whose match has not ended cannot join another room or queue (R-58).
+- While the `friend_rooms.enabled` flag is off for the player (`docs/admin.md` 5.14), `CREATE`, `JOIN` and `START` are refused `CLOSED`; a custom match already started finishes. The client then hides the room entry and drops a room link instead of holding it.
 - Nothing in a custom room grants coins, pass XP, missions, medals or rating (R-55, `docs/economy.md` 2.1).
 - Protocol: `LobbyIntent`, `LobbyState`, `LobbyRelay` and `LobbyInvite` (`proto/README.md`). A member's emoji and mute come from their loadout when they create or join the room. The lobby has no actions: `LOBBY_COMMAND_ACT` and the `action` fields are deprecated and unused, and an `ACT` intent is refused like any unknown command. An in-game invite goes only to a friend. A member who disconnects outside a match leaves the room; during a custom match they keep their place until the reconnect grace ends. A seat left by a disconnected or removed player is played by the bot at the casual bot level of the matchmaking config (R-52, R-55).
 - Rooms live on the node that created them, and the room code is unique across nodes. A player connected to another node who joins by code is moved to the room's node: the server closes the connection, the client reconnects as after any drop and arrives in the room with its `LobbyState`. In-game invites reach the friend on whichever node they are connected to (`server/README.md`, Cluster).
@@ -75,6 +76,7 @@ A refused command comes back as the `LobbyRefusal` of the `LobbyState`, and the 
 | `WRONG_PHASE` | `lobby.room.refused.wrong_phase` | Bu, hazırda mümkün deyil | This is not possible right now |
 | `BLOCKED` | `lobby.room.refused.blocked` | Bu oyunçunu dəvət etmək olmur | This player cannot be invited |
 | `NOT_FRIEND` | `lobby.room.refused.not_friend` | Yalnız dostları dəvət etmək olar | Only friends can be invited |
+| `CLOSED` | `lobby.room.refused.closed` | Dost otaqları hələlik bağlıdır. Casual və reytinq matçları açıqdır | Friend rooms are closed for now. Casual and ranked matches stay open |
 | `RANKED_BAN` | `lobby.room.refused.ranked_ban` | Reytinq oyunlarından ban olunmusan, ona görə custom otaqlar sənin üçün bağlıdır. Casual matçlar açıqdır | You are banned from ranked play, so custom rooms are closed for you. Casual matches stay open |
 | Any other refusal, including the deprecated `UNKNOWN_ACTION` | `notice.generic` | Nəsə alınmadı. Yenidən cəhd et | Something went wrong. Try again |
 

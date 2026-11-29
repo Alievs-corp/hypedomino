@@ -59,7 +59,7 @@ namespace Hypedomino.V1 {
             "QU5EX1JFUVVFU1RfU0VBVBALEhUKEUxPQkJZX0NPTU1BTkRfQUREEAwqbgoK",
             "TG9iYnlQaGFzZRIbChdMT0JCWV9QSEFTRV9VTlNQRUNJRklFRBAAEhUKEUxP",
             "QkJZX1BIQVNFX0xPQkJZEAESFQoRTE9CQllfUEhBU0VfVEVBTVMQAhIVChFM",
-            "T0JCWV9QSEFTRV9NQVRDSBADKrUECgxMb2JieVJlZnVzYWwSHQoZTE9CQllf",
+            "T0JCWV9QSEFTRV9NQVRDSBADKs8ECgxMb2JieVJlZnVzYWwSHQoZTE9CQllf",
             "UkVGVVNBTF9VTlNQRUNJRklFRBAAEh0KGUxPQkJZX1JFRlVTQUxfVU5BVkFJ",
             "TEFCTEUQARIeChpMT0JCWV9SRUZVU0FMX1VOS05PV05fQ09ERRACEhwKGExP",
             "QkJZX1JFRlVTQUxfTk9UX0xFQURFUhADEhwKGExPQkJZX1JFRlVTQUxfU0VB",
@@ -72,11 +72,12 @@ namespace Hypedomino.V1 {
             "T05HX1BIQVNFEA0SGQoVTE9CQllfUkVGVVNBTF9CTE9DS0VEEA4SJAocTE9C",
             "QllfUkVGVVNBTF9VTktOT1dOX0FDVElPThAPGgIIARIcChhMT0JCWV9SRUZV",
             "U0FMX05PVF9GUklFTkQQEBIcChhMT0JCWV9SRUZVU0FMX1JBTktFRF9CQU4Q",
-            "EULFAQoRY29tLmh5cGVkb21pbm8udjFCCkxvYmJ5UHJvdG9QAVpPZ2l0aHVi",
-            "LmNvbS9BbGlldnMtY29ycC9oeXBlZG9taW5vL3NlcnZlci9pbnRlcm5hbC9w",
-            "Yi9oeXBlZG9taW5vL3YxO2h5cGVkb21pbm92MaICA0hYWKoCDUh5cGVkb21p",
-            "bm8uVjHKAg1IeXBlZG9taW5vXFYx4gIZSHlwZWRvbWlub1xWMVxHUEJNZXRh",
-            "ZGF0YeoCDkh5cGVkb21pbm86OlYxYgZwcm90bzM="));
+            "ERIYChRMT0JCWV9SRUZVU0FMX0NMT1NFRBASQsUBChFjb20uaHlwZWRvbWlu",
+            "by52MUIKTG9iYnlQcm90b1ABWk9naXRodWIuY29tL0FsaWV2cy1jb3JwL2h5",
+            "cGVkb21pbm8vc2VydmVyL2ludGVybmFsL3BiL2h5cGVkb21pbm8vdjE7aHlw",
+            "ZWRvbWlub3YxogIDSFhYqgINSHlwZWRvbWluby5WMcoCDUh5cGVkb21pbm9c",
+            "VjHiAhlIeXBlZG9taW5vXFYxXEdQQk1ldGFkYXRh6gIOSHlwZWRvbWlubzo6",
+            "VjFiBnByb3RvMw=="));
       descriptor = pbr::FileDescriptor.FromGeneratedCode(descriptorData,
           new pbr::FileDescriptor[] { global::Hypedomino.V1.MatchReflection.Descriptor, global::Hypedomino.V1.QueueReflection.Descriptor, },
           new pbr::GeneratedClrTypeInfo(new[] {typeof(global::Hypedomino.V1.LobbyCommand), typeof(global::Hypedomino.V1.LobbyPhase), typeof(global::Hypedomino.V1.LobbyRefusal), }, null, new pbr::GeneratedClrTypeInfo[] {
@@ -135,6 +136,7 @@ namespace Hypedomino.V1 {
     [pbr::OriginalName("LOBBY_REFUSAL_UNKNOWN_ACTION")] UnknownAction = 15,
     [pbr::OriginalName("LOBBY_REFUSAL_NOT_FRIEND")] NotFriend = 16,
     [pbr::OriginalName("LOBBY_REFUSAL_RANKED_BAN")] RankedBan = 17,
+    [pbr::OriginalName("LOBBY_REFUSAL_CLOSED")] Closed = 18,
   }
 
   #endregion
