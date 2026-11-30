@@ -10,12 +10,14 @@ namespace HypeDomino.Net.Api
         readonly string baseUrl;
         readonly int timeoutSeconds;
         readonly TlsPins pins;
+        readonly IReadOnlyList<ApiHeader> buildHeaders;
 
-        public UnityHttpTransport(string baseUrl, int timeoutSeconds, TlsPins pins)
+        public UnityHttpTransport(string baseUrl, int timeoutSeconds, TlsPins pins, IReadOnlyList<ApiHeader> buildHeaders = null)
         {
             this.baseUrl = baseUrl;
             this.timeoutSeconds = timeoutSeconds;
             this.pins = pins;
+            this.buildHeaders = buildHeaders;
         }
 
         public void Post(string path, string json, Action<HttpReply> done) => Send("POST", path, json, null, null, null, done);
@@ -25,7 +27,7 @@ namespace HypeDomino.Net.Api
 
         public void Send(string method, string pathAndQuery, string body, string authorization, string mac, IReadOnlyList<ApiHeader> headers, Action<HttpReply> done)
         {
-            var plan = HttpExchange.Plan(baseUrl, method, pathAndQuery, body, authorization, mac, headers);
+            var plan = HttpExchange.Plan(baseUrl, method, pathAndQuery, body, authorization, mac, headers, buildHeaders);
             var request = new UnityWebRequest(plan.Url, plan.Method, new DownloadHandlerBuffer(), null) { timeout = timeoutSeconds };
             if (!pins.IsOff) request.certificateHandler = new PinnedCertificateHandler(pins);
             if (plan.Body != null) request.uploadHandler = new UploadHandlerRaw(plan.Body);

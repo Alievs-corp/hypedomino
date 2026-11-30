@@ -2,17 +2,21 @@ import { adminApi } from "@/admin/api";
 import { canView } from "@/admin/navigation";
 import { currentAdmin } from "@/admin/session";
 import {
+  funnelSteps,
   kpisCsv,
   kpisCsvFileName,
   latestRetention,
   matchModes,
   matchRows,
+  maxFunnelDays,
   maxWeeks,
+  reportFunnelDays,
   reportWeeks,
   retentionPercent,
   totalMatches,
   type ActiveDay,
   type Cohort,
+  type Funnel,
   type KpiReport,
   type Retention,
 } from "@/analytics/kpis";
@@ -21,7 +25,7 @@ import type { Translate } from "@/i18n/translate";
 
 export const dynamic = "force-dynamic";
 
-export default async function KpisPage({ searchParams }: { searchParams: Promise<{ weeks?: string }> }) {
+export default async function KpisPage({ searchParams }: { searchParams: Promise<{ weeks?: string; funnelDays?: string }> }) {
   const t = await serverTranslator();
   const admin = await currentAdmin();
   if (!admin) {
@@ -30,8 +34,10 @@ export default async function KpisPage({ searchParams }: { searchParams: Promise
   if (!canView(admin.permissions, "dashboards")) {
     return <Notice text={t("auth.forbidden")} />;
   }
-  const weeks = reportWeeks((await searchParams).weeks);
-  const response = await adminApi<KpiReport>("GET", `/admin/analytics/kpis?weeks=${weeks}`);
+  const params = await searchParams;
+  const weeks = reportWeeks(params.weeks);
+  const funnelDays = reportFunnelDays(params.funnelDays);
+  const response = await adminApi<KpiReport>("GET", `/admin/analytics/kpis?weeks=${weeks}&funnelDays=${funnelDays}`);
   if (response.status !== 200) {
     return <Notice text={t("kpis.load_failed")} />;
   }
@@ -47,6 +53,10 @@ export default async function KpisPage({ searchParams }: { searchParams: Promise
           {t("kpis.weeks")}
           <input name="weeks" type="number" min={1} max={maxWeeks} defaultValue={weeks} className="w-24 rounded-md bg-surface px-3 py-1 text-text-primary" />
         </label>
+        <label className="flex flex-col gap-1 text-sm text-text-secondary">
+          {t("kpis.funnel_days")}
+          <input name="funnelDays" type="number" min={1} max={maxFunnelDays} defaultValue={funnelDays} className="w-24 rounded-md bg-surface px-3 py-1 text-text-primary" />
+        </label>
         <button type="submit" className="rounded-md bg-primary px-4 py-2 text-on-primary">
           {t("kpis.show")}
         </button>
@@ -56,6 +66,7 @@ export default async function KpisPage({ searchParams }: { searchParams: Promise
       </form>
       <Cards t={t} report={report} />
       <Cohorts t={t} title={t("kpis.weekly_cohorts")} cohorts={report.weeklyCohorts} />
+      <Funnels t={t} report={report} />
       <Matches t={t} report={report} />
       <ActiveAccounts t={t} report={report} />
       <Cohorts t={t} title={t("kpis.daily_cohorts")} cohorts={report.dailyCohorts} />
@@ -136,6 +147,49 @@ function Cohorts({ t, title, cohorts }: { t: Translate; title: string; cohorts: 
         </tbody>
       </table>
     </section>
+  );
+}
+
+function Funnels({ t, report }: { t: Translate; report: KpiReport }) {
+  return (
+    <section className="flex flex-col gap-2">
+      <h2 className="text-lg font-semibold">{t("kpis.funnel")}</h2>
+      <p className="text-sm text-text-secondary">{t("kpis.funnel_explain")}</p>
+      <p className="text-sm text-text-secondary">
+        {t("kpis.funnel_days")}: {t.number(report.funnelDays)}
+      </p>
+      <table className="w-full text-left text-sm">
+        <thead className="text-text-muted">
+          <tr>
+            <th className="py-2">{t("kpis.cohort_start")}</th>
+            <th className="py-2">{t("kpis.funnel.install")}</th>
+            <th className="py-2">{t("kpis.funnel.login")}</th>
+            <th className="py-2">{t("kpis.funnel.first_match")}</th>
+            <th className="py-2">{t("kpis.funnel.purchase")}</th>
+            <th className="py-2">{t("kpis.funnel.state")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {report.weeklyFunnels.map((funnel) => (
+            <FunnelRow key={funnel.start} t={t} funnel={funnel} />
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
+function FunnelRow({ t, funnel }: { t: Translate; funnel: Funnel }) {
+  return (
+    <tr>
+      <td className="py-1 font-mono">{funnel.start}</td>
+      {funnelSteps(funnel).map(({ step, accounts, percent }) => (
+        <td key={step} className="py-1">
+          {step === "install" ? t.number(accounts) : `${t.number(accounts)} (${share(t, percent)})`}
+        </td>
+      ))}
+      <td className="py-1">{funnel.final ? t("kpis.funnel.final") : t("kpis.funnel.in_progress")}</td>
+    </tr>
   );
 }
 

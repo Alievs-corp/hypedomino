@@ -1,3 +1,4 @@
+using HypeDomino.Core.Config;
 using HypeDomino.Game.Shop;
 using HypeDomino.UI.Screens;
 using HypeDomino.UI.Tokens;
@@ -28,7 +29,7 @@ namespace HypeDomino.Game.Screens
             var timeLeft = PlainUi.Text(column, TokenTextStyle.Caption);
             var offers = PlainUi.List(column);
             var message = PlainUi.Text(column, TokenTextStyle.Body);
-            host.PushButton(column, PromoScreens.NavKey, host.Promo);
+            host.Sections.Show(host.PushButton(column, PromoScreens.NavKey, host.Promo).gameObject, FeatureFlagKeys.PromoCodes);
             var preview = PlainUi.Column(column);
             var title = PlainUi.Text(preview.transform, TokenTextStyle.Title);
             var price = PlainUi.Text(preview.transform, TokenTextStyle.Counter);

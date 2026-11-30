@@ -58,15 +58,20 @@ type Report struct {
 	ActiveAccounts []ActiveDay `json:"activeAccounts"`
 	DailyCohorts   []Cohort    `json:"dailyCohorts"`
 	WeeklyCohorts  []Cohort    `json:"weeklyCohorts"`
+	FunnelDays     int         `json:"funnelDays"`
+	WeeklyFunnels  []Funnel    `json:"weeklyFunnels"`
 }
 
-func Build(ctx context.Context, db Querier, now time.Time, weeks int) (Report, error) {
+func Build(ctx context.Context, db Querier, now time.Time, weeks, funnelDays int) (Report, error) {
 	if weeks < 1 || weeks > MaxWeeks {
 		return Report{}, ErrInvalidWeeks
 	}
+	if funnelDays < 1 || funnelDays > MaxFunnelDays {
+		return Report{}, ErrInvalidFunnelDays
+	}
 	today := matchreward.EconomyDay(now)
 	from := WeekStart(today).Add(-time.Duration(weeks-1) * week)
-	report := Report{From: date(from), To: date(today)}
+	report := Report{From: date(from), To: date(today), FunnelDays: funnelDays}
 	matches, err := completedMatches(ctx, db, from, today)
 	if err != nil {
 		return report, err
@@ -83,6 +88,11 @@ func Build(ctx context.Context, db Querier, now time.Time, weeks int) (Report, e
 	}
 	report.DailyCohorts = DailyCohorts(counts, from, today)
 	report.WeeklyCohorts = WeeklyCohorts(counts, from, today)
+	funnels, err := funnelCounts(ctx, db, from, today, funnelDays)
+	if err != nil {
+		return report, err
+	}
+	report.WeeklyFunnels = WeeklyFunnels(funnels, from, today, funnelDays)
 	return report, nil
 }
 
