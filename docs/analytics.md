@@ -34,7 +34,7 @@ Where the client tracks them (`Game/Analytics/AppAnalytics`, `Game/Profile/Nickn
 - `app_open`: once per app run, on the first frame the queue holds the `analytics` consent. Consent is known only after the account's choices are read, so the event cannot fire at the first frame of the run. A withdrawal and a new grant in the same run do not track it again; the new analytics id gets its first `app_open` on the next run.
 - `sign_in`: when a provider sign-in (`AuthSession.SignIn`) ends signed in, labeled `google` or `apple` (`AuthSession.ProviderName`). Resuming a stored session is not a sign-in. A sign-in on a fresh install happens before the account's consent is read, so it is dropped unless the queue already holds consent from earlier in the run.
 - `nickname_set`: when the server accepts a nickname save (`NicknameSaver`, `PUT /profile/nickname`). The nickname itself is never tracked.
-- `screen_view`: every time a screen becomes the top screen of the screen stack (`ScreenStack.TopShown`): a state screen shown for a new app state, a screen opened from the lobby or another screen, and the screen revealed again by Back. A screen that is already the top is not tracked again: a new app state with the same screen, opening a screen already on the stack, and Back on the root screen track nothing. The match has no screen on the stack and tracks none. The label is the screen's id (owner decision of 2026-11-28), its screen name in snake_case (`ScreenViewIds.Of`), and `ScreenHost` gives each screen its id when it builds it:
+- `screen_view`: every time a screen becomes the top screen of the screen stack (`ScreenStack.TopShown`): a state screen shown for a new app state, a screen opened from the lobby or another screen, and the screen revealed again by Back. A screen that is already the top is not tracked again: a new app state with the same screen, opening a screen already on the stack, and Back on the root screen track nothing. The match has no screen on the stack and tracks none; the match result screen opens over it when the match finishes. The label is the screen's id (owner decision of 2026-11-28), its screen name in snake_case (`ScreenViewIds.Of`), and `ScreenHost` gives each screen its id when it builds it:
 
   | Screen id | Screen |
   |---|---|
@@ -44,6 +44,7 @@ Where the client tracks them (`Game/Analytics/AppAnalytics`, `Game/Profile/Nickn
   | `update_required` | Update required notice (app state `UpdateRequired`) |
   | `maintenance` | Maintenance notice (app state `Maintenance`) |
   | `privacy_notice` | First-launch privacy notice |
+  | `match_result` | Match result, opened over the finished match |
   | `pass` | Pass |
   | `promo` | Promo code |
   | `shop` | Shop |
