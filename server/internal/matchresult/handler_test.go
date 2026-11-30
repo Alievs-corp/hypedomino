@@ -53,17 +53,17 @@ func call(t *testing.T, reader matchresult.Reader, path, access string) (int, st
 func TestTheResultRouteAnswersTheCallersOwnSeat(t *testing.T) {
 	reader := &fakeReader{result: matchresult.Result{
 		Match: ranked, Kind: "ranked", Result: "win", Pending: []string{"rating"}, RetryAfterMs: 2000,
-		Coins: matchresult.Coins{Match: 30, FirstWin: 100}, PassXP: 40,
+		Coins: matchresult.Coins{Match: 30, FirstWin: 100}, PassXP: 40, XP: 60,
 		Missions: []matchresult.Mission{{Mission: "mission.win_3", Period: "2026-11-03", Coins: 50, PassXP: 20, Medals: []string{}}},
 	}}
 	status, body := call(t, reader, "/matches/"+ranked+"/result", "access:acc-1")
-	want := `{"match":"` + ranked + `","kind":"ranked","result":"win","pending":["rating"],"retry_after_ms":2000,"coins":{"match":30,"first_win":100},"pass_xp":40,"missions":[{"mission":"mission.win_3","period":"2026-11-03","coins":50,"pass_xp":20,"medals":[]}],"rating":null}`
+	want := `{"match":"` + ranked + `","kind":"ranked","result":"win","pending":["rating"],"retry_after_ms":2000,"coins":{"match":30,"first_win":100},"pass_xp":40,"xp":60,"missions":[{"mission":"mission.win_3","period":"2026-11-03","coins":50,"pass_xp":20,"medals":[]}],"rating":null}`
 	if status != http.StatusOK || body != want || reader.account != "acc-1" || reader.match != ranked {
 		t.Fatalf("result %d %s (asked %s for %s)", status, body, reader.account, reader.match)
 	}
 	reader.result = matchresult.Result{Match: ranked, Kind: "ranked", Result: "loss", Pending: []string{}, Missions: []matchresult.Mission{}, Rating: &matchresult.RatingChange{LPDelta: -18, RankBefore: "Gold II", LPBefore: 10, RankAfter: "Gold III", LPAfter: 92}}
 	_, body = call(t, reader, "/matches/"+ranked+"/result", "access:acc-1")
-	if want := `"pending":[],"coins":{"match":0,"first_win":0},"pass_xp":0,"missions":[],"rating":{"placement":false,"lp_delta":-18,"rank_before":"Gold II","lp_before":10,"rank_after":"Gold III","lp_after":92}}`; !strings.HasSuffix(body, want) || strings.Contains(body, "retry_after_ms") {
+	if want := `"pending":[],"coins":{"match":0,"first_win":0},"pass_xp":0,"xp":0,"missions":[],"rating":{"placement":false,"lp_delta":-18,"rank_before":"Gold II","lp_before":10,"rank_after":"Gold III","lp_after":92}}`; !strings.HasSuffix(body, want) || strings.Contains(body, "retry_after_ms") {
 		t.Fatalf("final result %s", body)
 	}
 }

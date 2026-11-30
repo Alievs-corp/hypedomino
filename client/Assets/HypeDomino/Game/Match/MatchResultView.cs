@@ -16,6 +16,7 @@ namespace HypeDomino.Game.Match
         [SerializeField] TMP_Text hands;
         [SerializeField] TMP_Text coins;
         [SerializeField] TMP_Text passXp;
+        [SerializeField] TMP_Text xp;
         [SerializeField] TMP_Text lp;
         [SerializeField] Button playAgain;
         [SerializeField] Button backToLobby;
@@ -28,7 +29,7 @@ namespace HypeDomino.Game.Match
             delta > 0 ? Gain + MessageFormat.Number(delta, language) : MessageFormat.Number(delta, language);
 
         public void Configure(TMP_Text titleText, TMP_Text myScoreText, TMP_Text theirScoreText, TMP_Text handsText, TMP_Text coinsText, TMP_Text passXpText,
-            TMP_Text lpText, Button playAgainButton, Button backToLobbyButton, Action showScreen)
+            TMP_Text xpText, TMP_Text lpText, Button playAgainButton, Button backToLobbyButton, Action showScreen)
         {
             Unbind();
             title = titleText;
@@ -37,6 +38,7 @@ namespace HypeDomino.Game.Match
             hands = handsText;
             coins = coinsText;
             passXp = passXpText;
+            xp = xpText;
             lp = lpText;
             playAgain = playAgainButton;
             backToLobby = backToLobbyButton;
@@ -103,6 +105,8 @@ namespace HypeDomino.Game.Match
             Show(coins, coinsShown, coinsShown ? MessageFormat.Number(rewards.MatchCoins + rewards.FirstWinCoins, language) : null);
             var passXpShown = rewards != null && !rewards.IsPending(MatchRewardParts.PassXp);
             Show(passXp, passXpShown, passXpShown ? MessageFormat.Number(rewards.PassXp, language) : null);
+            var xpShown = rewards != null && rewards.HasXp && !rewards.IsPending(MatchRewardParts.Xp);
+            Show(xp, xpShown, xpShown ? MessageFormat.Number(rewards.Xp, language) : null);
             var lpShown = rewards != null && !rewards.IsPending(MatchRewardParts.Rating) && rewards.HasRating && !rewards.Rating.Placement;
             Show(lp, lpShown, lpShown ? LpDeltaText(rewards.Rating.LpDelta, language) : null);
         }
