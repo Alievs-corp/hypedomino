@@ -1,10 +1,12 @@
 using System.Collections;
+using Google.Protobuf;
 using HypeDomino.Content;
 using HypeDomino.Game;
 using HypeDomino.Game.FriendLobby;
 using HypeDomino.Game.Inventory;
 using HypeDomino.Game.Lobby;
 using HypeDomino.Game.Login;
+using HypeDomino.Game.Match;
 using HypeDomino.Game.Medals;
 using HypeDomino.Game.Missions;
 using HypeDomino.Game.Pass;
@@ -15,6 +17,7 @@ using HypeDomino.Game.Ranking;
 using HypeDomino.Game.Screens;
 using HypeDomino.Game.Shop;
 using HypeDomino.Game.Tutorial;
+using HypeDomino.Net;
 using HypeDomino.UI.Audio;
 using HypeDomino.UI.Cosmetics;
 using HypeDomino.UI.Graphics;
@@ -50,6 +53,10 @@ namespace HypeDomino.Tests.PlayMode
         const int ProfileLabels = 9;
         static readonly string[] NoLocales = { };
         static readonly int[] Panel120 = { 60, 120 };
+        const string ResultMatchId = "0b9f6c1e-4d2a-4f61-9a57-3c8e2d7b5a10";
+        const string ResultCoinsOnlyJson = @"{""match"":""" + ResultMatchId + @""",""kind"":""ranked"",""result"":""win"",""pending"":[""rating"",""pass_xp"",""missions""],""retry_after_ms"":2000,""coins"":{""match"":30,""first_win"":100},""pass_xp"":0,""missions"":[],""rating"":null}";
+        const string ResultCompleteJson = @"{""match"":""" + ResultMatchId + @""",""kind"":""ranked"",""result"":""win"",""pending"":[],""coins"":{""match"":30,""first_win"":100},""pass_xp"":40,""missions"":[],""rating"":{""placement"":false,""lp_delta"":21,""rank_before"":""Gold III"",""lp_before"":90,""rank_after"":""Gold II"",""lp_after"":11}}";
+        static readonly string[] RewardKeys = { MatchResultScreens.CoinsKey, MatchResultScreens.PassXpKey, MatchResultScreens.LpKey };
 
         sealed class SizedStore : ICacheStore
         {
@@ -790,6 +797,158 @@ namespace HypeDomino.Tests.PlayMode
 
             CollectionAssert.AreEqual(new[] { PolicyUrl, TermsUrl }, opened);
         }
+
+        [Test]
+        public void TheMatchResultScreenHasItsScreenViewId()
+        {
+            Assert.AreEqual("match_result", host.ScreenIdOf(host.Result));
+        }
+
+        [Test]
+        public void TheMatchResultScreenBuildsWithItsViewAndEveryLabelShowsItsString()
+        {
+            var screen = host.Result;
+
+            Assert.IsNotNull(screen.GetComponent<MatchResultView>());
+            Assert.IsFalse(screen.IsShown);
+            Assert.AreEqual(2, screen.GetComponentsInChildren<Button>(true).Length);
+            AssertEveryLabelShowsItsString(screen, MatchResultScreens.MyScoreKey, MatchResultScreens.TheirScoreKey, MatchResultScreens.HandsKey,
+                MatchResultScreens.CoinsKey, MatchResultScreens.PassXpKey, MatchResultScreens.LpKey, MatchResultKeys.PlayAgain, MatchResultKeys.BackToLobby);
+            foreach (var key in RewardKeys) Assert.IsFalse(RowOf(screen, key).activeSelf, key);
+        }
+
+        [Test]
+        public void TheBoundMatchResultOpensOverTheFinishedMatchBeforeItsRewards()
+        {
+            var result = BoundResult(out _, out var flow, out var loads);
+            var screen = host.Result;
+
+            Finish(result, flow);
+
+            Assert.AreSame(screen, stack.Top);
+            Assert.AreEqual(1, stack.Count);
+            Assert.AreEqual(1, loads.Count);
+            Assert.IsTrue(HasText(screen, strings.Text(MatchResultKeys.Won)));
+            Assert.AreEqual(Number(365), ValueOf(screen, MatchResultScreens.MyScoreKey).text);
+            Assert.AreEqual(Number(120), ValueOf(screen, MatchResultScreens.TheirScoreKey).text);
+            Assert.AreEqual(Number(7), ValueOf(screen, MatchResultScreens.HandsKey).text);
+            Assert.IsTrue(ButtonOf(screen, MatchResultKeys.PlayAgain).gameObject.activeSelf);
+            foreach (var key in RewardKeys) Assert.IsFalse(RowOf(screen, key).activeSelf, key);
+        }
+
+        [Test]
+        public void TheMatchResultShowsEachRewardPartOnceItArrives()
+        {
+            var result = BoundResult(out _, out var flow, out var loads);
+            var screen = host.Result;
+            Finish(result, flow);
+
+            Reward(result, loads[0], ResultCoinsOnlyJson, MatchRewardsLoadOutcome.Partial);
+            Assert.AreEqual(Number(130), ValueOf(screen, MatchResultScreens.CoinsKey).text);
+            Assert.IsFalse(RowOf(screen, MatchResultScreens.PassXpKey).activeSelf);
+            Assert.IsFalse(RowOf(screen, MatchResultScreens.LpKey).activeSelf);
+
+            Reward(result, loads[0], ResultCompleteJson, MatchRewardsLoadOutcome.Loaded);
+            foreach (var key in RewardKeys) Assert.IsTrue(RowOf(screen, key).activeSelf, key);
+            Assert.AreEqual(Number(130), ValueOf(screen, MatchResultScreens.CoinsKey).text);
+            Assert.AreEqual(Number(40), ValueOf(screen, MatchResultScreens.PassXpKey).text);
+            Assert.AreEqual("+" + Number(21), ValueOf(screen, MatchResultScreens.LpKey).text);
+        }
+
+        [Test]
+        public void AFailedRewardsReadKeepsTheResultWithoutRewards()
+        {
+            var result = BoundResult(out _, out var flow, out var loads);
+            var screen = host.Result;
+            Finish(result, flow);
+
+            loads[0](new MatchRewardsLoadResult(MatchRewardsLoadOutcome.Offline, null, true));
+
+            Assert.AreSame(screen, stack.Top);
+            Assert.AreEqual(Number(365), ValueOf(screen, MatchResultScreens.MyScoreKey).text);
+            foreach (var key in RewardKeys) Assert.IsFalse(RowOf(screen, key).activeSelf, key);
+        }
+
+        [Test]
+        public void TheMatchResultButtonsPlayAgainOrGoBackToTheLobby()
+        {
+            var result = BoundResult(out var taps, out var flow, out _);
+            var screen = host.Result;
+            Finish(result, flow);
+
+            ButtonOf(screen, MatchResultKeys.PlayAgain).onClick.Invoke();
+            Assert.AreEqual(1, taps.Count);
+
+            ButtonOf(screen, MatchResultKeys.BackToLobby).onClick.Invoke();
+            Assert.AreEqual(AppState.Lobby, flow.State);
+            Assert.IsFalse(result.Open);
+        }
+
+        [Test]
+        public void PlayAgainIsHiddenWhenItIsNotOffered()
+        {
+            var flow = new AppFlow();
+            var result = new MatchResultScreen(flow, (_, _) => true, () => false, () => true);
+            host.Result.GetComponent<MatchResultView>().Bind(result, strings);
+
+            Finish(result, flow);
+
+            Assert.IsFalse(ButtonOf(host.Result, MatchResultKeys.PlayAgain).gameObject.activeSelf);
+            Assert.IsTrue(ButtonOf(host.Result, MatchResultKeys.BackToLobby).gameObject.activeSelf);
+        }
+
+        MatchResultScreen BoundResult(out System.Collections.Generic.List<bool> taps, out AppFlow flow, out System.Collections.Generic.List<System.Action<MatchRewardsLoadResult>> loads)
+        {
+            var tapped = new System.Collections.Generic.List<bool>();
+            var loaded = new System.Collections.Generic.List<System.Action<MatchRewardsLoadResult>>();
+            flow = new AppFlow();
+            var result = new MatchResultScreen(flow, (_, done) =>
+            {
+                loaded.Add(done);
+                return true;
+            }, () => true, () =>
+            {
+                tapped.Add(true);
+                return true;
+            });
+            host.Result.GetComponent<MatchResultView>().Bind(result, strings);
+            taps = tapped;
+            loads = loaded;
+            return result;
+        }
+
+        void Finish(MatchResultScreen result, AppFlow flow)
+        {
+            flow.Hello(new ServerHello { Status = HelloStatus.Accepted, InMatch = true });
+            host.Follow(flow.State);
+            var view = new MatchView
+            {
+                State = MatchState.Finished,
+                Seat = Seat.X,
+                Mode = Mode._1V1,
+                Winner = Team.A,
+                HandsPlayed = 7,
+                Scores = new TeamPoints { TeamA = 365, TeamB = 120 },
+                MatchId = ResultMatchId,
+            };
+            var snapshot = new MatchSnapshot();
+            Assert.IsTrue(snapshot.TryRead(view.ToByteArray()));
+            flow.View(snapshot.State);
+            result.Read(snapshot);
+        }
+
+        static void Reward(MatchResultScreen result, System.Action<MatchRewardsLoadResult> done, string json, MatchRewardsLoadOutcome outcome)
+        {
+            Assert.IsTrue(MatchRewards.TryRead(json, out var rewards));
+            Assert.IsTrue(result.Result.ShowRewards(rewards));
+            done(new MatchRewardsLoadResult(outcome, rewards, outcome != MatchRewardsLoadOutcome.Partial));
+        }
+
+        string Number(long number) => MessageFormat.Number(number, strings.Language);
+
+        static GameObject RowOf(ScreenView screen, string key) => LabelOf(screen, key).transform.parent.gameObject;
+
+        static TMP_Text ValueOf(ScreenView screen, string key) => LabelOf(screen, key).transform.parent.GetChild(1).GetComponent<TMP_Text>();
 
         void AssertEveryLabelShowsItsString(ScreenView screen, params string[] keys)
         {

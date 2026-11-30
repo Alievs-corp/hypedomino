@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { kpisCsv, kpisCsvFileName, latestRetention, matchModes, matchRows, reportWeeks, retentionPercent, type KpiReport } from "./kpis.ts";
+import { funnelSteps, kpisCsv, kpisCsvFileName, latestRetention, matchModes, matchRows, reportFunnelDays, reportWeeks, retentionPercent, type KpiReport } from "./kpis.ts";
 
 const report: KpiReport = {
   from: "2026-11-09",
@@ -20,6 +20,8 @@ const report: KpiReport = {
     { start: "2026-11-10", size: 0, d1: null, d7: null },
   ],
   weeklyCohorts: [{ start: "2026-11-09", size: 3, d1: null, d7: null }],
+  funnelDays: 7,
+  weeklyFunnels: [{ start: "2026-11-09", installs: 3, logins: 2, firstMatches: 0, purchases: 0, final: false }],
 };
 
 test("only a whole number of weeks from 1 to 13 is asked for, otherwise 4", () => {
@@ -30,6 +32,25 @@ test("only a whole number of weeks from 1 to 13 is asked for, otherwise 4", () =
   assert.equal(reportWeeks("14"), 4);
   assert.equal(reportWeeks("2.5"), 4);
   assert.equal(reportWeeks("x"), 4);
+});
+
+test("only a whole number of funnel days from 1 to 28 is asked for, otherwise 7", () => {
+  assert.equal(reportFunnelDays("1"), 1);
+  assert.equal(reportFunnelDays("28"), 28);
+  assert.equal(reportFunnelDays(undefined), 7);
+  assert.equal(reportFunnelDays("0"), 7);
+  assert.equal(reportFunnelDays("29"), 7);
+  assert.equal(reportFunnelDays("1.5"), 7);
+});
+
+test("each funnel step after install is a share of the step before it", () => {
+  assert.deepEqual(funnelSteps({ start: "2026-11-09", installs: 8, logins: 6, firstMatches: 3, purchases: 1, final: true }), [
+    { step: "install", accounts: 8, percent: null },
+    { step: "login", accounts: 6, percent: 75 },
+    { step: "first_match", accounts: 3, percent: 50 },
+    { step: "purchase", accounts: 1, percent: 33.3 },
+  ]);
+  assert.deepEqual(funnelSteps({ start: "2026-11-16", installs: 0, logins: 0, firstMatches: 0, purchases: 0, final: false })[1], { step: "login", accounts: 0, percent: null });
 });
 
 test("retention is the share of the cohort with one decimal, none while pending or empty", () => {
@@ -53,7 +74,7 @@ test("the latest retention is the newest cohort whose return day has ended", () 
   assert.equal(latestRetention(report.dailyCohorts, "d7"), null);
 });
 
-test("the CSV lists the completed matches, the active accounts with matches per account and every cohort with its counts and shares", () => {
+test("the CSV lists the completed matches, the active accounts with matches per account, every cohort with its counts and shares and every weekly funnel", () => {
   assert.equal(kpisCsvFileName(report), "kpis-2026-11-09-2026-11-11.csv");
   assert.equal(
     kpisCsv(report),
@@ -83,6 +104,15 @@ test("the CSV lists the completed matches, the active accounts with matches per 
       "weekly_cohort,2026-11-09,,d1_percent,",
       "weekly_cohort,2026-11-09,,d7_retained,",
       "weekly_cohort,2026-11-09,,d7_percent,",
+      "weekly_funnel,2026-11-09,,window_days,7",
+      "weekly_funnel,2026-11-09,,final,0",
+      "weekly_funnel,2026-11-09,,install,3",
+      "weekly_funnel,2026-11-09,,login,2",
+      "weekly_funnel,2026-11-09,,login_percent,66.7",
+      "weekly_funnel,2026-11-09,,first_match,0",
+      "weekly_funnel,2026-11-09,,first_match_percent,0",
+      "weekly_funnel,2026-11-09,,purchase,0",
+      "weekly_funnel,2026-11-09,,purchase_percent,",
     ].join("\n") + "\n",
   );
 });
