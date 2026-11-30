@@ -160,6 +160,26 @@ func offerJSON(fields string) string {
 
 const okWindow = `"window":{"start":"2026-01-01T00:00:00Z"}`
 
+func crystalPacks(first, second string) string {
+	pack := func(n int, product string) string {
+		return fmt.Sprintf(`{"id":"offer.pack%d","kind":"crystals","section":"crystals","productId":%q,"bundle":{"id":"bundle.pack%d","revision":1,"crystals":5},%s,"nameKey":"k"}`, n, product, n, okWindow)
+	}
+	return `{"schema":1,"offers":[` + pack(1, first) + `,` + pack(2, second) + `],"rotations":[]}`
+}
+
+func TestEachStoreProductIsSoldByOneOffer(t *testing.T) {
+	catalog, err := Parse([]byte(crystalPacks("crystals_tier1", "crystals_tier2")), DefaultConfig())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := catalog.Offer("offer.pack2"); !ok {
+		t.Fatal("second pack missing")
+	}
+	if _, err := Parse([]byte(twoDaily), DefaultConfig()); err != nil {
+		t.Fatalf("offers without a store product never clash: %v", err)
+	}
+}
+
 func TestInvalidCatalogsAreRefused(t *testing.T) {
 	cases := map[string]struct {
 		raw    string
@@ -197,6 +217,7 @@ func TestInvalidCatalogsAreRefused(t *testing.T) {
 		"featured coins":        {offerJSON(`"id":"offer.x","kind":"cosmetic","section":"featured","priceCoins":1,"bundle":{"id":"bundle.x","revision":1,"cosmetics":["avatar.x"]},` + okWindow + `,"limitPerAccount":1,"nameKey":"k"`), DefaultConfig(), "paid with crystals or a store product"},
 		"event store product":   {offerJSON(`"id":"offer.x","kind":"bundle","section":"event","productId":"p","bundle":{"id":"bundle.x","revision":1,"cosmetics":["avatar.x"]},` + okWindow + `,"nameKey":"k"`), DefaultConfig(), "paid with coins or crystals"},
 		"duplicate":             {strings.Replace(twoDaily, `"id":"offer.b"`, `"id":"offer.a"`, 1), DefaultConfig(), "listed twice"},
+		"shared product":        {crystalPacks("crystals_tier1", "crystals_tier1"), DefaultConfig(), `offers offer.pack1 and offer.pack2 both sell store product "crystals_tier1"`},
 		"rotation period":       {strings.Replace(twoDaily, `"period":"daily","start":"2026-11-01`, `"period":"hourly","start":"2026-11-01`, 1), DefaultConfig(), "rotation period"},
 		"rotation start":        {strings.Replace(twoDaily, `"start":"2026-11-01T00:00:00Z","offers"`, `"start":"2026-11-01T00:30:00Z","offers"`, 1), DefaultConfig(), "not a period start"},
 		"rotation slots":        {strings.Replace(twoDaily, `"offers":["offer.b"]`, `"offers":["offer.b","offer.a"]`, 1), Config{DailySlots: 1, WeeklySlots: 1, ReferencePriceDays: 1}, "slots 1 to 1"},
