@@ -21,6 +21,7 @@ func (s *Store) Register(ctx context.Context, account string, device Device, now
 	if err := device.Validate(); err != nil {
 		return err
 	}
+	device, _ = device.WithKnownTimeZone()
 	_, err := s.pool.Exec(ctx, `insert into push_devices (token, account_id, platform, time_zone, registered_at) values ($1, $2, $3, $4, $5)
 		on conflict (token) do update set account_id = excluded.account_id, platform = excluded.platform, time_zone = excluded.time_zone, registered_at = excluded.registered_at`,
 		device.Token, account, device.Platform, device.TimeZone, now)

@@ -141,12 +141,15 @@ func TestDevicesRegisterMoveAndUnregister(t *testing.T) {
 	}
 }
 
-func TestADeviceKeepsItsTimeZoneAndAnUnknownOneIsRefused(t *testing.T) {
+func TestADeviceKeepsItsTimeZoneAndAnUnknownOneIsStoredAsUtc(t *testing.T) {
 	w := newWorld(t)
 	ayla := w.player()
 
-	for _, zone := range []string{"Azerbaijan Standard Time", "Local", "Mars/Olympus", strings.Repeat("A/", 33)} {
-		w.expect("PUT", "/push/devices", ayla, `{"token":"t1","platform":"android","timeZone":"`+zone+`"}`, http.StatusBadRequest, "push.unknown_time_zone")
+	for _, zone := range []string{"Azerbaijan Standard Time", "Local", "Mars/Olympus", "asia/baku", strings.Repeat("A/", 33)} {
+		w.expect("PUT", "/push/devices", ayla, `{"token":"t1","platform":"android","timeZone":"`+zone+`"}`, http.StatusNoContent, "")
+		if devices, err := w.store.Devices(context.Background(), ayla); err != nil || len(devices) != 1 || devices[0].Token != "t1" || devices[0].TimeZone != "" {
+			t.Fatalf("%q: devices %v %v", zone, devices, err)
+		}
 	}
 	w.expect("PUT", "/push/devices", ayla, `{"token":"t1","platform":"android","timeZone":"Asia/Baku"}`, http.StatusNoContent, "")
 	w.expect("PUT", "/push/devices", ayla, `{"token":"t2","platform":"ios"}`, http.StatusNoContent, "")

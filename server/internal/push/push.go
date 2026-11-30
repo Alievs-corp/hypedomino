@@ -3,6 +3,7 @@ package push
 import (
 	"context"
 	"errors"
+	"sync"
 	"time"
 	_ "time/tzdata"
 )
@@ -24,7 +25,6 @@ const MaxTimeZoneLength = 64
 var (
 	ErrNoToken         = errors.New("push.token_required")
 	ErrUnknownPlatform = errors.New("push.unknown_platform")
-	ErrUnknownTimeZone = errors.New("push.unknown_time_zone")
 	ErrMalformed       = errors.New("push.malformed")
 	ErrConsentContext  = errors.New("push.consent_context_required")
 	ErrInvalidToken    = errors.New("push: token rejected by the provider")
@@ -66,32 +66,45 @@ func (d Device) Validate() error {
 	if d.Platform != Android && d.Platform != IOS {
 		return ErrUnknownPlatform
 	}
-	if !knownTimeZone(d.TimeZone) {
-		return ErrUnknownTimeZone
-	}
 	return nil
 }
 
-func (d Device) Location() *time.Location {
+func (d Device) WithKnownTimeZone() (device Device, known bool) {
 	if d.TimeZone == "" {
-		return time.UTC
+		return d, true
 	}
-	location, err := time.LoadLocation(d.TimeZone)
-	if err != nil {
-		return time.UTC
+	if _, ok := loadLocation(d.TimeZone); ok {
+		return d, true
 	}
-	return location
+	d.TimeZone = ""
+	return d, false
 }
 
-func knownTimeZone(name string) bool {
+func (d Device) Location() *time.Location {
+	if location, ok := loadLocation(d.TimeZone); ok {
+		return location
+	}
+	return time.UTC
+}
+
+var locations sync.Map
+
+func loadLocation(name string) (*time.Location, bool) {
 	if name == "" {
-		return true
+		return time.UTC, true
+	}
+	if cached, ok := locations.Load(name); ok {
+		return cached.(*time.Location), true
 	}
 	if len(name) > MaxTimeZoneLength || name == "Local" {
-		return false
+		return nil, false
 	}
-	_, err := time.LoadLocation(name)
-	return err == nil
+	location, err := time.LoadLocation(name)
+	if err != nil {
+		return nil, false
+	}
+	locations.Store(name, location)
+	return location, true
 }
 
 type Message struct {

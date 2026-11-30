@@ -40,5 +40,15 @@ func (h Hours) quietEndAfter(local time.Time) time.Time {
 
 func atHour(local time.Time, days, hour int) time.Time {
 	year, month, day := local.Date()
-	return time.Date(year, month, day+days, hour, 0, 0, 0, local.Location())
+	at := time.Date(year, month, day+days, hour, 0, 0, 0, local.Location())
+	wanted := time.Date(year, month, day+days, hour, 0, 0, 0, time.UTC)
+	got := time.Date(at.Year(), at.Month(), at.Day(), at.Hour(), at.Minute(), at.Second(), 0, time.UTC)
+	if got.Equal(wanted) {
+		return at
+	}
+	zoneStart, zoneEnd := at.ZoneBounds()
+	if got.Before(wanted) {
+		return zoneEnd
+	}
+	return zoneStart
 }

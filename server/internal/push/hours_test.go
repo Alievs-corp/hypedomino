@@ -1,6 +1,7 @@
 package push_test
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -91,5 +92,42 @@ func TestScheduledPushesGoAtTheLocalHourOfTheDay(t *testing.T) {
 	got := hours.ScheduledOn(time.Date(2026, 12, 1, 2, 0, 0, 0, baku))
 	if want := time.Date(2026, 12, 1, 14, 0, 0, 0, time.UTC); !got.Equal(want) {
 		t.Fatalf("scheduled at %v, want %v", got, want)
+	}
+}
+
+func TestAQuietEndInTheSpringForwardGapSendsAtTheFirstInstantAfterIt(t *testing.T) {
+	newYork, err := time.LoadLocation("America/New_York")
+	if err != nil {
+		t.Fatal(err)
+	}
+	hours := push.Hours{QuietStart: 0, QuietEnd: 2, Scheduled: 2}
+	local := time.Date(2026, 3, 8, 1, 30, 0, 0, newYork)
+	afterTheGap := time.Date(2026, 3, 8, 7, 0, 0, 0, time.UTC)
+	at, live := hours.SendAt(push.Message{Category: push.Gameplay}, local)
+	if !live || !at.Equal(afterTheGap) {
+		t.Fatalf("held until %v (%v), want %v", at, live, afterTheGap)
+	}
+	if got := hours.ScheduledOn(local); !got.Equal(afterTheGap) {
+		t.Fatalf("scheduled at %v, want %v", got, afterTheGap)
+	}
+	dayAfter := time.Date(2026, 3, 9, 1, 30, 0, 0, newYork)
+	if at, _ := hours.SendAt(push.Message{Category: push.Gameplay}, dayAfter); !at.Equal(time.Date(2026, 3, 9, 6, 0, 0, 0, time.UTC)) {
+		t.Fatalf("a day without a gap held until %v", at)
+	}
+}
+
+func TestADeviceWithAnUnknownTimeZoneKeepsItsTokenAndCountsAsUtc(t *testing.T) {
+	for _, zone := range []string{"Azerbaijan Standard Time", "Local", "Mars/Olympus", "asia/baku", strings.Repeat("A/", 33)} {
+		device, known := push.Device{Token: "t1", Platform: push.Android, TimeZone: zone}.WithKnownTimeZone()
+		if known || device.TimeZone != "" || device.Token != "t1" || device.Location() != time.UTC {
+			t.Errorf("%q: kept as %+v, known %v", zone, device, known)
+		}
+	}
+	baku := push.Device{Token: "t1", Platform: push.Android, TimeZone: "Asia/Baku"}
+	if device, known := baku.WithKnownTimeZone(); !known || device != baku {
+		t.Fatalf("a known zone was cleared: %+v", device)
+	}
+	if baku.Location() != baku.Location() || baku.Location().String() != "Asia/Baku" {
+		t.Fatal("the location of a zone is not reused")
 	}
 }
