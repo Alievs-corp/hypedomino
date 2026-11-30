@@ -17,9 +17,12 @@ export type Asset = {
   checks: Record<string, boolean> | null;
   texture_bytes: number | null;
   texture_limit: number | null;
+  contrast: AssetContrast | null;
   created_at: string;
   view_url?: string;
 };
+
+export type AssetContrast = { median: number; p90: number; minimum: { median: number; p90: number } };
 
 export type AssetRefusal = { ok: false; error: string; detail: string };
 export type AssetUploadStart = { ok: true; id: string; uploadUrl: string } | AssetRefusal;
@@ -50,11 +53,17 @@ export function statusLabel(status: AssetStatus, t: Translate): string {
 
 export function failedCheckLabels(asset: Asset, t: Translate): string[] {
   const failed = Object.entries(asset.checks ?? {}).filter(([, passed]) => !passed);
-  return failed.map(([name]) => (name === "size" ? sizeRefusal(asset, t) : name in checkLabels ? t(checkLabels[name]) : name));
+  return failed.map(([name]) => (name === "size" ? sizeRefusal(asset, t) : name === "contrast" && asset.contrast ? contrastRefusal(asset.contrast, t) : name in checkLabels ? t(checkLabels[name]) : name));
 }
 
 function sizeRefusal(asset: Asset, t: Translate): string {
   return `${t("assets.check.size")}: ${t.number(asset.texture_bytes ?? 0)} B, ${t("assets.check.size_limit")} ${t.number(asset.texture_limit ?? 0)} B`;
+}
+
+function contrastRefusal(contrast: AssetContrast, t: Translate): string {
+  const ratio = (value: number) => `${value.toFixed(2)}:1`;
+  const minimum = (value: number) => `${value.toFixed(1)}:1`;
+  return `${t("assets.check.contrast")}: ${ratio(contrast.median)} / ${ratio(contrast.p90)}, ${t("assets.check.contrast_minimum")} ${minimum(contrast.minimum.median)} / ${minimum(contrast.minimum.p90)}`;
 }
 
 export function sizeLabel(bytes: number): string {

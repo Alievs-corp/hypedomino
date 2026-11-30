@@ -17,7 +17,7 @@ func TestTheLiveopsKeysArePublishedRolledBackAndAudited(t *testing.T) {
 	status, body := a.call("GET", path, liveOps, nil)
 	keys := body["keys"].([]any)
 	frames := keys[2].(map[string]any)
-	if value, set := ruleValue(t, body, "ContentGateMinFrames"); status != http.StatusOK || body["config_version"] != float64(0) || len(keys) != 17 || value != 20 || set {
+	if value, set := ruleValue(t, body, "ContentGateMinFrames"); status != http.StatusOK || body["config_version"] != float64(0) || len(keys) != 19 || value != 20 || set {
 		t.Fatalf("defaults %d %v", status, body)
 	}
 	if _, bounded := frames["max"]; bounded || frames["min"] != float64(0) || frames["default"] != float64(20) || frames["type"] != "integer" {
@@ -31,7 +31,7 @@ func TestTheLiveopsKeysArePublishedRolledBackAndAudited(t *testing.T) {
 	if appeal["key"] != "AppealSlaHours" || appeal["min"] != float64(1) || appeal["max"] != float64(720) || appeal["default"] != float64(72) || appeal["unit"] != "hours" {
 		t.Fatalf("appeal sla key %v", appeal)
 	}
-	scheduled := keys[16].(map[string]any)
+	scheduled := keys[18].(map[string]any)
 	if scheduled["key"] != "PushScheduledHour" || scheduled["min"] != float64(0) || scheduled["max"] != float64(23) || scheduled["default"] != float64(18) || scheduled["unit"] != "local hour" {
 		t.Fatalf("push scheduled hour key %v", scheduled)
 	}

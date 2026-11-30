@@ -18,6 +18,7 @@ import (
 	"github.com/Alievs-corp/hypedomino/server/internal/rating"
 	"github.com/Alievs-corp/hypedomino/server/internal/rules"
 	"github.com/Alievs-corp/hypedomino/server/internal/shop"
+	"github.com/Alievs-corp/hypedomino/server/internal/tablecontrast"
 	"github.com/Alievs-corp/hypedomino/server/internal/wallet"
 )
 
@@ -83,6 +84,8 @@ type Inputs struct {
 	Campaigns         map[string]bool
 	PromoCoinsLimit   int
 	PassedStatics     map[string]bool
+	TableContrast     map[string]tablecontrast.Ratios
+	ContrastMinimum   tablecontrast.Thresholds
 	Bundles           map[gamestrings.Language]map[string]bool
 }
 
@@ -284,12 +287,29 @@ func (g *gate) judgeItems() {
 		}
 		if !g.in.PassedStatics[item.ID] {
 			fail("CR-5", "no static upload passed its checks")
+		} else if detail := g.tableContrastProblem(item); detail != "" {
+			fail("CR-5", detail)
 		}
 		if missing := g.missingLanguages(cosmetics.NameKeyOf(item.ID)); len(missing) > 0 {
 			fail("CR-6", cosmetics.NameKeyOf(item.ID)+" missing in "+strings.Join(missing, ", "))
 		}
 	}
 	g.catalogFailures = append(g.catalogFailures, g.grantListings()...)
+}
+
+func (g *gate) tableContrastProblem(item cosmetics.Item) string {
+	if item.Type != cosmetics.TypeTable {
+		return ""
+	}
+	ratios, measured := g.in.TableContrast[item.ID]
+	minimum := g.in.ContrastMinimum
+	switch {
+	case !measured:
+		return "the newest passed static has no contrast measurement; run cmd/table-contrast-backfill"
+	case !ratios.Meets(minimum):
+		return fmt.Sprintf("table contrast %.2f:1 against the median and %.2f:1 against the 90th percentile, needs %.1f:1 and %.1f:1", ratios.Median, ratios.P90, minimum.Median, minimum.P90)
+	}
+	return ""
 }
 
 func (g *gate) itemSourceProblem(source cosmetics.Source) string {
