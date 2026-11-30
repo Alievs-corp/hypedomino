@@ -166,7 +166,7 @@ namespace HypeDomino.Game
             _ => null,
         };
 
-        static bool ShopOpen() => ContentBoot.Flags == null || ContentBoot.Flags.IsEnabled(ShopPurchase.ShopFlag, true);
+        static bool ShopOpen() => ContentBoot.Flags.IsOn(FeatureFlagKeys.Shop);
 
         static void BuildCheckout(ApiClient api, IntegrityProofs integrity, Session session)
         {

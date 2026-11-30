@@ -11,7 +11,6 @@ namespace HypeDomino.Game.Shop
     {
         public const string BeginPath = "/shop/begin";
         public const string CompletePath = "/shop/complete";
-        public const string ShopFlag = "shop.enabled";
 
         readonly ApiClient api;
         readonly IStoreBilling billing;
