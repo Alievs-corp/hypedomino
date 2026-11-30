@@ -137,6 +137,7 @@ Today no code on `main` reads an environment variable. The server variables belo
 | `HD_DELETION_LOG_RETENTION` | No | account-deletion | `840h` | `840h` | No | from #601; `BackupRetentionDays` of `docs/privacy.md` section 4 |
 | `HD_ANALYTICS_RAW_RETENTION` | No | account-deletion | `9480h` | `9480h` | No | from #181; `AnalyticsRawRetentionDays` of `docs/privacy.md` section 4, for raw analytics events and account activity days |
 | `HD_NETWORK_SIGNAL_RETENTION` | No | account-deletion | `2160h` | `2160h` | No | #110; `NetworkSignalRetentionDays` of `docs/privacy.md` section 4, for the sign-in network hashes of `docs/anti-cheat.md` V-9 |
+| `HD_DEVICE_RECORD_RETENTION` | No | account-deletion | `4320h` | `4320h` | No | #852; `DeviceRecordRetentionDays` of `docs/privacy.md` section 4: revoked or expired `auth_sessions` rows (install ids, D-5) last used before this are deleted |
 | `HD_EXPORT_STORE_URL` | No | server | none: `POST /account/export` is not served | `https://<object-store-host>/<private-export-bucket>` | No | from #63; a private bucket, never the public asset bucket |
 | `HD_EXPORT_STORE_REGION` | With `HD_EXPORT_STORE_URL` | server | none | `<store-region>` | No | from #63 |
 | `HD_EXPORT_STORE_ACCESS_KEY` | With `HD_EXPORT_STORE_URL` | server | none | `<export-store-access-key>` | Yes | from #63 |
