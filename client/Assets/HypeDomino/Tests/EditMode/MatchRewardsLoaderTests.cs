@@ -16,8 +16,8 @@ namespace HypeDomino.Tests.EditMode
     {
         const string MatchId = "0b9f6c1e-4d2a-4f61-9a57-3c8e2d7b5a10";
         const string ResultPath = "/matches/" + MatchId + "/result";
-        const string CoinsOnlyJson = @"{""match"":""" + MatchId + @""",""kind"":""ranked"",""result"":""win"",""pending"":[""rating"",""pass_xp"",""missions""],""retry_after_ms"":2000,""coins"":{""match"":30,""first_win"":100},""pass_xp"":0,""missions"":[],""rating"":null}";
-        const string CompleteJson = @"{""match"":""" + MatchId + @""",""kind"":""ranked"",""result"":""win"",""pending"":[],""coins"":{""match"":30,""first_win"":100},""pass_xp"":40,""missions"":[{""mission"":""mission.chain_1"",""period"":""once"",""coins"":0,""pass_xp"":0,""medals"":[""medal.chain_1""]},{""mission"":""mission.win_3"",""period"":""2026-11-03"",""coins"":50,""pass_xp"":20,""medals"":[]}],""rating"":{""placement"":false,""lp_delta"":21,""rank_before"":""Gold III"",""lp_before"":90,""rank_after"":""Gold II"",""lp_after"":11}}";
+        const string CoinsOnlyJson = @"{""match"":""" + MatchId + @""",""kind"":""ranked"",""result"":""win"",""pending"":[""rating"",""pass_xp"",""missions"",""xp""],""retry_after_ms"":2000,""coins"":{""match"":30,""first_win"":100},""pass_xp"":0,""xp"":0,""missions"":[],""rating"":null}";
+        const string CompleteJson = @"{""match"":""" + MatchId + @""",""kind"":""ranked"",""result"":""win"",""pending"":[],""coins"":{""match"":30,""first_win"":100},""pass_xp"":40,""xp"":60,""missions"":[{""mission"":""mission.chain_1"",""period"":""once"",""coins"":0,""pass_xp"":0,""medals"":[""medal.chain_1""]},{""mission"":""mission.win_3"",""period"":""2026-11-03"",""coins"":50,""pass_xp"":20,""medals"":[]}],""rating"":{""placement"":false,""lp_delta"":21,""rank_before"":""Gold III"",""lp_before"":90,""rank_after"":""Gold II"",""lp_after"":11}}";
 
         sealed class Sent
         {
@@ -126,6 +126,8 @@ namespace HypeDomino.Tests.EditMode
             Assert.AreEqual(30, rewards.MatchCoins);
             Assert.AreEqual(100, rewards.FirstWinCoins);
             Assert.AreEqual(40, rewards.PassXp);
+            Assert.IsTrue(rewards.HasXp);
+            Assert.AreEqual(60, rewards.Xp);
             Assert.AreEqual(2, rewards.Missions.Count);
             Assert.AreEqual("mission.chain_1", rewards.Missions[0].Mission);
             CollectionAssert.AreEqual(new[] { "medal.chain_1" }, rewards.Missions[0].Medals);
@@ -157,6 +159,7 @@ namespace HypeDomino.Tests.EditMode
             Assert.IsTrue(result.Rewards.IsPending(MatchRewardParts.Rating));
             Assert.IsTrue(result.Rewards.IsPending(MatchRewardParts.PassXp));
             Assert.IsTrue(result.Rewards.IsPending(MatchRewardParts.Missions));
+            Assert.IsTrue(result.Rewards.IsPending(MatchRewardParts.Xp));
             Assert.IsFalse(result.Rewards.IsPending(MatchRewardParts.Coins));
             Assert.AreEqual(30, result.Rewards.MatchCoins);
             Assert.IsFalse(result.Rewards.HasRating);
@@ -202,6 +205,18 @@ namespace HypeDomino.Tests.EditMode
             for (var read = 0; read < MatchRewardsLoader.MaxReads - 1; read++) Assert.IsFalse(results[read].Final);
         }
 
+        [Test]
+        public void AReplyWithoutAccountXpKeepsTheOtherRewards()
+        {
+            loader.Load(result, results.Add);
+            Answer(0, CompleteJson.Replace(",\"xp\":60", string.Empty));
+
+            Assert.AreEqual(MatchRewardsLoadOutcome.Loaded, results[0].Outcome);
+            Assert.IsFalse(result.Rewards.HasXp);
+            Assert.AreEqual(0, result.Rewards.Xp);
+            Assert.AreEqual(40, result.Rewards.PassXp);
+        }
+
         [TestCase(404, "{\"error\":\"match.not_played\"}", MatchRewardsLoadOutcome.NotPlayed)]
         [TestCase(HttpReply.NoResponse, null, MatchRewardsLoadOutcome.Offline)]
         [TestCase(429, "{\"error\":\"rate_limited\"}", MatchRewardsLoadOutcome.RateLimited)]
@@ -210,6 +225,7 @@ namespace HypeDomino.Tests.EditMode
         [TestCase(200, "not json", MatchRewardsLoadOutcome.Failed)]
         [TestCase(200, "{\"match\":\"" + MatchId + "\",\"pending\":[\"rating\"],\"coins\":{\"match\":0,\"first_win\":0},\"pass_xp\":0,\"missions\":[],\"rating\":null}", MatchRewardsLoadOutcome.Failed)]
         [TestCase(200, "{\"match\":\"6d1c7a52-0e8b-4c43-b1f5-5f0a9b2c4e77\",\"pending\":[],\"coins\":{\"match\":0,\"first_win\":0},\"pass_xp\":0,\"missions\":[],\"rating\":null}", MatchRewardsLoadOutcome.Failed)]
+        [TestCase(200, "{\"match\":\"" + MatchId + "\",\"pending\":[],\"coins\":{\"match\":0,\"first_win\":0},\"pass_xp\":0,\"xp\":-1,\"missions\":[],\"rating\":null}", MatchRewardsLoadOutcome.Failed)]
         public void ARefusedOrUnreadableReplyEndsTheLoadWithoutRewards(int status, string body, MatchRewardsLoadOutcome outcome)
         {
             loader.Load(result, results.Add);
