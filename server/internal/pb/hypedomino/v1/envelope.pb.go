@@ -49,6 +49,8 @@ type Envelope struct {
 	//	*Envelope_JoinQueueIntent
 	//	*Envelope_LeaveQueueIntent
 	//	*Envelope_LobbyIntent
+	//	*Envelope_StartTrainingIntent
+	//	*Envelope_TrainingState
 	Payload       isEnvelope_Payload `protobuf_oneof:"payload"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -299,6 +301,24 @@ func (x *Envelope) GetLobbyIntent() *LobbyIntent {
 	return nil
 }
 
+func (x *Envelope) GetStartTrainingIntent() *StartTrainingIntent {
+	if x != nil {
+		if x, ok := x.Payload.(*Envelope_StartTrainingIntent); ok {
+			return x.StartTrainingIntent
+		}
+	}
+	return nil
+}
+
+func (x *Envelope) GetTrainingState() *TrainingState {
+	if x != nil {
+		if x, ok := x.Payload.(*Envelope_TrainingState); ok {
+			return x.TrainingState
+		}
+	}
+	return nil
+}
+
 type isEnvelope_Payload interface {
 	isEnvelope_Payload()
 }
@@ -383,6 +403,14 @@ type Envelope_LobbyIntent struct {
 	LobbyIntent *LobbyIntent `protobuf:"bytes,29,opt,name=lobby_intent,json=lobbyIntent,proto3,oneof"`
 }
 
+type Envelope_StartTrainingIntent struct {
+	StartTrainingIntent *StartTrainingIntent `protobuf:"bytes,30,opt,name=start_training_intent,json=startTrainingIntent,proto3,oneof"`
+}
+
+type Envelope_TrainingState struct {
+	TrainingState *TrainingState `protobuf:"bytes,31,opt,name=training_state,json=trainingState,proto3,oneof"`
+}
+
 func (*Envelope_ClientHello) isEnvelope_Payload() {}
 
 func (*Envelope_ServerHello) isEnvelope_Payload() {}
@@ -423,11 +451,15 @@ func (*Envelope_LeaveQueueIntent) isEnvelope_Payload() {}
 
 func (*Envelope_LobbyIntent) isEnvelope_Payload() {}
 
+func (*Envelope_StartTrainingIntent) isEnvelope_Payload() {}
+
+func (*Envelope_TrainingState) isEnvelope_Payload() {}
+
 var File_hypedomino_v1_envelope_proto protoreflect.FileDescriptor
 
 const file_hypedomino_v1_envelope_proto_rawDesc = "" +
 	"\n" +
-	"\x1chypedomino/v1/envelope.proto\x12\rhypedomino.v1\x1a\x19hypedomino/v1/error.proto\x1a\x19hypedomino/v1/hello.proto\x1a\x19hypedomino/v1/lobby.proto\x1a\x19hypedomino/v1/match.proto\x1a\x19hypedomino/v1/queue.proto\"\xf1\v\n" +
+	"\x1chypedomino/v1/envelope.proto\x12\rhypedomino.v1\x1a\x19hypedomino/v1/error.proto\x1a\x19hypedomino/v1/hello.proto\x1a\x19hypedomino/v1/lobby.proto\x1a\x19hypedomino/v1/match.proto\x1a\x19hypedomino/v1/queue.proto\x1a\x1chypedomino/v1/training.proto\"\x92\r\n" +
 	"\bEnvelope\x12)\n" +
 	"\x10protocol_version\x18\x01 \x01(\rR\x0fprotocolVersion\x12\x1a\n" +
 	"\bsequence\x18\x02 \x01(\x04R\bsequence\x12%\n" +
@@ -460,7 +492,9 @@ const file_hypedomino_v1_envelope_proto_rawDesc = "" +
 	"\x14quick_message_intent\x18\x1a \x01(\v2!.hypedomino.v1.QuickMessageIntentH\x00R\x12quickMessageIntent\x12L\n" +
 	"\x11join_queue_intent\x18\x1b \x01(\v2\x1e.hypedomino.v1.JoinQueueIntentH\x00R\x0fjoinQueueIntent\x12O\n" +
 	"\x12leave_queue_intent\x18\x1c \x01(\v2\x1f.hypedomino.v1.LeaveQueueIntentH\x00R\x10leaveQueueIntent\x12?\n" +
-	"\flobby_intent\x18\x1d \x01(\v2\x1a.hypedomino.v1.LobbyIntentH\x00R\vlobbyIntentB\t\n" +
+	"\flobby_intent\x18\x1d \x01(\v2\x1a.hypedomino.v1.LobbyIntentH\x00R\vlobbyIntent\x12X\n" +
+	"\x15start_training_intent\x18\x1e \x01(\v2\".hypedomino.v1.StartTrainingIntentH\x00R\x13startTrainingIntent\x12E\n" +
+	"\x0etraining_state\x18\x1f \x01(\v2\x1c.hypedomino.v1.TrainingStateH\x00R\rtrainingStateB\t\n" +
 	"\apayloadB\xc8\x01\n" +
 	"\x11com.hypedomino.v1B\rEnvelopeProtoP\x01ZOgithub.com/Alievs-corp/hypedomino/server/internal/pb/hypedomino/v1;hypedominov1\xa2\x02\x03HXX\xaa\x02\rHypedomino.V1\xca\x02\rHypedomino\\V1\xe2\x02\x19Hypedomino\\V1\\GPBMetadata\xea\x02\x0eHypedomino::V1b\x06proto3"
 
@@ -478,27 +512,29 @@ func file_hypedomino_v1_envelope_proto_rawDescGZIP() []byte {
 
 var file_hypedomino_v1_envelope_proto_msgTypes = make([]protoimpl.MessageInfo, 1)
 var file_hypedomino_v1_envelope_proto_goTypes = []any{
-	(*Envelope)(nil),           // 0: hypedomino.v1.Envelope
-	(*ClientHello)(nil),        // 1: hypedomino.v1.ClientHello
-	(*ServerHello)(nil),        // 2: hypedomino.v1.ServerHello
-	(*Error)(nil),              // 3: hypedomino.v1.Error
-	(*MatchView)(nil),          // 4: hypedomino.v1.MatchView
-	(*EmojiShown)(nil),         // 5: hypedomino.v1.EmojiShown
-	(*QuickMessageShown)(nil),  // 6: hypedomino.v1.QuickMessageShown
-	(*QueueState)(nil),         // 7: hypedomino.v1.QueueState
-	(*LobbyState)(nil),         // 8: hypedomino.v1.LobbyState
-	(*LobbyRelay)(nil),         // 9: hypedomino.v1.LobbyRelay
-	(*LobbyInvite)(nil),        // 10: hypedomino.v1.LobbyInvite
-	(*PlaceTileIntent)(nil),    // 11: hypedomino.v1.PlaceTileIntent
-	(*PassIntent)(nil),         // 12: hypedomino.v1.PassIntent
-	(*DrawIntent)(nil),         // 13: hypedomino.v1.DrawIntent
-	(*EndTurnIntent)(nil),      // 14: hypedomino.v1.EndTurnIntent
-	(*LoadingIntent)(nil),      // 15: hypedomino.v1.LoadingIntent
-	(*EmojiIntent)(nil),        // 16: hypedomino.v1.EmojiIntent
-	(*QuickMessageIntent)(nil), // 17: hypedomino.v1.QuickMessageIntent
-	(*JoinQueueIntent)(nil),    // 18: hypedomino.v1.JoinQueueIntent
-	(*LeaveQueueIntent)(nil),   // 19: hypedomino.v1.LeaveQueueIntent
-	(*LobbyIntent)(nil),        // 20: hypedomino.v1.LobbyIntent
+	(*Envelope)(nil),            // 0: hypedomino.v1.Envelope
+	(*ClientHello)(nil),         // 1: hypedomino.v1.ClientHello
+	(*ServerHello)(nil),         // 2: hypedomino.v1.ServerHello
+	(*Error)(nil),               // 3: hypedomino.v1.Error
+	(*MatchView)(nil),           // 4: hypedomino.v1.MatchView
+	(*EmojiShown)(nil),          // 5: hypedomino.v1.EmojiShown
+	(*QuickMessageShown)(nil),   // 6: hypedomino.v1.QuickMessageShown
+	(*QueueState)(nil),          // 7: hypedomino.v1.QueueState
+	(*LobbyState)(nil),          // 8: hypedomino.v1.LobbyState
+	(*LobbyRelay)(nil),          // 9: hypedomino.v1.LobbyRelay
+	(*LobbyInvite)(nil),         // 10: hypedomino.v1.LobbyInvite
+	(*PlaceTileIntent)(nil),     // 11: hypedomino.v1.PlaceTileIntent
+	(*PassIntent)(nil),          // 12: hypedomino.v1.PassIntent
+	(*DrawIntent)(nil),          // 13: hypedomino.v1.DrawIntent
+	(*EndTurnIntent)(nil),       // 14: hypedomino.v1.EndTurnIntent
+	(*LoadingIntent)(nil),       // 15: hypedomino.v1.LoadingIntent
+	(*EmojiIntent)(nil),         // 16: hypedomino.v1.EmojiIntent
+	(*QuickMessageIntent)(nil),  // 17: hypedomino.v1.QuickMessageIntent
+	(*JoinQueueIntent)(nil),     // 18: hypedomino.v1.JoinQueueIntent
+	(*LeaveQueueIntent)(nil),    // 19: hypedomino.v1.LeaveQueueIntent
+	(*LobbyIntent)(nil),         // 20: hypedomino.v1.LobbyIntent
+	(*StartTrainingIntent)(nil), // 21: hypedomino.v1.StartTrainingIntent
+	(*TrainingState)(nil),       // 22: hypedomino.v1.TrainingState
 }
 var file_hypedomino_v1_envelope_proto_depIdxs = []int32{
 	1,  // 0: hypedomino.v1.Envelope.client_hello:type_name -> hypedomino.v1.ClientHello
@@ -521,11 +557,13 @@ var file_hypedomino_v1_envelope_proto_depIdxs = []int32{
 	18, // 17: hypedomino.v1.Envelope.join_queue_intent:type_name -> hypedomino.v1.JoinQueueIntent
 	19, // 18: hypedomino.v1.Envelope.leave_queue_intent:type_name -> hypedomino.v1.LeaveQueueIntent
 	20, // 19: hypedomino.v1.Envelope.lobby_intent:type_name -> hypedomino.v1.LobbyIntent
-	20, // [20:20] is the sub-list for method output_type
-	20, // [20:20] is the sub-list for method input_type
-	20, // [20:20] is the sub-list for extension type_name
-	20, // [20:20] is the sub-list for extension extendee
-	0,  // [0:20] is the sub-list for field type_name
+	21, // 20: hypedomino.v1.Envelope.start_training_intent:type_name -> hypedomino.v1.StartTrainingIntent
+	22, // 21: hypedomino.v1.Envelope.training_state:type_name -> hypedomino.v1.TrainingState
+	22, // [22:22] is the sub-list for method output_type
+	22, // [22:22] is the sub-list for method input_type
+	22, // [22:22] is the sub-list for extension type_name
+	22, // [22:22] is the sub-list for extension extendee
+	0,  // [0:22] is the sub-list for field type_name
 }
 
 func init() { file_hypedomino_v1_envelope_proto_init() }
@@ -538,6 +576,7 @@ func file_hypedomino_v1_envelope_proto_init() {
 	file_hypedomino_v1_lobby_proto_init()
 	file_hypedomino_v1_match_proto_init()
 	file_hypedomino_v1_queue_proto_init()
+	file_hypedomino_v1_training_proto_init()
 	file_hypedomino_v1_envelope_proto_msgTypes[0].OneofWrappers = []any{
 		(*Envelope_ClientHello)(nil),
 		(*Envelope_ServerHello)(nil),
@@ -559,6 +598,8 @@ func file_hypedomino_v1_envelope_proto_init() {
 		(*Envelope_JoinQueueIntent)(nil),
 		(*Envelope_LeaveQueueIntent)(nil),
 		(*Envelope_LobbyIntent)(nil),
+		(*Envelope_StartTrainingIntent)(nil),
+		(*Envelope_TrainingState)(nil),
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{

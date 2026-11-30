@@ -7,6 +7,7 @@ Penalties for players who stop playing a match (R-51) or leave it (R-52). The se
 - Ranked 1v1 and 2v2 matches (R-53): offenses of section 2, the offense level of section 3, the ladder of section 4 and the match result of section 5.
 - Casual 1v1 and 2v2 matches (R-56): offenses of section 2 on the separate, lighter casual ladder of section 6.
 - Does not apply to custom rooms (R-55): nothing is recorded and nothing is penalised there, including a player removed by the room creator.
+- Does not apply to training (R-60): nothing is recorded and nothing is penalised there, and a training match is not a clean match for `CleanMatchesToForgive`, `CasualCleanMatchesToForgive` or a queue delay count. A player who stays away from a training match longer than `ReconnectGraceSeconds` ends it without a result and without coins instead (`docs/economy.md` 2.1).
 - A match that is cancelled by the server (server fault, region outage) records no offense for anyone.
 
 ## 2. Offenses

@@ -34,3 +34,22 @@ func TestAMatchThatNeverDealtIsArchivedCancelledWithOneOutcomePerPlayer(t *testi
 		t.Fatalf("offenders %+v", outcome.Players)
 	}
 }
+
+func TestATrainingOutcomeFeedsOnlyCoinsAndAnalyticsAndPaysNobodyTheBotPlayedFor(t *testing.T) {
+	now := time.Date(2026, 11, 29, 12, 0, 0, 0, time.UTC)
+	s := started(trainingMatch("a", rules.Mode2v2), nil, 7, now)
+	s.Kind = matchstore.KindTraining
+	for _, byBot := range []bool{false, true} {
+		f := trainingFinished(s, replay.Record{}, false, map[rules.Seat]bool{rules.SeatNorth: byBot}, now)
+		if len(f.Outbox) != 2 || f.Outbox[0].Topic != matchstore.TopicEconomy || f.Outbox[1].Topic != matchstore.TopicAnalytics {
+			t.Fatalf("training outbox %+v", f.Outbox)
+		}
+		outcome := f.Outbox[0].Payload.(matchstore.Outcome)
+		if outcome.Kind != matchstore.KindTraining || outcome.Penalties != nil || !outcome.BotSeat || len(outcome.Players) != 1 {
+			t.Fatalf("training outcome %+v", outcome)
+		}
+		if p := outcome.Players[0]; p.Account != "a" || p.Offender != byBot || p.Returned {
+			t.Fatalf("bot in control %v: player %+v", byBot, p)
+		}
+	}
+}

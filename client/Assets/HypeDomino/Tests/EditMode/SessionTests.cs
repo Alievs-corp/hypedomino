@@ -229,6 +229,32 @@ namespace HypeDomino.Tests.EditMode
             Accept();
 
             Assert.Throws<ArgumentException>(() => session.Send(Envelope.PayloadOneofCase.ClientHello, new ClientHello()));
+            Assert.Throws<ArgumentException>(() => session.Send(Envelope.PayloadOneofCase.TrainingState, new TrainingState()));
+        }
+
+        [Test]
+        public void AStartTrainingIntentIsSentWithoutASequence()
+        {
+            Accept();
+
+            var sequence = session.Send(Envelope.PayloadOneofCase.StartTrainingIntent, new StartTrainingIntent { Mode = Mode._2V2, Level = BotLevel.Hard });
+
+            Assert.AreEqual(0UL, sequence);
+        }
+
+        [Test]
+        public void ATrainingStateReachesItsEvent()
+        {
+            Accept();
+            TrainingState state = null;
+            session.TrainingStateReceived += value => state = value;
+            transport.Deliver(Golden("training_state_refused"));
+
+            session.Poll();
+
+            Assert.AreEqual(TrainingRefusal.InMatch, state.Refusal);
+            Assert.AreEqual(BotLevel.Easy, state.Level);
+            Assert.IsFalse(session.Broken);
         }
 
         [Test]

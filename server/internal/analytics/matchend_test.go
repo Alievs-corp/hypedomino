@@ -69,6 +69,8 @@ func TestMatchEndIsLabeledWithTheQueueModeAndValuedOneForAWin(t *testing.T) {
 	queueOutcome(t, pool, matchstore.Outcome{Match: "m2", Mode: rules.Mode2v2, Kind: matchstore.KindCasual, EndedAt: now, Players: []matchstore.PlayerOutcome{{Account: playerA, Won: true}, {Account: playerB, Won: true}, {Account: playerC}, {Account: playerD}}})
 	queueOutcome(t, pool, matchstore.Outcome{Match: "m3", Mode: rules.Mode2v2, Kind: matchstore.KindRanked, Cancelled: true, EndedAt: now, Players: []matchstore.PlayerOutcome{{Account: playerA}, {Account: playerB}}})
 	queueOutcome(t, pool, matchstore.Outcome{Match: "m4", Mode: rules.Mode1v1, Kind: matchstore.KindCustom, EndedAt: now, Players: []matchstore.PlayerOutcome{{Account: playerC, Won: true}}})
+	queueOutcome(t, pool, matchstore.Outcome{Match: "m5", Mode: rules.Mode1v1, Kind: matchstore.KindTraining, BotSeat: true, EndedAt: now, Players: []matchstore.PlayerOutcome{{Account: playerD, Won: true}}})
+	queueOutcome(t, pool, matchstore.Outcome{Match: "m6", Mode: rules.Mode2v2, Kind: matchstore.KindTraining, BotSeat: true, Cancelled: true, EndedAt: now, Players: []matchstore.PlayerOutcome{{Account: playerD}}})
 	if _, err := matchstore.NewRelay(matchstore.New(pool), analytics.NewStore(pool), matchstore.TopicAnalytics, 0, nil).Once(ctx); err != nil {
 		t.Fatal(err)
 	}
@@ -76,7 +78,7 @@ func TestMatchEndIsLabeledWithTheQueueModeAndValuedOneForAWin(t *testing.T) {
 	if err := pool.QueryRow(ctx, `select string_agg(label || ' ' || value, ', ' order by label, value) from analytics_events where name = $1`, analytics.MatchEnd).Scan(&events); err != nil {
 		t.Fatal(err)
 	}
-	want := "casual_2v2 0, casual_2v2 0, casual_2v2 1, casual_2v2 1, custom_1v1 1, ranked_1v1 0, ranked_1v1 1, ranked_2v2 0, ranked_2v2 0"
+	want := "casual_2v2 0, casual_2v2 0, casual_2v2 1, casual_2v2 1, custom_1v1 1, ranked_1v1 0, ranked_1v1 1, ranked_2v2 0, ranked_2v2 0, training_1v1 1, training_2v2 0"
 	if events != want {
 		t.Fatalf("match_end events %q, want %q", events, want)
 	}

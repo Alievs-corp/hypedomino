@@ -23,14 +23,16 @@ type Coins struct {
 }
 
 type Config struct {
-	Schema               int   `json:"schema"`
-	Ranked1v1            Coins `json:"ranked1v1"`
-	Ranked2v2            Coins `json:"ranked2v2"`
-	Casual1v1            Coins `json:"casual1v1"`
-	Casual2v2            Coins `json:"casual2v2"`
-	BotSeatRewardPercent int64 `json:"botSeatRewardPercent"`
-	DailyMatchCoinCap    int64 `json:"dailyMatchCoinCap"`
-	FirstWinBonusCoins   int64 `json:"firstWinBonusCoins"`
+	Schema                     int   `json:"schema"`
+	Ranked1v1                  Coins `json:"ranked1v1"`
+	Ranked2v2                  Coins `json:"ranked2v2"`
+	Casual1v1                  Coins `json:"casual1v1"`
+	Casual2v2                  Coins `json:"casual2v2"`
+	BotSeatRewardPercent       int64 `json:"botSeatRewardPercent"`
+	TrainingRewardPercent      int64 `json:"trainingRewardPercent"`
+	TrainingDailyRewardMatches int64 `json:"trainingDailyRewardMatches"`
+	DailyMatchCoinCap          int64 `json:"dailyMatchCoinCap"`
+	FirstWinBonusCoins         int64 `json:"firstWinBonusCoins"`
 }
 
 type Match struct {
@@ -47,14 +49,16 @@ type Match struct {
 
 func Default() *Config {
 	return &Config{
-		Schema:               Schema,
-		Ranked1v1:            Coins{Win: 30, Loss: 10},
-		Ranked2v2:            Coins{Win: 40, Loss: 14},
-		Casual1v1:            Coins{Win: 18, Loss: 6},
-		Casual2v2:            Coins{Win: 24, Loss: 8},
-		BotSeatRewardPercent: 50,
-		DailyMatchCoinCap:    400,
-		FirstWinBonusCoins:   100,
+		Schema:                     Schema,
+		Ranked1v1:                  Coins{Win: 30, Loss: 10},
+		Ranked2v2:                  Coins{Win: 40, Loss: 14},
+		Casual1v1:                  Coins{Win: 18, Loss: 6},
+		Casual2v2:                  Coins{Win: 24, Loss: 8},
+		BotSeatRewardPercent:       50,
+		TrainingRewardPercent:      25,
+		TrainingDailyRewardMatches: 5,
+		DailyMatchCoinCap:          400,
+		FirstWinBonusCoins:         100,
 	}
 }
 
@@ -84,36 +88,53 @@ func (c *Config) Validate() error {
 	if c.BotSeatRewardPercent < 0 || c.BotSeatRewardPercent > 100 {
 		return fail("botSeatRewardPercent must be between 0 and 100")
 	}
+	if c.TrainingRewardPercent < 0 || c.TrainingRewardPercent > 100 {
+		return fail("trainingRewardPercent must be between 0 and 100")
+	}
+	if c.TrainingDailyRewardMatches < 0 {
+		return fail("trainingDailyRewardMatches must not be negative")
+	}
 	if c.DailyMatchCoinCap < 0 || c.FirstWinBonusCoins < 0 {
 		return fail("dailyMatchCoinCap and firstWinBonusCoins must not be negative")
 	}
 	return nil
 }
 
-func counts(match Match) bool {
-	return !match.Cancelled && !match.Offender && (match.Kind == matchstore.KindRanked || match.Kind == matchstore.KindCasual)
+func pays(match Match) bool {
+	return !match.Cancelled && !match.Offender
 }
 
 func (c *Config) MatchCoins(match Match) int64 {
-	if !counts(match) {
+	if !pays(match) {
 		return 0
 	}
-	table := map[string]map[rules.Mode]Coins{
-		matchstore.KindRanked: {rules.Mode1v1: c.Ranked1v1, rules.Mode2v2: c.Ranked2v2},
-		matchstore.KindCasual: {rules.Mode1v1: c.Casual1v1, rules.Mode2v2: c.Casual2v2},
+	table, ok := map[string]map[rules.Mode]Coins{
+		matchstore.KindRanked:   {rules.Mode1v1: c.Ranked1v1, rules.Mode2v2: c.Ranked2v2},
+		matchstore.KindCasual:   {rules.Mode1v1: c.Casual1v1, rules.Mode2v2: c.Casual2v2},
+		matchstore.KindTraining: {rules.Mode1v1: c.Casual1v1, rules.Mode2v2: c.Casual2v2},
 	}[match.Kind][match.Mode]
+	if !ok {
+		return 0
+	}
 	coins := table.Loss
 	if match.Won {
 		coins = table.Win
 	}
-	if match.Kind == matchstore.KindCasual && match.BotSeat {
-		return (coins*c.BotSeatRewardPercent*2 + 100) / 200
+	switch {
+	case match.Kind == matchstore.KindTraining:
+		return percentOf(coins, c.TrainingRewardPercent)
+	case match.Kind == matchstore.KindCasual && match.BotSeat:
+		return percentOf(coins, c.BotSeatRewardPercent)
 	}
 	return coins
 }
 
+func percentOf(coins, percent int64) int64 {
+	return (coins*percent*2 + 100) / 200
+}
+
 func (c *Config) FirstWinCoins(match Match) int64 {
-	if !counts(match) || !match.Won {
+	if !pays(match) || !match.Won || (match.Kind != matchstore.KindRanked && match.Kind != matchstore.KindCasual) {
 		return 0
 	}
 	return c.FirstWinBonusCoins

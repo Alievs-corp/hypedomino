@@ -191,6 +191,10 @@ func (s *relaySession) Lobby(intent *pb.LobbyIntent) {
 	s.forward(&pb.Envelope{Payload: &pb.Envelope_LobbyIntent{LobbyIntent: intent}})
 }
 
+func (s *relaySession) StartTraining(intent *pb.StartTrainingIntent) {
+	s.forward(&pb.Envelope{Payload: &pb.Envelope_StartTrainingIntent{StartTrainingIntent: intent}})
+}
+
 func (s *relaySession) forward(frame *pb.Envelope) {
 	frame.ProtocolVersion, frame.SessionNonce = gateway.ProtocolVersion, s.nonce
 	if err := s.write(context.Background(), frame); err != nil {

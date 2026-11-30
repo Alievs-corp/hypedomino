@@ -257,6 +257,18 @@ func TestFinishIsAtomicAndAppliedOnce(t *testing.T) {
 	}
 }
 
+func TestATrainingMatchIsStoredWithItsKind(t *testing.T) {
+	_, pool := dbtest.Fresh(t)
+	store := matchstore.New(pool)
+	id := uuid.NewString()
+	if err := store.Begin(context.Background(), started(id, matchstore.KindTraining, accounts(t, pool, 1))); err != nil {
+		t.Fatal(err)
+	}
+	if n := count(t, pool, "select count(*) from matches where id = $1 and kind = 'training'", id); n != 1 {
+		t.Fatalf("%d training match rows", n)
+	}
+}
+
 func TestMatchMessagesFollowTheKind(t *testing.T) {
 	topics := func(kind string) []string {
 		var out []string
@@ -266,9 +278,10 @@ func TestMatchMessagesFollowTheKind(t *testing.T) {
 		return out
 	}
 	cases := map[string][]string{
-		matchstore.KindRanked: {"rating", "xp", "missions", "economy", "analytics"},
-		matchstore.KindCasual: {"xp", "missions", "economy", "analytics"},
-		matchstore.KindCustom: {"missions", "analytics"},
+		matchstore.KindRanked:   {"rating", "xp", "missions", "economy", "analytics"},
+		matchstore.KindCasual:   {"xp", "missions", "economy", "analytics"},
+		matchstore.KindCustom:   {"missions", "analytics"},
+		matchstore.KindTraining: {"economy", "analytics"},
 	}
 	for kind, want := range cases {
 		got := topics(kind)
