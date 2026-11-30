@@ -21,6 +21,7 @@ import (
 	"github.com/Alievs-corp/hypedomino/server/internal/rating"
 	"github.com/Alievs-corp/hypedomino/server/internal/rbac"
 	"github.com/Alievs-corp/hypedomino/server/internal/snapshot"
+	"github.com/Alievs-corp/hypedomino/server/internal/tablecontrast"
 )
 
 const ContentGateHistoryLimit = 50
@@ -35,13 +36,14 @@ type gateVersions struct {
 }
 
 type gateReport struct {
-	ID          string                  `json:"id"`
-	Environment string                  `json:"environment"`
-	LaunchAt    time.Time               `json:"launch_at"`
-	RanAt       time.Time               `json:"ran_at"`
-	Runner      string                  `json:"runner"`
-	Versions    gateVersions            `json:"versions"`
-	Thresholds  []contentgate.Threshold `json:"thresholds"`
+	ID              string                   `json:"id"`
+	Environment     string                   `json:"environment"`
+	LaunchAt        time.Time                `json:"launch_at"`
+	RanAt           time.Time                `json:"ran_at"`
+	Runner          string                   `json:"runner"`
+	Versions        gateVersions             `json:"versions"`
+	Thresholds      []contentgate.Threshold  `json:"thresholds"`
+	ContrastMinimum tablecontrast.Thresholds `json:"table_contrast_minimum"`
 	contentgate.Result
 }
 
@@ -122,6 +124,14 @@ func (h *Handler) gateReport(ctx context.Context, tx pgx.Tx, p principal, launch
 	if err != nil {
 		return gateReport{}, err
 	}
+	contrast, err := newestTableContrast(ctx, tx)
+	if err != nil {
+		return gateReport{}, err
+	}
+	contrastMinimum, err := tableContrastMinimum(ctx, tx)
+	if err != nil {
+		return gateReport{}, err
+	}
 	seasons, err := rating.ListSeasons(ctx, tx)
 	if err != nil {
 		return gateReport{}, err
@@ -140,10 +150,10 @@ func (h *Handler) gateReport(ctx context.Context, tx pgx.Tx, p principal, launch
 	result := contentgate.Run(contentgate.Inputs{
 		LaunchAt: launchAt, Now: now, Snapshots: snapshots, Shop: h.config.Shop, Thresholds: thresholds, RankedSeasons: seasons,
 		Templates: templates, TemplatesReadable: readable, Campaigns: campaigns, PromoCoinsLimit: h.config.Promo.CoinsApprovalThreshold,
-		PassedStatics: statics, Bundles: bundles,
+		PassedStatics: statics, TableContrast: contrast, ContrastMinimum: contrastMinimum, Bundles: bundles,
 	})
 	return gateReport{ID: uuid.NewString(), Environment: h.config.Environment, LaunchAt: launchAt, RanAt: now, Runner: p.account.ID,
-		Versions: versions, Thresholds: thresholds, Result: result}, nil
+		Versions: versions, Thresholds: thresholds, ContrastMinimum: contrastMinimum, Result: result}, nil
 }
 
 func gateSnapshots(ctx context.Context, tx pgx.Tx) (gateVersions, map[string][]byte, error) {

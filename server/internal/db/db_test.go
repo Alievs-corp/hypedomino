@@ -3,6 +3,7 @@ package db_test
 import (
 	"context"
 	"errors"
+	"io/fs"
 	"os"
 	"sync"
 	"testing"
@@ -92,12 +93,9 @@ func TestUpFromEmptyToHeadDownToZeroAndUpAgain(t *testing.T) {
 	if version, err := migrator.Up(ctx); err != nil || version != head {
 		t.Fatalf("second up: version %d, %v", version, err)
 	}
-	migrations, err := db.ListMigrations()
-	if err != nil {
-		t.Fatal(err)
-	}
 	statuses, err := migrator.Status(ctx)
-	if err != nil || len(statuses) != len(migrations) || !statuses[len(statuses)-1].Applied || statuses[len(statuses)-1].Version != head {
+	files, globErr := fs.Glob(db.Migrations(), "*.sql")
+	if err != nil || globErr != nil || len(statuses) != len(files) || !statuses[len(statuses)-1].Applied || statuses[len(statuses)-1].Version != head {
 		t.Fatalf("status %+v, %v", statuses, err)
 	}
 	if version, err := migrator.DownTo(ctx, 0); err != nil || version != 0 {

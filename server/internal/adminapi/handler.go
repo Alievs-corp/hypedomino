@@ -483,7 +483,7 @@ func (h *Handler) refuse(w http.ResponseWriter, err error) {
 		h.logger.Info("admin request refused", "reason", code)
 	}
 	response := errorResponse{Error: code, RetryAt: h.announceRetry(w, err)}
-	if status == http.StatusBadRequest || code == "frozen" || code == "medal_art_missing" || code == "cosmetic_art_missing" {
+	if status == http.StatusBadRequest || code == "frozen" || code == "medal_art_missing" || code == "cosmetic_art_missing" || code == "table_contrast_low" {
 		response.Detail = err.Error()
 	}
 	var unapproved unapprovedKeysError
@@ -620,6 +620,8 @@ func classify(err error) (int, string) {
 		return http.StatusConflict, "medal_art_missing"
 	case errors.Is(err, errCosmeticArtMissing):
 		return http.StatusConflict, "cosmetic_art_missing"
+	case errors.Is(err, errTableContrastLow):
+		return http.StatusConflict, "table_contrast_low"
 	case errors.Is(err, errBundleUnknown):
 		return http.StatusNotFound, "not_found"
 	case errors.Is(err, errBundleDiffers), errors.Is(err, errBundleHeld):

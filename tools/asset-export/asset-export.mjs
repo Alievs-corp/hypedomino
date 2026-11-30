@@ -4,6 +4,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { checkAssetPaths, listFiles } from "../asset-naming/asset-naming.mjs";
 import { checkManifest, itemTypes, loadSchema } from "../cosmetics-schema/cosmetics-schema.mjs";
 import { pullItem, readManifest } from "../asset-manifest/asset-manifest.mjs";
+import { contrastLine, tableContrast } from "./table-contrast.mjs";
 
 const toolRoot = fileURLToPath(new URL("./", import.meta.url));
 const repoRoot = fileURLToPath(new URL("../../", import.meta.url));
@@ -219,6 +220,10 @@ export function addItem(directory, options, { schema, budgets }) {
   if (item.errors.length > 0) return { errors: item.errors };
   const budget = itemBudget(item, budgets);
   if (!budget.ok) return { errors: [budgetLine(budget)] };
+  if (item.type === "table") {
+    const contrast = tableContrast(item, budgets.tableContrast);
+    if (!contrast.ok) return { errors: [contrastLine(contrast)] };
+  }
   const provenance = readProvenance(readFileSync(join(item.directory, "provenance.md"), "utf8"));
   if (provenance.errors.length > 0) return { errors: provenance.errors };
   if (!options.manifest || !existsSync(options.manifest)) return { errors: ["--manifest must name an existing manifest file, the published one or docs/cosmetics/examples/minimal.json"] };
@@ -248,6 +253,10 @@ export function checkItems(directories, budgets) {
     const budget = itemBudget(item, budgets);
     ok &&= budget.ok;
     lines.push(budgetLine(budget));
+    if (item.type !== "table") continue;
+    const contrast = tableContrast(item, budgets.tableContrast);
+    ok &&= contrast.ok;
+    lines.push(contrastLine(contrast));
   }
   return { ok, lines };
 }

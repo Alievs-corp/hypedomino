@@ -13,6 +13,7 @@ namespace HypeDomino.Game.Screens
         public const string HandsKey = "ui.plain.result.hands";
         public const string CoinsKey = "ui.plain.result.coins";
         public const string PassXpKey = "ui.plain.result.pass_xp";
+        public const string XpKey = "ui.plain.result.xp";
         public const string LpKey = "ui.plain.result.lp";
 
         public static ScreenView Result(ScreenHost host)
@@ -24,10 +25,11 @@ namespace HypeDomino.Game.Screens
             var hands = Value(column, host, HandsKey);
             var coins = Value(column, host, CoinsKey);
             var passXp = Value(column, host, PassXpKey);
+            var xp = Value(column, host, XpKey);
             var lp = Value(column, host, LpKey);
             var playAgain = PlainUi.Button(column, MatchResultKeys.PlayAgain, host.Strings);
             var backToLobby = PlainUi.Button(column, MatchResultKeys.BackToLobby, host.Strings);
-            screen.gameObject.AddComponent<MatchResultView>().Configure(title, myScore, theirScore, hands, coins, passXp, lp, playAgain, backToLobby, () => host.Open(screen));
+            screen.gameObject.AddComponent<MatchResultView>().Configure(title, myScore, theirScore, hands, coins, passXp, xp, lp, playAgain, backToLobby, () => host.Open(screen));
             return screen;
         }
 
