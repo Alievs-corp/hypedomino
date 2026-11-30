@@ -111,7 +111,7 @@ Placeholders in angle brackets are replaced before submission (ST-1, ST-7, ST-8)
 | CL-22 | Optional purchases: crystal packs, the premium pass, offers; coins and crystals have no cash value and cannot be withdrawn | `docs/economy.md` EP-5, 7.1 to 7.3 |
 | CL-23 | The game's help explains the special cases | `docs/launch-runbook.md` 9.4 (FAQ "How to play") |
 
-Claims deliberately left out until they are measured or built: frame rate and device performance (`docs/performance.md` gates are unmeasured), offline or practice play (none exists), any tournament or event format (#146 has not defined one).
+Claims deliberately left out until they are measured or built: frame rate and device performance (`docs/performance.md` gates are unmeasured), offline play (none exists; training against bots, R-60, is online play and is not claimed until its screen ships), any tournament or event format (#146 has not defined one).
 
 ## 4. Check
 

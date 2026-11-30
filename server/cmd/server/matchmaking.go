@@ -78,6 +78,7 @@ func startMatchmaking(ctx context.Context, config app.Config, logger *slog.Logge
 	muted := matchstart.Muted(deps.pool, time.Now)
 	roster := matchstart.ProfileRoster(deps.profiles, deps.inventory.Freeze, deps.ratings.Label, deps.ratings.Showcase, muted)
 	host := matchstart.NewHost(deps.rooms, deps.sessions, dispatcher, store, matchstore.New(deps.pool), penaltyRecords, roster, deps.tables, current, systemClock{}, seeded(), logger)
+	deps.sessions.Train(matchstart.NewTrainer(deps.rooms, deps.sessions, matchstore.New(deps.pool), roster, deps.tables, config.Session.ReconnectGrace, systemClock{}, seeded(), logger))
 	lobby := custom.NewLobby(secrand.Source{}, matchstart.LobbyOpener(deps.rooms, roster, deps.tables, current, systemClock{}, secrand.Source{}))
 	lobby.Screen(deps.friends)
 	lobby.LimitEmoji(deps.emoji)

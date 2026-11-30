@@ -28,49 +28,53 @@ namespace Hypedomino.V1 {
             "GhloeXBlZG9taW5vL3YxL2Vycm9yLnByb3RvGhloeXBlZG9taW5vL3YxL2hl",
             "bGxvLnByb3RvGhloeXBlZG9taW5vL3YxL2xvYmJ5LnByb3RvGhloeXBlZG9t",
             "aW5vL3YxL21hdGNoLnByb3RvGhloeXBlZG9taW5vL3YxL3F1ZXVlLnByb3Rv",
-            "IvELCghFbnZlbG9wZRIpChBwcm90b2NvbF92ZXJzaW9uGAEgASgNUg9wcm90",
-            "b2NvbFZlcnNpb24SGgoIc2VxdWVuY2UYAiABKARSCHNlcXVlbmNlEiUKDmFj",
-            "a2VkX3NlcXVlbmNlGAMgASgEUg1hY2tlZFNlcXVlbmNlEiMKDXNlc3Npb25f",
-            "bm9uY2UYBCABKAZSDHNlc3Npb25Ob25jZRI/CgxjbGllbnRfaGVsbG8YCiAB",
-            "KAsyGi5oeXBlZG9taW5vLnYxLkNsaWVudEhlbGxvSABSC2NsaWVudEhlbGxv",
-            "Ej8KDHNlcnZlcl9oZWxsbxgLIAEoCzIaLmh5cGVkb21pbm8udjEuU2VydmVy",
-            "SGVsbG9IAFILc2VydmVySGVsbG8SLAoFZXJyb3IYDCABKAsyFC5oeXBlZG9t",
-            "aW5vLnYxLkVycm9ySABSBWVycm9yEjkKCm1hdGNoX3ZpZXcYDSABKAsyGC5o",
-            "eXBlZG9taW5vLnYxLk1hdGNoVmlld0gAUgltYXRjaFZpZXcSPAoLZW1vamlf",
-            "c2hvd24YDiABKAsyGS5oeXBlZG9taW5vLnYxLkVtb2ppU2hvd25IAFIKZW1v",
-            "amlTaG93bhJSChNxdWlja19tZXNzYWdlX3Nob3duGA8gASgLMiAuaHlwZWRv",
-            "bWluby52MS5RdWlja01lc3NhZ2VTaG93bkgAUhFxdWlja01lc3NhZ2VTaG93",
-            "bhI8CgtxdWV1ZV9zdGF0ZRgQIAEoCzIZLmh5cGVkb21pbm8udjEuUXVldWVT",
-            "dGF0ZUgAUgpxdWV1ZVN0YXRlEjwKC2xvYmJ5X3N0YXRlGBEgASgLMhkuaHlw",
-            "ZWRvbWluby52MS5Mb2JieVN0YXRlSABSCmxvYmJ5U3RhdGUSPAoLbG9iYnlf",
-            "cmVsYXkYEiABKAsyGS5oeXBlZG9taW5vLnYxLkxvYmJ5UmVsYXlIAFIKbG9i",
-            "YnlSZWxheRI/Cgxsb2JieV9pbnZpdGUYEyABKAsyGi5oeXBlZG9taW5vLnYx",
-            "LkxvYmJ5SW52aXRlSABSC2xvYmJ5SW52aXRlEkwKEXBsYWNlX3RpbGVfaW50",
-            "ZW50GBQgASgLMh4uaHlwZWRvbWluby52MS5QbGFjZVRpbGVJbnRlbnRIAFIP",
-            "cGxhY2VUaWxlSW50ZW50EjwKC3Bhc3NfaW50ZW50GBUgASgLMhkuaHlwZWRv",
-            "bWluby52MS5QYXNzSW50ZW50SABSCnBhc3NJbnRlbnQSPAoLZHJhd19pbnRl",
-            "bnQYFiABKAsyGS5oeXBlZG9taW5vLnYxLkRyYXdJbnRlbnRIAFIKZHJhd0lu",
-            "dGVudBJGCg9lbmRfdHVybl9pbnRlbnQYFyABKAsyHC5oeXBlZG9taW5vLnYx",
-            "LkVuZFR1cm5JbnRlbnRIAFINZW5kVHVybkludGVudBJFCg5sb2FkaW5nX2lu",
-            "dGVudBgYIAEoCzIcLmh5cGVkb21pbm8udjEuTG9hZGluZ0ludGVudEgAUg1s",
-            "b2FkaW5nSW50ZW50Ej8KDGVtb2ppX2ludGVudBgZIAEoCzIaLmh5cGVkb21p",
-            "bm8udjEuRW1vamlJbnRlbnRIAFILZW1vamlJbnRlbnQSVQoUcXVpY2tfbWVz",
-            "c2FnZV9pbnRlbnQYGiABKAsyIS5oeXBlZG9taW5vLnYxLlF1aWNrTWVzc2Fn",
-            "ZUludGVudEgAUhJxdWlja01lc3NhZ2VJbnRlbnQSTAoRam9pbl9xdWV1ZV9p",
-            "bnRlbnQYGyABKAsyHi5oeXBlZG9taW5vLnYxLkpvaW5RdWV1ZUludGVudEgA",
-            "Ug9qb2luUXVldWVJbnRlbnQSTwoSbGVhdmVfcXVldWVfaW50ZW50GBwgASgL",
-            "Mh8uaHlwZWRvbWluby52MS5MZWF2ZVF1ZXVlSW50ZW50SABSEGxlYXZlUXVl",
-            "dWVJbnRlbnQSPwoMbG9iYnlfaW50ZW50GB0gASgLMhouaHlwZWRvbWluby52",
-            "MS5Mb2JieUludGVudEgAUgtsb2JieUludGVudEIJCgdwYXlsb2FkQsgBChFj",
-            "b20uaHlwZWRvbWluby52MUINRW52ZWxvcGVQcm90b1ABWk9naXRodWIuY29t",
-            "L0FsaWV2cy1jb3JwL2h5cGVkb21pbm8vc2VydmVyL2ludGVybmFsL3BiL2h5",
-            "cGVkb21pbm8vdjE7aHlwZWRvbWlub3YxogIDSFhYqgINSHlwZWRvbWluby5W",
-            "McoCDUh5cGVkb21pbm9cVjHiAhlIeXBlZG9taW5vXFYxXEdQQk1ldGFkYXRh",
-            "6gIOSHlwZWRvbWlubzo6VjFiBnByb3RvMw=="));
+            "GhxoeXBlZG9taW5vL3YxL3RyYWluaW5nLnByb3RvIpINCghFbnZlbG9wZRIp",
+            "ChBwcm90b2NvbF92ZXJzaW9uGAEgASgNUg9wcm90b2NvbFZlcnNpb24SGgoI",
+            "c2VxdWVuY2UYAiABKARSCHNlcXVlbmNlEiUKDmFja2VkX3NlcXVlbmNlGAMg",
+            "ASgEUg1hY2tlZFNlcXVlbmNlEiMKDXNlc3Npb25fbm9uY2UYBCABKAZSDHNl",
+            "c3Npb25Ob25jZRI/CgxjbGllbnRfaGVsbG8YCiABKAsyGi5oeXBlZG9taW5v",
+            "LnYxLkNsaWVudEhlbGxvSABSC2NsaWVudEhlbGxvEj8KDHNlcnZlcl9oZWxs",
+            "bxgLIAEoCzIaLmh5cGVkb21pbm8udjEuU2VydmVySGVsbG9IAFILc2VydmVy",
+            "SGVsbG8SLAoFZXJyb3IYDCABKAsyFC5oeXBlZG9taW5vLnYxLkVycm9ySABS",
+            "BWVycm9yEjkKCm1hdGNoX3ZpZXcYDSABKAsyGC5oeXBlZG9taW5vLnYxLk1h",
+            "dGNoVmlld0gAUgltYXRjaFZpZXcSPAoLZW1vamlfc2hvd24YDiABKAsyGS5o",
+            "eXBlZG9taW5vLnYxLkVtb2ppU2hvd25IAFIKZW1vamlTaG93bhJSChNxdWlj",
+            "a19tZXNzYWdlX3Nob3duGA8gASgLMiAuaHlwZWRvbWluby52MS5RdWlja01l",
+            "c3NhZ2VTaG93bkgAUhFxdWlja01lc3NhZ2VTaG93bhI8CgtxdWV1ZV9zdGF0",
+            "ZRgQIAEoCzIZLmh5cGVkb21pbm8udjEuUXVldWVTdGF0ZUgAUgpxdWV1ZVN0",
+            "YXRlEjwKC2xvYmJ5X3N0YXRlGBEgASgLMhkuaHlwZWRvbWluby52MS5Mb2Ji",
+            "eVN0YXRlSABSCmxvYmJ5U3RhdGUSPAoLbG9iYnlfcmVsYXkYEiABKAsyGS5o",
+            "eXBlZG9taW5vLnYxLkxvYmJ5UmVsYXlIAFIKbG9iYnlSZWxheRI/Cgxsb2Ji",
+            "eV9pbnZpdGUYEyABKAsyGi5oeXBlZG9taW5vLnYxLkxvYmJ5SW52aXRlSABS",
+            "C2xvYmJ5SW52aXRlEkwKEXBsYWNlX3RpbGVfaW50ZW50GBQgASgLMh4uaHlw",
+            "ZWRvbWluby52MS5QbGFjZVRpbGVJbnRlbnRIAFIPcGxhY2VUaWxlSW50ZW50",
+            "EjwKC3Bhc3NfaW50ZW50GBUgASgLMhkuaHlwZWRvbWluby52MS5QYXNzSW50",
+            "ZW50SABSCnBhc3NJbnRlbnQSPAoLZHJhd19pbnRlbnQYFiABKAsyGS5oeXBl",
+            "ZG9taW5vLnYxLkRyYXdJbnRlbnRIAFIKZHJhd0ludGVudBJGCg9lbmRfdHVy",
+            "bl9pbnRlbnQYFyABKAsyHC5oeXBlZG9taW5vLnYxLkVuZFR1cm5JbnRlbnRI",
+            "AFINZW5kVHVybkludGVudBJFCg5sb2FkaW5nX2ludGVudBgYIAEoCzIcLmh5",
+            "cGVkb21pbm8udjEuTG9hZGluZ0ludGVudEgAUg1sb2FkaW5nSW50ZW50Ej8K",
+            "DGVtb2ppX2ludGVudBgZIAEoCzIaLmh5cGVkb21pbm8udjEuRW1vamlJbnRl",
+            "bnRIAFILZW1vamlJbnRlbnQSVQoUcXVpY2tfbWVzc2FnZV9pbnRlbnQYGiAB",
+            "KAsyIS5oeXBlZG9taW5vLnYxLlF1aWNrTWVzc2FnZUludGVudEgAUhJxdWlj",
+            "a01lc3NhZ2VJbnRlbnQSTAoRam9pbl9xdWV1ZV9pbnRlbnQYGyABKAsyHi5o",
+            "eXBlZG9taW5vLnYxLkpvaW5RdWV1ZUludGVudEgAUg9qb2luUXVldWVJbnRl",
+            "bnQSTwoSbGVhdmVfcXVldWVfaW50ZW50GBwgASgLMh8uaHlwZWRvbWluby52",
+            "MS5MZWF2ZVF1ZXVlSW50ZW50SABSEGxlYXZlUXVldWVJbnRlbnQSPwoMbG9i",
+            "YnlfaW50ZW50GB0gASgLMhouaHlwZWRvbWluby52MS5Mb2JieUludGVudEgA",
+            "Ugtsb2JieUludGVudBJYChVzdGFydF90cmFpbmluZ19pbnRlbnQYHiABKAsy",
+            "Ii5oeXBlZG9taW5vLnYxLlN0YXJ0VHJhaW5pbmdJbnRlbnRIAFITc3RhcnRU",
+            "cmFpbmluZ0ludGVudBJFCg50cmFpbmluZ19zdGF0ZRgfIAEoCzIcLmh5cGVk",
+            "b21pbm8udjEuVHJhaW5pbmdTdGF0ZUgAUg10cmFpbmluZ1N0YXRlQgkKB3Bh",
+            "eWxvYWRCyAEKEWNvbS5oeXBlZG9taW5vLnYxQg1FbnZlbG9wZVByb3RvUAFa",
+            "T2dpdGh1Yi5jb20vQWxpZXZzLWNvcnAvaHlwZWRvbWluby9zZXJ2ZXIvaW50",
+            "ZXJuYWwvcGIvaHlwZWRvbWluby92MTtoeXBlZG9taW5vdjGiAgNIWFiqAg1I",
+            "eXBlZG9taW5vLlYxygINSHlwZWRvbWlub1xWMeICGUh5cGVkb21pbm9cVjFc",
+            "R1BCTWV0YWRhdGHqAg5IeXBlZG9taW5vOjpWMWIGcHJvdG8z"));
       descriptor = pbr::FileDescriptor.FromGeneratedCode(descriptorData,
-          new pbr::FileDescriptor[] { global::Hypedomino.V1.ErrorReflection.Descriptor, global::Hypedomino.V1.HelloReflection.Descriptor, global::Hypedomino.V1.LobbyReflection.Descriptor, global::Hypedomino.V1.MatchReflection.Descriptor, global::Hypedomino.V1.QueueReflection.Descriptor, },
+          new pbr::FileDescriptor[] { global::Hypedomino.V1.ErrorReflection.Descriptor, global::Hypedomino.V1.HelloReflection.Descriptor, global::Hypedomino.V1.LobbyReflection.Descriptor, global::Hypedomino.V1.MatchReflection.Descriptor, global::Hypedomino.V1.QueueReflection.Descriptor, global::Hypedomino.V1.TrainingReflection.Descriptor, },
           new pbr::GeneratedClrTypeInfo(null, null, new pbr::GeneratedClrTypeInfo[] {
-            new pbr::GeneratedClrTypeInfo(typeof(global::Hypedomino.V1.Envelope), global::Hypedomino.V1.Envelope.Parser, new[]{ "ProtocolVersion", "Sequence", "AckedSequence", "SessionNonce", "ClientHello", "ServerHello", "Error", "MatchView", "EmojiShown", "QuickMessageShown", "QueueState", "LobbyState", "LobbyRelay", "LobbyInvite", "PlaceTileIntent", "PassIntent", "DrawIntent", "EndTurnIntent", "LoadingIntent", "EmojiIntent", "QuickMessageIntent", "JoinQueueIntent", "LeaveQueueIntent", "LobbyIntent" }, new[]{ "Payload" }, null, null, null)
+            new pbr::GeneratedClrTypeInfo(typeof(global::Hypedomino.V1.Envelope), global::Hypedomino.V1.Envelope.Parser, new[]{ "ProtocolVersion", "Sequence", "AckedSequence", "SessionNonce", "ClientHello", "ServerHello", "Error", "MatchView", "EmojiShown", "QuickMessageShown", "QueueState", "LobbyState", "LobbyRelay", "LobbyInvite", "PlaceTileIntent", "PassIntent", "DrawIntent", "EndTurnIntent", "LoadingIntent", "EmojiIntent", "QuickMessageIntent", "JoinQueueIntent", "LeaveQueueIntent", "LobbyIntent", "StartTrainingIntent", "TrainingState" }, new[]{ "Payload" }, null, null, null)
           }));
     }
     #endregion
@@ -176,6 +180,12 @@ namespace Hypedomino.V1 {
           break;
         case PayloadOneofCase.LobbyIntent:
           LobbyIntent = other.LobbyIntent.Clone();
+          break;
+        case PayloadOneofCase.StartTrainingIntent:
+          StartTrainingIntent = other.StartTrainingIntent.Clone();
+          break;
+        case PayloadOneofCase.TrainingState:
+          TrainingState = other.TrainingState.Clone();
           break;
       }
 
@@ -476,6 +486,30 @@ namespace Hypedomino.V1 {
       }
     }
 
+    /// <summary>Field number for the "start_training_intent" field.</summary>
+    public const int StartTrainingIntentFieldNumber = 30;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::Hypedomino.V1.StartTrainingIntent StartTrainingIntent {
+      get { return payloadCase_ == PayloadOneofCase.StartTrainingIntent ? (global::Hypedomino.V1.StartTrainingIntent) payload_ : null; }
+      set {
+        payload_ = value;
+        payloadCase_ = value == null ? PayloadOneofCase.None : PayloadOneofCase.StartTrainingIntent;
+      }
+    }
+
+    /// <summary>Field number for the "training_state" field.</summary>
+    public const int TrainingStateFieldNumber = 31;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::Hypedomino.V1.TrainingState TrainingState {
+      get { return payloadCase_ == PayloadOneofCase.TrainingState ? (global::Hypedomino.V1.TrainingState) payload_ : null; }
+      set {
+        payload_ = value;
+        payloadCase_ = value == null ? PayloadOneofCase.None : PayloadOneofCase.TrainingState;
+      }
+    }
+
     private object payload_;
     /// <summary>Enum of possible cases for the "payload" oneof.</summary>
     public enum PayloadOneofCase {
@@ -500,6 +534,8 @@ namespace Hypedomino.V1 {
       JoinQueueIntent = 27,
       LeaveQueueIntent = 28,
       LobbyIntent = 29,
+      StartTrainingIntent = 30,
+      TrainingState = 31,
     }
     private PayloadOneofCase payloadCase_ = PayloadOneofCase.None;
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
@@ -554,6 +590,8 @@ namespace Hypedomino.V1 {
       if (!object.Equals(JoinQueueIntent, other.JoinQueueIntent)) return false;
       if (!object.Equals(LeaveQueueIntent, other.LeaveQueueIntent)) return false;
       if (!object.Equals(LobbyIntent, other.LobbyIntent)) return false;
+      if (!object.Equals(StartTrainingIntent, other.StartTrainingIntent)) return false;
+      if (!object.Equals(TrainingState, other.TrainingState)) return false;
       if (PayloadCase != other.PayloadCase) return false;
       return Equals(_unknownFields, other._unknownFields);
     }
@@ -586,6 +624,8 @@ namespace Hypedomino.V1 {
       if (payloadCase_ == PayloadOneofCase.JoinQueueIntent) hash ^= JoinQueueIntent.GetHashCode();
       if (payloadCase_ == PayloadOneofCase.LeaveQueueIntent) hash ^= LeaveQueueIntent.GetHashCode();
       if (payloadCase_ == PayloadOneofCase.LobbyIntent) hash ^= LobbyIntent.GetHashCode();
+      if (payloadCase_ == PayloadOneofCase.StartTrainingIntent) hash ^= StartTrainingIntent.GetHashCode();
+      if (payloadCase_ == PayloadOneofCase.TrainingState) hash ^= TrainingState.GetHashCode();
       hash ^= (int) payloadCase_;
       if (_unknownFields != null) {
         hash ^= _unknownFields.GetHashCode();
@@ -701,6 +741,14 @@ namespace Hypedomino.V1 {
         output.WriteRawTag(234, 1);
         output.WriteMessage(LobbyIntent);
       }
+      if (payloadCase_ == PayloadOneofCase.StartTrainingIntent) {
+        output.WriteRawTag(242, 1);
+        output.WriteMessage(StartTrainingIntent);
+      }
+      if (payloadCase_ == PayloadOneofCase.TrainingState) {
+        output.WriteRawTag(250, 1);
+        output.WriteMessage(TrainingState);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(output);
       }
@@ -807,6 +855,14 @@ namespace Hypedomino.V1 {
         output.WriteRawTag(234, 1);
         output.WriteMessage(LobbyIntent);
       }
+      if (payloadCase_ == PayloadOneofCase.StartTrainingIntent) {
+        output.WriteRawTag(242, 1);
+        output.WriteMessage(StartTrainingIntent);
+      }
+      if (payloadCase_ == PayloadOneofCase.TrainingState) {
+        output.WriteRawTag(250, 1);
+        output.WriteMessage(TrainingState);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(ref output);
       }
@@ -888,6 +944,12 @@ namespace Hypedomino.V1 {
       }
       if (payloadCase_ == PayloadOneofCase.LobbyIntent) {
         size += 2 + pb::CodedOutputStream.ComputeMessageSize(LobbyIntent);
+      }
+      if (payloadCase_ == PayloadOneofCase.StartTrainingIntent) {
+        size += 2 + pb::CodedOutputStream.ComputeMessageSize(StartTrainingIntent);
+      }
+      if (payloadCase_ == PayloadOneofCase.TrainingState) {
+        size += 2 + pb::CodedOutputStream.ComputeMessageSize(TrainingState);
       }
       if (_unknownFields != null) {
         size += _unknownFields.CalculateSize();
@@ -1033,6 +1095,18 @@ namespace Hypedomino.V1 {
             LobbyIntent = new global::Hypedomino.V1.LobbyIntent();
           }
           LobbyIntent.MergeFrom(other.LobbyIntent);
+          break;
+        case PayloadOneofCase.StartTrainingIntent:
+          if (StartTrainingIntent == null) {
+            StartTrainingIntent = new global::Hypedomino.V1.StartTrainingIntent();
+          }
+          StartTrainingIntent.MergeFrom(other.StartTrainingIntent);
+          break;
+        case PayloadOneofCase.TrainingState:
+          if (TrainingState == null) {
+            TrainingState = new global::Hypedomino.V1.TrainingState();
+          }
+          TrainingState.MergeFrom(other.TrainingState);
           break;
       }
 
@@ -1251,6 +1325,24 @@ namespace Hypedomino.V1 {
             LobbyIntent = subBuilder;
             break;
           }
+          case 242: {
+            global::Hypedomino.V1.StartTrainingIntent subBuilder = new global::Hypedomino.V1.StartTrainingIntent();
+            if (payloadCase_ == PayloadOneofCase.StartTrainingIntent) {
+              subBuilder.MergeFrom(StartTrainingIntent);
+            }
+            input.ReadMessage(subBuilder);
+            StartTrainingIntent = subBuilder;
+            break;
+          }
+          case 250: {
+            global::Hypedomino.V1.TrainingState subBuilder = new global::Hypedomino.V1.TrainingState();
+            if (payloadCase_ == PayloadOneofCase.TrainingState) {
+              subBuilder.MergeFrom(TrainingState);
+            }
+            input.ReadMessage(subBuilder);
+            TrainingState = subBuilder;
+            break;
+          }
         }
       }
     #endif
@@ -1464,6 +1556,24 @@ namespace Hypedomino.V1 {
             }
             input.ReadMessage(subBuilder);
             LobbyIntent = subBuilder;
+            break;
+          }
+          case 242: {
+            global::Hypedomino.V1.StartTrainingIntent subBuilder = new global::Hypedomino.V1.StartTrainingIntent();
+            if (payloadCase_ == PayloadOneofCase.StartTrainingIntent) {
+              subBuilder.MergeFrom(StartTrainingIntent);
+            }
+            input.ReadMessage(subBuilder);
+            StartTrainingIntent = subBuilder;
+            break;
+          }
+          case 250: {
+            global::Hypedomino.V1.TrainingState subBuilder = new global::Hypedomino.V1.TrainingState();
+            if (payloadCase_ == PayloadOneofCase.TrainingState) {
+              subBuilder.MergeFrom(TrainingState);
+            }
+            input.ReadMessage(subBuilder);
+            TrainingState = subBuilder;
             break;
           }
         }

@@ -37,7 +37,8 @@ namespace HypeDomino.Tests.EditMode
             new(envelope.ProtocolVersion, envelope.Sequence, envelope.AckedSequence, envelope.SessionNonce);
 
         static bool IsClientFrame(Envelope.PayloadOneofCase payload) =>
-            payload == Envelope.PayloadOneofCase.ClientHello || payload >= Envelope.PayloadOneofCase.PlaceTileIntent;
+            payload == Envelope.PayloadOneofCase.ClientHello ||
+            (payload >= Envelope.PayloadOneofCase.PlaceTileIntent && payload <= Envelope.PayloadOneofCase.StartTrainingIntent);
 
         [Test]
         public void EveryGoldenFrameReadsLikeTheGeneratedParser()

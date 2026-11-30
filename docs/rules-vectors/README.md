@@ -101,3 +101,4 @@ These rules are not checkable by a deterministic rules-engine function. The vali
 - **R-56** Casual queues and bot fill are matchmaking, outside `server/internal/rules`.
 - **R-57** The loading phase is room start-up, outside `server/internal/rules`; the room tests cover it.
 - **R-58** Rejoining and the queue block for a player with an unfinished match are session and matchmaking, outside `server/internal/rules`.
+- **R-60** Training is room start-up and room management with server bots, outside `server/internal/rules`; the room, `matchstart` and session tests cover it.

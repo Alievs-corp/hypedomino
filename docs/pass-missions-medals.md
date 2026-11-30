@@ -4,7 +4,7 @@ The seasonal pass, named **Hype Pass**, with a free and a premium track, daily, 
 
 **Status: approved by the owner on 2026-10-26 (section 11).** Every number is a launch default to be tuned with closed-beta data (#193). Values marked *economy* are defined in `docs/economy.md` and only repeated here. Every number is admin config (ADR 0006): read from the published config snapshot, recorded with the config version each match and grant used, and changed without a release. Names in `CamelCase` code font are config keys (section 9).
 
-Related: `docs/economy.md` (coins, reward bundle, ledger, pass products), `docs/rarity.md` (tiers), `docs/cosmetics.md` (sources `pass` and `mission`), `docs/ranking.md` (seasons, leaderboard emblems), `docs/rules.md` R-53 to R-56 (ranked, custom, casual), `docs/penalties.md` sections 5 and 6, `docs/anti-cheat.md` (V-7, V-8, V-9, V-11), `docs/localization.md`, `docs/ui-motion.md`, `docs/privacy.md` (D-16, section 5). Implementation: Epic 11 #122 (section 10).
+Related: `docs/economy.md` (coins, reward bundle, ledger, pass products), `docs/rarity.md` (tiers), `docs/cosmetics.md` (sources `pass` and `mission`), `docs/ranking.md` (seasons, leaderboard emblems), `docs/rules.md` R-53 to R-56 and R-60 (ranked, custom, casual, training), `docs/penalties.md` sections 5 and 6, `docs/anti-cheat.md` (V-7, V-8, V-9, V-11), `docs/localization.md`, `docs/ui-motion.md`, `docs/privacy.md` (D-16, section 5). Implementation: Epic 11 #122 (section 10).
 
 ## 1. Principles
 
@@ -117,12 +117,14 @@ At the season's end (server time):
 | Casual 1v1, 2v2 (R-56), all seats human at start | Full | Yes | Yes |
 | Casual with a bot-filled seat at start (#48) | `BotSeatRewardPercent` (50, *economy*) of match XP, rounded, halves away from zero | Yes | No |
 | Custom room (R-55) | None | No | No |
+| Training (R-60) | None | No | No |
 | Cancelled by the server | None | No | No |
 
 - Only completed, server-recorded matches count. Progress is read from the match record, never from a client report.
 - A bot replacing an AFK or leaving player during the match (R-50 to R-52) reduces nobody's XP or progress.
 - AFK and leave offenders in ranked and casual matches get no pass XP and no mission or medal progress from that match; AFK returned keeps them (`docs/penalties.md` sections 5 and 6). Partners and opponents count normally.
 - Custom rooms count for nothing because players pick the teams, so results can be arranged (as for coins, `docs/economy.md` 2.1).
+- Training counts for nothing (owner decision 2026-11-29, #852 ninth set): it is played against bots of a level the player picks, so its results say nothing about play against people. It pays only the reduced coins of `docs/economy.md` 2.1.
 - Bot-filled casual matches count for daily and weekly missions because their rewards are capped per period anyway (4.4), so a bot table only makes the same reward faster; they never count for achievements and medals, which mark play against people.
 
 ### 3.1 Anti-farm
@@ -130,7 +132,7 @@ At the season's end (server time):
 | Control | Rule |
 |---|---|
 | Caps | `PassDailyMatchXpCap`; mission coin and XP budgets per period (4.4); a finite level table; idempotent keys per period (`docs/economy.md` section 5) |
-| Queues | Custom rooms and cancelled matches count for nothing; bot-filled casual is reduced as above |
+| Queues | Custom rooms, training and cancelled matches count for nothing; bot-filled casual is reduced as above |
 | Offenders | Ranked and casual: no XP or progress from the offending match (`docs/penalties.md` sections 5 and 6) |
 | No transfers | XP, levels, missions and medals cannot be moved between accounts (EP-5), so farm accounts cannot feed a main account |
 | Signals | Repeated meetings of the same accounts, losses to the same opponent and shared devices feed `CollusionWeight` (V-9, #183, #110). Mission completions and XP per account and day are reported to #110; the account daily earn alert of `docs/economy.md` section 10 already includes mission coins |

@@ -183,6 +183,20 @@ func TestEachPartArrivesWhenItsRelayFinishes(t *testing.T) {
 	}
 }
 
+func TestATrainingMatchWaitsOnlyForItsCoins(t *testing.T) {
+	f := newFixture(t)
+	f.finish(t, f.begin(t, ranked, matchstore.KindTraining))
+	if got := f.read(t, f.winner, ranked); !reflect.DeepEqual(got.Pending, []string{"coins"}) || got.Kind != matchstore.KindTraining {
+		t.Fatalf("before the economy relay %+v", got)
+	}
+	rewards := matchreward.NewStore(f.pool, matchreward.NewWatcher(f.pool, slog.New(slog.NewTextHandler(io.Discard, nil))), wallet.NewStore(f.pool))
+	f.relay(t, matchstore.TopicEconomy, rewards)
+	got := f.read(t, f.winner, ranked)
+	if got.Coins != (matchresult.Coins{Match: 5}) || !reflect.DeepEqual(got.Pending, []string{}) || got.PassXP != 0 || got.Rating != nil {
+		t.Fatalf("after the economy relay %+v", got)
+	}
+}
+
 func TestARevokedMissionGrantShowsTheMissionWithoutItsReward(t *testing.T) {
 	f := newFixture(t)
 	f.finish(t, f.begin(t, ranked, matchstore.KindCasual))
