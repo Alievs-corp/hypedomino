@@ -12,11 +12,13 @@ namespace HypeDomino.Tests.EditMode
     public sealed class StoreRecoveryTests
     {
         const string Product = "crystals_tier2";
-        const string ShowcaseJson = @"{""version"":3,""sections"":[{""section"":""featured"",""offers"":[
+        const string ShowcaseJson = @"{""version"":3,""account_token"":""5d1f3a52-8c0e-5b7a-9f4d-2e6b1c7a9d01"",""sections"":[{""section"":""featured"",""offers"":[
 {""id"":""offer.crystals_tier2"",""kind"":""crystals"",""name_key"":""shop.offer.crystals_tier2"",""product_id"":""crystals_tier2"",""crystals"":650,""bought"":0,""owned"":[],""compensation"":{},""purchasable"":true},
 {""id"":""offer.starter"",""kind"":""bundle"",""name_key"":""shop.offer.starter"",""product_id"":""offer_starter"",""crystals"":300,""limit"":1,""bought"":0,""owned"":[],""compensation"":{},""purchasable"":true},
 {""id"":""offer.starter_again"",""kind"":""bundle"",""name_key"":""shop.offer.starter"",""product_id"":""offer_starter"",""crystals"":300,""limit"":1,""bought"":0,""owned"":[],""compensation"":{},""purchasable"":true},
 {""id"":""offer.frame"",""kind"":""cosmetic"",""name_key"":""shop.offer.frame"",""price_coins"":500,""cosmetics"":[""frame.neon""],""bought"":0,""owned"":[],""compensation"":{},""purchasable"":true}]}]}";
+        const string MyAccountToken = "5d1f3a52-8c0e-5b7a-9f4d-2e6b1c7a9d01";
+        const string OtherAccountToken = "0a9c4e21-7b3d-5f60-8e1a-4c2d9b6f3e17";
         const string GrantedJson = "{\"platform\":\"google\",\"transaction_id\":\"GPA.1234\",\"offer\":\"offer.crystals_tier2\",\"state\":\"granted\",\"repeated\":false,\"crystals\":650,\"finished\":true}";
         const string UnfinishedGrantJson = "{\"platform\":\"google\",\"transaction_id\":\"GPA.1234\",\"offer\":\"offer.crystals_tier2\",\"state\":\"granted\",\"repeated\":false,\"crystals\":650,\"finished\":false}";
 
@@ -92,17 +94,36 @@ namespace HypeDomino.Tests.EditMode
 
         Sent Last => api.Requests[api.Requests.Count - 1];
 
-        void LoadShowcase()
+        static StoreReceipt Mine(StorePlatform platform, string token, string product) => new(platform, token, product, MyAccountToken.ToUpperInvariant());
+
+        static StoreReceipt Theirs(StorePlatform platform, string token, string product) => new(platform, token, product, OtherAccountToken);
+
+        void LoadShowcase() => LoadShowcase(ShowcaseJson);
+
+        void LoadShowcase(string json)
         {
             Assert.AreEqual("GET", Last.Method);
             Assert.AreEqual("/shop", Last.PathAndQuery);
-            Last.Done(new HttpReply(200, ShowcaseJson));
+            Last.Done(new HttpReply(200, json));
+        }
+
+        void BuyStarterAndPay()
+        {
+            Assert.IsTrue(purchase.Buy("offer.starter", _ => { }));
+            Assert.AreEqual("/shop/begin", Last.PathAndQuery);
+            Last.Done(new HttpReply(200, "{\"offer\":\"offer.starter\",\"product_id\":\"offer_starter\",\"account_token\":\"" + MyAccountToken + "\"}"));
+            front.Answer("offer_starter", true);
+            front.Pay(Mine(StorePlatform.Google, "starter-token", "offer_starter"));
+            Assert.AreEqual("/shop/complete", Last.PathAndQuery);
+            Last.Done(new HttpReply(HttpReply.NoResponse, null));
+            Assert.IsTrue(purchase.CanRetry);
+            Assert.AreEqual(0, recovery.Waiting);
         }
 
         [Test]
         public void AnUnfinishedPaymentIsSentForItsOfferAndGrantedByTheServer()
         {
-            front.Pay(new StoreReceipt(StorePlatform.Google, "restored-token", Product));
+            front.Pay(Mine(StorePlatform.Google, "restored-token", Product));
             Assert.AreEqual(1, recovery.Waiting);
             Assert.AreEqual(1, api.Requests.Count);
             LoadShowcase();
@@ -122,7 +143,7 @@ namespace HypeDomino.Tests.EditMode
         [Test]
         public void AGrantTheServerDidNotConsumeIsConfirmedOnTheDevice()
         {
-            front.Pay(new StoreReceipt(StorePlatform.Google, "restored-token", Product));
+            front.Pay(Mine(StorePlatform.Google, "restored-token", Product));
             LoadShowcase();
             Last.Done(new HttpReply(200, UnfinishedGrantJson));
             CollectionAssert.AreEqual(new[] { "restored-token" }, front.Confirmed);
@@ -159,7 +180,7 @@ namespace HypeDomino.Tests.EditMode
             LoadShowcase();
             front.Answer(Product, true);
             front.Answer("offer_starter", true);
-            front.Pay(new StoreReceipt(StorePlatform.Apple, "signed-transaction", Product));
+            front.Pay(Mine(StorePlatform.Apple, "signed-transaction", Product));
             Assert.AreEqual("{\"offer\":\"offer.crystals_tier2\",\"platform\":\"apple\",\"token\":\"signed-transaction\"}", Last.Body);
         }
 
@@ -168,7 +189,7 @@ namespace HypeDomino.Tests.EditMode
         {
             recovery.Resume();
             LoadShowcase();
-            front.Pay(new StoreReceipt(StorePlatform.Google, "starter-token", "offer_starter"));
+            front.Pay(Mine(StorePlatform.Google, "starter-token", "offer_starter"));
             Assert.AreEqual(1, api.Requests.Count);
             Assert.AreEqual(1, recovery.Waiting);
         }
@@ -178,7 +199,7 @@ namespace HypeDomino.Tests.EditMode
         {
             recovery.Resume();
             LoadShowcase();
-            front.Pay(new StoreReceipt(StorePlatform.Google, "old-token", "crystals_tier9"));
+            front.Pay(Mine(StorePlatform.Google, "old-token", "crystals_tier9"));
             front.Pay(new StoreReceipt(StorePlatform.Apple, "unknown-product"));
             Assert.AreEqual(1, api.Requests.Count);
             Assert.AreEqual(2, recovery.Waiting);
@@ -187,7 +208,7 @@ namespace HypeDomino.Tests.EditMode
         [Test]
         public void AnUnreadableShowcaseSendsNoReceipt()
         {
-            front.Pay(new StoreReceipt(StorePlatform.Google, "restored-token", Product));
+            front.Pay(Mine(StorePlatform.Google, "restored-token", Product));
             Last.Done(new HttpReply(200, "{"));
             Assert.AreEqual(1, api.Requests.Count);
             Assert.IsEmpty(front.Fetches);
@@ -197,7 +218,7 @@ namespace HypeDomino.Tests.EditMode
         [Test]
         public void AReceiptKeptAfterNoAnswerIsSentAgainOnTheNextResume()
         {
-            front.Pay(new StoreReceipt(StorePlatform.Google, "restored-token", Product));
+            front.Pay(Mine(StorePlatform.Google, "restored-token", Product));
             LoadShowcase();
             Last.Done(new HttpReply(HttpReply.NoResponse, null));
             Assert.AreEqual(1, recovery.Waiting);
@@ -215,14 +236,14 @@ namespace HypeDomino.Tests.EditMode
         [Test]
         public void AReceiptTheServerRefusesIsDropped()
         {
-            front.Pay(new StoreReceipt(StorePlatform.Google, "forged-token", Product));
+            front.Pay(Mine(StorePlatform.Google, "forged-token", Product));
             LoadShowcase();
             Last.Done(new HttpReply(403, "{\"error\":\"receipt.account\"}"));
             Assert.AreEqual(0, recovery.Waiting);
             Assert.IsFalse(purchase.CanRetry);
             Assert.IsEmpty(front.Confirmed);
 
-            front.Pay(new StoreReceipt(StorePlatform.Google, "forged-token", Product));
+            front.Pay(Mine(StorePlatform.Google, "forged-token", Product));
             Assert.AreEqual(0, recovery.Waiting);
         }
 
@@ -232,16 +253,96 @@ namespace HypeDomino.Tests.EditMode
             recovery.Resume();
             LoadShowcase();
             Assert.IsTrue(purchase.Buy("offer.starter", _ => { }));
-            front.Pay(new StoreReceipt(StorePlatform.Google, "restored-token", Product));
+            front.Pay(Mine(StorePlatform.Google, "restored-token", Product));
             Assert.AreEqual("/shop/begin", Last.PathAndQuery);
             Assert.AreEqual(1, recovery.Waiting);
+
+            Last.Done(new HttpReply(409, "{\"error\":\"offer.unavailable\"}"));
+            Assert.AreEqual("/shop/complete", Last.PathAndQuery);
+            Assert.AreEqual("{\"offer\":\"offer.crystals_tier2\",\"platform\":\"google\",\"token\":\"restored-token\"}", Last.Body);
+            Last.Done(new HttpReply(200, GrantedJson));
+            Assert.AreEqual(0, recovery.Waiting);
+        }
+
+        [Test]
+        public void AnotherAccountsReceiptIsNotSent()
+        {
+            front.Pay(Theirs(StorePlatform.Apple, "their-transaction", Product));
+            LoadShowcase();
+            Assert.AreEqual(1, api.Requests.Count);
+            Assert.AreEqual(1, recovery.Waiting);
+            Assert.IsFalse(purchase.CanRetry);
+        }
+
+        [Test]
+        public void AReceiptWithoutAnAccountTokenIsNotSent()
+        {
+            front.Pay(new StoreReceipt(StorePlatform.Google, "unbound-token", Product));
+            LoadShowcase();
+            Assert.AreEqual(1, api.Requests.Count);
+            Assert.AreEqual(1, recovery.Waiting);
+        }
+
+        [Test]
+        public void AnotherAccountsReceiptIsSentOnceThatAccountSignsIn()
+        {
+            front.Pay(Theirs(StorePlatform.Google, "their-token", Product));
+            LoadShowcase();
+            Assert.AreEqual(1, api.Requests.Count);
+
+            Assert.IsTrue(recovery.Resume());
+            LoadShowcase(ShowcaseJson.Replace(MyAccountToken, OtherAccountToken));
+            Assert.AreEqual("/shop/complete", Last.PathAndQuery);
+            Assert.AreEqual("{\"offer\":\"offer.crystals_tier2\",\"platform\":\"google\",\"token\":\"their-token\"}", Last.Body);
+        }
+
+        [Test]
+        public void AReceiptFoundBeforeTheShowcaseReloadsWaitsForIt()
+        {
+            recovery.Resume();
+            LoadShowcase();
+            front.Answer(Product, true);
+            front.Answer("offer_starter", true);
+            Assert.IsFalse(recovery.Resume());
+
+            front.Pay(Theirs(StorePlatform.Google, "their-token", Product));
+            Assert.AreEqual("GET", Last.Method);
+            LoadShowcase(ShowcaseJson.Replace(MyAccountToken, OtherAccountToken));
+            Assert.AreEqual("/shop/complete", Last.PathAndQuery);
+        }
+
+        [Test]
+        public void AHeldCheckoutReceiptIsRetriedOnResume()
+        {
+            BuyStarterAndPay();
+            var sent = api.Requests.Count;
+
+            Assert.IsTrue(recovery.Resume());
+            LoadShowcase();
+            Assert.AreEqual(sent + 2, api.Requests.Count);
+            Assert.AreEqual("/shop/complete", Last.PathAndQuery);
+            Assert.AreEqual("{\"offer\":\"offer.starter\",\"platform\":\"google\",\"token\":\"starter-token\"}", Last.Body);
+            Last.Done(new HttpReply(200, GrantedJson));
+            Assert.IsFalse(purchase.CanRetry);
+        }
+
+        [Test]
+        public void AHeldReceiptOfAnotherAccountIsNotRetried()
+        {
+            BuyStarterAndPay();
+            var sent = api.Requests.Count;
+
+            Assert.IsTrue(recovery.Resume());
+            LoadShowcase(ShowcaseJson.Replace(MyAccountToken, OtherAccountToken));
+            Assert.AreEqual(sent + 1, api.Requests.Count);
+            Assert.IsTrue(purchase.CanRetry);
         }
 
         [Test]
         public void TheShopKillSwitchStillLetsAPaidReceiptBeGranted()
         {
             shopOpen = false;
-            front.Pay(new StoreReceipt(StorePlatform.Google, "restored-token", Product));
+            front.Pay(Mine(StorePlatform.Google, "restored-token", Product));
             LoadShowcase();
             Assert.AreEqual("/shop/complete", Last.PathAndQuery);
             Last.Done(new HttpReply(200, GrantedJson));

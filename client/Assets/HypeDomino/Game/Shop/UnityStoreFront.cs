@@ -116,8 +116,10 @@ namespace HypeDomino.Game.Shop
             var token = platform == StorePlatform.Apple ? order.Info?.Apple?.jwsRepresentation : order.Info?.TransactionID;
             if (string.IsNullOrEmpty(token)) return;
             orders[token] = order;
-            Paid?.Invoke(new StoreReceipt(platform, token, ProductOf(order)));
+            Paid?.Invoke(new StoreReceipt(platform, token, ProductOf(order), AccountOf(order)));
         }
+
+        string AccountOf(Order order) => platform == StorePlatform.Apple ? order.Info?.Apple?.AppAccountToken?.ToString() : order.Info?.Google?.ObfuscatedAccountId;
 
         void PurchaseDeferred(DeferredOrder order) => Deferred?.Invoke(ProductOf(order));
 

@@ -14,6 +14,7 @@ namespace HypeDomino.Game.Shop
         readonly Action<ApiReply> loaded;
         readonly Action<ShopPurchaseResult> answered;
         StoreReceipt sending;
+        string accountToken;
         bool loading;
         bool restored;
 
@@ -25,13 +26,16 @@ namespace HypeDomino.Game.Shop
             loaded = Loaded;
             answered = Answered;
             billing.Unfinished += Found;
+            purchase.Settled += PurchaseSettled;
         }
 
         public int Waiting => waiting.Count;
 
         public bool Resume()
         {
-            if (loading || (restored && waiting.Count == 0)) return false;
+            if (loading) return false;
+            accountToken = null;
+            if (restored && waiting.Count == 0) return false;
             loading = true;
             api.Get(ShopShowcase.Path, loaded);
             return true;
@@ -52,6 +56,7 @@ namespace HypeDomino.Game.Shop
 
         void Learn(ShopShowcase showcase)
         {
+            accountToken = showcase.AccountToken;
             offers.Clear();
             foreach (var section in showcase.Sections)
                 foreach (var card in section.Offers)
@@ -67,22 +72,27 @@ namespace HypeDomino.Game.Shop
             var index = waiting.FindIndex(held => held.Token == receipt.Token);
             if (index >= 0) waiting[index] = receipt;
             else waiting.Add(receipt);
-            if (!restored || offers.Count == 0) Resume();
+            if (!restored || offers.Count == 0 || accountToken == null) Resume();
             Next();
+        }
+
+        void PurchaseSettled()
+        {
+            if (!purchase.CanRetry) Next();
         }
 
         void Next()
         {
-            if (sending != null || purchase.Busy) return;
+            if (sending != null || loading || accountToken == null || purchase.Busy) return;
             if (purchase.CanRetry)
             {
-                var held = waiting.Find(receipt => receipt.Token == purchase.UnsettledReceipt.Token);
-                if (held != null) Send(held, () => purchase.Retry(answered));
+                var held = purchase.UnsettledReceipt;
+                if (held.BelongsTo(accountToken)) Send(held, () => purchase.Retry(answered));
                 return;
             }
             foreach (var receipt in waiting)
             {
-                if (receipt.ProductId == null || !offers.TryGetValue(receipt.ProductId, out var offer) || offer == null) continue;
+                if (!receipt.BelongsTo(accountToken) || receipt.ProductId == null || !offers.TryGetValue(receipt.ProductId, out var offer) || offer == null) continue;
                 Send(receipt, () => purchase.Recover(offer, receipt, answered));
                 return;
             }
@@ -99,7 +109,7 @@ namespace HypeDomino.Game.Shop
             var settled = sending;
             sending = null;
             if (settled == null || result.KeepsReceipt) return;
-            waiting.Remove(settled);
+            waiting.RemoveAll(held => held.Token == settled.Token);
             Next();
         }
     }

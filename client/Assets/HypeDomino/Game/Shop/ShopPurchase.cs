@@ -39,6 +39,8 @@ namespace HypeDomino.Game.Shop
             completed = Completed;
         }
 
+        public event Action Settled;
+
         public bool Busy { get; private set; }
         public string UnsettledOffer => receipt == null ? null : offer;
         public StoreReceipt UnsettledReceipt => receipt;
@@ -141,6 +143,7 @@ namespace HypeDomino.Game.Shop
             var notify = done;
             done = null;
             notify?.Invoke(result);
+            Settled?.Invoke();
         }
     }
 }

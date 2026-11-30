@@ -329,7 +329,7 @@ Fallback when the push cannot be used (no credentials, a store API outage): the 
 2. The client runs the store purchase.
 3. The client sends the purchase token or signed transaction. The server validates it with the store API (#106): signature, production environment, product id mapped to the offer, account token match, transaction id not used before (V-3).
 4. The server records the purchase and grants the offer's bundle in one transaction, idempotent on the transaction id.
-5. Only after that commit is the purchase acknowledged and consumed (Google Play) or finished (App Store). A purchase the server never granted is refunded by the store.
+5. Only after that commit is the purchase acknowledged and consumed (Google Play) or finished (App Store). A purchase the server never granted is refunded by Google Play when it is not acknowledged within three days; an App Store transaction stays unfinished, is delivered again at every start and is refunded only when the player asks Apple.
 6. Pending purchases (deferred payment, parental approval) are granted only when the store's server notification reports them purchased (#106).
 7. A validated purchase is always granted, even if the offer window closed or the purchase kill switch went on after payment (`docs/launch-runbook.md` 5.5). The grant uses the offer's revision at validation time.
 
