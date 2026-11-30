@@ -58,6 +58,7 @@ namespace HypeDomino.UI.Shop
     public sealed class ShopReply
     {
         public long version;
+        public string account_token;
         public SectionReply[] sections;
 
         public static ShopReply FromJson(string json) => JsonUtility.FromJson<ShopReply>(json);

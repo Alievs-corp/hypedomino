@@ -215,6 +215,45 @@ namespace HypeDomino.Tests.EditMode
             Assert.IsFalse(unavailable.Busy);
         }
 
+        [Test]
+        public void WhileTheShopIsSwitchedOffNothingIsSent()
+        {
+            var closed = new ShopPurchase(null, billing, proofs.Request, null, () => false);
+            Assert.IsTrue(closed.Buy(Offer, results.Add));
+            Assert.IsEmpty(api.Requests);
+            Assert.IsEmpty(billing.Products);
+            Assert.AreEqual(ShopPurchaseOutcome.PurchasesDisabled, results[0].Outcome);
+            Assert.AreEqual(ShopPurchaseStep.Begin, results[0].Step);
+            Assert.AreEqual(ShopBuyKeys.PurchasesDisabled, results[0].MessageKey);
+            Assert.IsFalse(closed.Busy);
+        }
+
+        [Test]
+        public void ARecoveredReceiptIsCompletedWithAProofWithoutBeginOrStore()
+        {
+            Assert.IsTrue(purchase.Recover(Offer, new StoreReceipt(StorePlatform.Google, "restored-token", "crystals_tier2"), results.Add));
+            Assert.IsFalse(purchase.Recover(Offer, new StoreReceipt(StorePlatform.Google, "other-token", "crystals_tier2"), results.Add));
+            Assert.IsEmpty(billing.Products);
+            CollectionAssert.AreEqual(new[] { IntegrityPurpose.Purchase }, proofs.Purposes);
+            Assert.AreEqual(1, api.Requests.Count);
+            Assert.AreEqual("/shop/complete", api.Requests[0].PathAndQuery);
+            Assert.AreEqual("{\"offer\":\"offer.crystals_tier2\",\"platform\":\"google\",\"token\":\"restored-token\"}", api.Requests[0].Body);
+
+            api.Requests[0].Done(new HttpReply(200, GrantedJson));
+            Assert.AreEqual(ShopPurchaseOutcome.Granted, results[0].Outcome);
+            Assert.AreEqual("restored-token", billing.Finished[0].Token);
+        }
+
+        [TestCase(null, "token")]
+        [TestCase("", "token")]
+        [TestCase("offer.crystals_tier2", "")]
+        public void ARecoveryWithoutAnOfferOrTokenIsNotSent(string offer, string token)
+        {
+            Assert.IsFalse(purchase.Recover(offer, new StoreReceipt(StorePlatform.Google, token, "crystals_tier2"), results.Add));
+            Assert.IsFalse(purchase.Recover("offer.crystals_tier2", null, results.Add));
+            Assert.IsEmpty(api.Requests);
+        }
+
         [TestCase(null)]
         [TestCase("")]
         public void ABuyWithoutAnOfferIsNotSent(string offer)
@@ -236,6 +275,8 @@ namespace HypeDomino.Tests.EditMode
 
         [TestCase(409, "offer.in_game_only", ShopPurchaseOutcome.InGameOnly, ShopBuyKeys.InGameOnly)]
         [TestCase(503, "purchases.disabled", ShopPurchaseOutcome.PurchasesDisabled, ShopBuyKeys.PurchasesDisabled)]
+        [TestCase(503, "shop.disabled", ShopPurchaseOutcome.PurchasesDisabled, ShopBuyKeys.PurchasesDisabled)]
+        [TestCase(503, "pass.disabled", ShopPurchaseOutcome.PurchasesDisabled, ShopBuyKeys.PurchasesDisabled)]
         [TestCase(403, "purchase.blocked", ShopPurchaseOutcome.PurchaseBlocked, ShopBuyKeys.PurchaseBlocked)]
         [TestCase(403, "offer.not_eligible", ShopPurchaseOutcome.NotEligible, ShopBuyKeys.NotEligible)]
         [TestCase(409, "offer.owned", ShopPurchaseOutcome.Owned, ShopBuyKeys.Owned)]

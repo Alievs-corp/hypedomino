@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace HypeDomino.Game.Shop
 {
@@ -19,14 +20,21 @@ namespace HypeDomino.Game.Shop
 
     public sealed class StoreReceipt
     {
-        public StoreReceipt(StorePlatform platform, string token)
+        public StoreReceipt(StorePlatform platform, string token, string productId = null, string accountToken = null)
         {
             Platform = platform;
             Token = token;
+            ProductId = productId;
+            AccountToken = accountToken;
         }
 
         public StorePlatform Platform { get; }
         public string Token { get; }
+        public string ProductId { get; }
+        public string AccountToken { get; }
+
+        public bool BelongsTo(string accountToken) =>
+            !string.IsNullOrEmpty(AccountToken) && string.Equals(AccountToken, accountToken, StringComparison.OrdinalIgnoreCase);
 
         public string PlatformWireName => Platform == StorePlatform.Apple ? "apple" : "google";
     }
@@ -50,6 +58,13 @@ namespace HypeDomino.Game.Shop
         void Purchase(string productId, string accountToken, Action<StoreBillingResult> done);
 
         void Finish(StoreReceipt receipt, bool finishedByServer);
+    }
+
+    public interface IStoreRestore
+    {
+        event Action<StoreReceipt> Unfinished;
+
+        void Restore(IReadOnlyList<string> productIds);
     }
 
     public sealed class NoStoreBilling : IStoreBilling

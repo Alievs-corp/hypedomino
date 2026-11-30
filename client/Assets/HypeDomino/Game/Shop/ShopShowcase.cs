@@ -204,13 +204,15 @@ namespace HypeDomino.Game.Shop
     {
         public const string Path = "/shop";
 
-        ShopShowcase(long version, ShopSection[] sections)
+        ShopShowcase(long version, string accountToken, ShopSection[] sections)
         {
             Version = version;
+            AccountToken = accountToken;
             Sections = sections;
         }
 
         public long Version { get; }
+        public string AccountToken { get; }
         public ShopSection[] Sections { get; }
 
         public static bool TryRead(string body, out ShopShowcase showcase) => TryRead(body, true, out showcase);
@@ -244,7 +246,7 @@ namespace HypeDomino.Game.Shop
                 if (shown.TitleKey == null || shown.Offers.Length == 0) continue;
                 sections.Add(shown);
             }
-            showcase = new ShopShowcase(reply.version, sections.ToArray());
+            showcase = new ShopShowcase(reply.version, reply.account_token, sections.ToArray());
             return true;
         }
     }

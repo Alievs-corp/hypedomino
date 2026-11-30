@@ -34,6 +34,7 @@ Primary data region: Germany (EU), hosting Hetzner. PostgreSQL, Redis, logs, the
 | Object storage and CDN | Processor | IP address and request metadata of asset and bundle downloads; export files (section 8.3) | #26 |
 | Analytics store: first-party, the game's own server and database on the hosting provider; no third-party analytics SDK | No separate processor (hosting only) | Analytics events (D-24) | #181 |
 | Sentry, EU data region | Processor | Crash reports (D-25) | #182 |
+| Unity In-App Purchasing (client SDK of Unity Technologies, `com.unity.purchasing` 5.3.1) | Not a recipient | Nothing: the SDK talks only to Google Play Billing and StoreKit 2 on the device. 5.3.1 sends no purchase events to Unity (5.4 and later do), and the game never starts Unity Gaming Services (`UnityServices.InitializeAsync`), so the SDK's telemetry stays off. Its iOS privacy manifest declares no collected data and no tracking. An upgrade to 5.4 or later, or starting Unity Gaming Services, makes Unity a recipient and changes this row and section 10 first (`client/README.md`, Store billing) | #105, owner decision 2026-11-29 |
 
 The stores are the merchant of record for real-money purchases; the game never receives card or bank data. A vendor that uses received data for its own purposes is not a processor; choosing one changes the "Shared" answers in section 10 and section 12.2 first.
 

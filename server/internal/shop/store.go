@@ -104,8 +104,9 @@ type SectionView struct {
 }
 
 type View struct {
-	Version  int64         `json:"version"`
-	Sections []SectionView `json:"sections"`
+	Version      int64         `json:"version"`
+	AccountToken string        `json:"account_token"`
+	Sections     []SectionView `json:"sections"`
 }
 
 type Purchase struct {
@@ -236,7 +237,7 @@ func (s *Store) View(ctx context.Context, account string, now time.Time) (View, 
 	if err != nil {
 		return View{}, err
 	}
-	view := View{Version: version, Sections: make([]SectionView, 0, len(Sections))}
+	view := View{Version: version, AccountToken: AccountToken(account), Sections: make([]SectionView, 0, len(Sections))}
 	for _, section := range catalog.Sections(s.config, now) {
 		section = section.For(account)
 		sv := SectionView{Section: section.Name, EndsAt: stamp(section.EndsAt), Offers: make([]OfferView, 0, len(section.Offers))}
