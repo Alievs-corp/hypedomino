@@ -13,13 +13,38 @@ export type KpiReport = {
   activeAccounts: ActiveDay[];
   dailyCohorts: Cohort[];
   weeklyCohorts: Cohort[];
+  funnelDays: number;
+  weeklyFunnels: Funnel[];
 };
+
+export type Funnel = { start: string; installs: number; logins: number; firstMatches: number; purchases: number; final: boolean };
 
 export const defaultWeeks = 4;
 export const maxWeeks = 13;
+export const defaultFunnelDays = 7;
+export const maxFunnelDays = 28;
 
 export function reportWeeks(value: string | undefined): number {
-  return value && /^[1-9][0-9]?$/.test(value) && Number(value) <= maxWeeks ? Number(value) : defaultWeeks;
+  return boundedWholeNumber(value, maxWeeks, defaultWeeks);
+}
+
+export function reportFunnelDays(value: string | undefined): number {
+  return boundedWholeNumber(value, maxFunnelDays, defaultFunnelDays);
+}
+
+function boundedWholeNumber(value: string | undefined, max: number, fallback: number): number {
+  return value && /^[1-9][0-9]?$/.test(value) && Number(value) <= max ? Number(value) : fallback;
+}
+
+export type FunnelStep = { step: "install" | "login" | "first_match" | "purchase"; accounts: number; percent: number | null };
+
+export function funnelSteps(funnel: Funnel): FunnelStep[] {
+  return [
+    { step: "install", accounts: funnel.installs, percent: null },
+    { step: "login", accounts: funnel.logins, percent: retentionPercent(funnel.logins, funnel.installs) },
+    { step: "first_match", accounts: funnel.firstMatches, percent: retentionPercent(funnel.firstMatches, funnel.logins) },
+    { step: "purchase", accounts: funnel.purchases, percent: retentionPercent(funnel.purchases, funnel.firstMatches) },
+  ];
 }
 
 export function retentionPercent(retained: number | null, size: number): number | null {
@@ -67,6 +92,7 @@ export function kpisCsv(report: KpiReport): string {
     ...report.activeAccounts.flatMap(activeLines),
     ...report.dailyCohorts.flatMap((cohort) => cohortLines("daily_cohort", cohort)),
     ...report.weeklyCohorts.flatMap((cohort) => cohortLines("weekly_cohort", cohort)),
+    ...report.weeklyFunnels.flatMap((funnel) => funnelLines(report.funnelDays, funnel)),
   ];
   return [csvHeader, ...lines.map((fields) => fields.join(","))].join("\n") + "\n";
 }
@@ -97,4 +123,15 @@ function cohortLines(table: string, cohort: Cohort): string[][] {
     ["d7_percent", retentionPercent(cohort.d7, cohort.size)],
   ];
   return metrics.map(([metric, value]) => [table, cohort.start, "", metric, value === null ? "" : String(value)]);
+}
+
+function funnelLines(funnelDays: number, funnel: Funnel): string[][] {
+  const metrics: [string, number | null][] = [
+    ["window_days", funnelDays],
+    ["final", funnel.final ? 1 : 0],
+    ...funnelSteps(funnel).flatMap(({ step, accounts, percent }): [string, number | null][] =>
+      step === "install" ? [[step, accounts]] : [[step, accounts], [`${step}_percent`, percent]],
+    ),
+  ];
+  return metrics.map(([metric, value]) => ["weekly_funnel", funnel.start, "", metric, value === null ? "" : String(value)]);
 }

@@ -71,6 +71,11 @@ func (s *Store) Open(ctx context.Context, account, device string, now time.Time,
 	return f, refresh, err
 }
 
+func (s *Store) PurgeUnused(ctx context.Context, lastUsedBefore, now time.Time) (int64, error) {
+	tag, err := s.pool.Exec(ctx, `delete from auth_sessions where last_seen_at < $1 and (revoked_at is not null or expires_at <= $2)`, lastUsedBefore, now)
+	return tag.RowsAffected(), err
+}
+
 func (s *Store) Rotate(ctx context.Context, refresh, device string, now time.Time, ttl, grace time.Duration) (Family, string, error) {
 	id, secret, err := decodeRefresh(refresh)
 	if err != nil {

@@ -89,6 +89,7 @@ Mitigate first with the fastest step that stops the harm, in this order (`docs/l
 | New players per day and week | Size of the daily and weekly cohort: accounts with their first `app_open`, under any of their analytics ids, in that economy day or week (`docs/analytics.md` 5) | Same | Players with `analytics` consent | Computed |
 | D1 retention | Share of a daily or weekly cohort with an `app_open` on day 1 | Same | Players with `analytics` consent | Computed |
 | D7 retention | Same, on day 7 | Same | Players with `analytics` consent | Computed |
+| Funnel per weekly cohort | Install, login, first finished match (ranked, casual or friend room, never cancelled or training) and purchase per weekly cohort, each step within the funnel window (default 7 days) of the account's first `app_open`, with the share of the step before (`docs/analytics.md` 5, GN-14) | Same | Players with `analytics` consent | Computed |
 | Daily active accounts | Accounts with at least one authenticated request, a session refresh included, in that economy day (`docs/analytics.md` 5) | Admin `/analytics/kpis` (`GET /admin/analytics/kpis`) | All players | Computed |
 | Matches per active player per day | Completed matches divided by daily active accounts, per mode and in total | Same | All players | Computed |
 | ARPDAU | Revenue per daily active account | Not computed | All players | Waits on the revenue price source decision (#852, #147): purchase records keep no price or currency (`docs/analytics.md` section 3) |
@@ -101,7 +102,7 @@ Mitigate first with the fastest step that stops the harm, in this order (`docs/l
 
 Caveats that every report states:
 
-- Cohorts and retention count only players who turned `analytics` on, and count analytics ids, not accounts. An id is replaced when a player withdraws consent and differs per device, so one person can appear in more than one cohort. Whether cohorts move to accounts is open on #852.
+- Cohorts, retention and the funnel count only players who turned `analytics` on. They count accounts, with all analytics ids of an account together (owner decision of 2026-11-29, #852 item 10), so a rotated id or a second device does not add a member. Funnel steps a player made while `analytics` was off are not in it.
 - The soft launch countries are small. A share from a cohort below `<SL-8>` players is reported but not used for a decision.
 - Paid acquisition, if the owner buys any (`<SL-9>`), cannot be attributed to a campaign: the game ships no attribution SDK (`docs/privacy.md` P-3). Cohorts measure all installs of a week together.
 
@@ -150,7 +151,7 @@ The analyst prepares it once per economy week (Monday 00:00 UTC to Monday 00:00 
 
 ### 6.1 Steps
 
-1. Admin `/analytics/kpis`, weeks set to the number of soft launch weeks (at most 13): read the cards and tables, then "Export CSV" (`kpis-<from>-<to>.csv`, columns `table,start,mode,metric,value`). Pending D1 and D7 values stay pending; they are never estimated.
+1. Admin `/analytics/kpis`, weeks set to the number of soft launch weeks (at most 13): read the cards and tables, then "Export CSV" (`kpis-<from>-<to>.csv`, columns `table,start,mode,metric,value`). Pending D1 and D7 values stay pending; they are never estimated. A funnel week marked in progress (`final` 0 in the CSV) still gains steps; only final weeks are compared.
 2. Admin `/analytics`: economy monitors for the week and around each config publish of the week, with their CSV export.
 3. Sentry release health: crash-free sessions and users per platform and app version; top new crash groups and their issues.
 4. Play Console: Android vitals per version. App Store Connect: crashes per version.
@@ -165,7 +166,7 @@ The analyst prepares it once per economy week (Monday 00:00 UTC to Monday 00:00 
 |---|---|
 | Week | Economy week, phase (section 3), soft launch countries, builds in use and their share |
 | Gates | G-1 to G-7 with value, threshold and state, week over week |
-| Engagement | New players per week, D1 and D7 per weekly cohort with cohort sizes, daily active accounts, completed matches per day and mode and per active account |
+| Engagement | New players per week, D1 and D7 per weekly cohort with cohort sizes, the funnel per weekly cohort (install, login, first match, purchase with step-to-step shares), daily active accounts, completed matches per day and mode and per active account |
 | Revenue | ARPDAU once computable; until then "waits on #852" |
 | Economy | Sink ratio, median balance, account daily earn alerts |
 | Stability detail | Top crash groups, vitals, incidents of the week |
@@ -183,7 +184,6 @@ The analyst prepares it once per economy week (Monday 00:00 UTC to Monday 00:00 
 | Match completion metric | G-4 | #28, #50 |
 | Crash reporting account | G-1 | Owner input OI-6 |
 | Dashboards, alert thresholds | G-3, step 5 | Owner inputs OI-7, OI-8 |
-| Funnel (install, login, first match, purchase) | Go/no-go GN-14 | #181, #147; funnel steps and their start at consent decided (`docs/analytics.md` section 2) |
 
 ## 8. Owner decisions
 

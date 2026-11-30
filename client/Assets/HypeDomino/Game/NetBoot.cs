@@ -49,6 +49,7 @@ namespace HypeDomino.Game
         public static LobbyScreen LobbyScreen { get; private set; }
         public static LobbyHeaderLoader LobbyHeaderLoader { get; private set; }
         public static QueueAgain QueueAgain { get; private set; }
+        public static MatchResultScreen Result { get; private set; }
 
         static readonly Action<LobbyHeaderLoadOutcome> headerLoaded = HeaderLoaded;
 
@@ -104,6 +105,7 @@ namespace HypeDomino.Game
             session.HelloReceived += SyncLanguage;
             PrivacyBoot.Start(Api, Auth, session);
             BuildLobby(Api, Integrity, Queue, AppBoot.Flow);
+            BuildResult(session, AppBoot.Flow);
             start = new NetStart(Auth, AppBoot.Flow, Dial, outcome => Debug.LogWarning($"Net resume outcome={outcome}"));
             Deletion = new AccountDeletion(http, identity);
             Login = new LoginScreen(Auth, Deletion, SignInOptions.Current, Dial);
@@ -173,6 +175,12 @@ namespace HypeDomino.Game
             LobbyScreen = NewLobbyScreen(queue, integrity, header, ContentBoot.Flags);
             QueueAgain = new QueueAgain(queue, LobbyScreen.Play, flow);
             flow.Changed += OnFlowChanged;
+        }
+
+        static void BuildResult(Session session, AppFlow flow)
+        {
+            Result = new MatchResultScreen(flow, Rewards.Load, () => QueueAgain.Offered, () => QueueAgain.Tap(session));
+            session.ViewReceived += Result.Read;
         }
 
         static void OnFlowChanged(AppState state) => ReloadHeader(state, LobbyHeaderLoader, headerLoaded);
