@@ -250,3 +250,50 @@ func TestTheServiceIssuesVerifiesAndRefreshesPairs(t *testing.T) {
 		t.Fatalf("service without keys: %v", err)
 	}
 }
+
+func TestSessionsUnusedPastTheDeviceRetentionAreDeletedOnlyWhenNoLongerUsable(t *testing.T) {
+	_, pool := dbtest.Fresh(t)
+	store := token.NewStore(pool)
+	ctx := context.Background()
+	acc := account(t, pool)
+	retention := 180 * 24 * time.Hour
+	now := start.Add(400 * 24 * time.Hour)
+	opened := func(device string, at time.Time, lifetime time.Duration) string {
+		t.Helper()
+		f, _, err := store.Open(ctx, acc, device, at, lifetime)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return f.ID
+	}
+	expired := opened("install-expired", now.Add(-retention-time.Hour), ttl)
+	_, revokedRefresh, err := store.Open(ctx, acc, "install-revoked", now.Add(-retention-time.Hour), 365*24*time.Hour)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := store.Revoke(ctx, revokedRefresh, now.Add(-retention-time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	usable := opened("install-long-lived", now.Add(-retention-time.Hour), 365*24*time.Hour)
+	recent := opened("install-recent", now.Add(-retention+time.Hour), ttl)
+
+	deleted, err := store.PurgeUnused(ctx, now.Add(-retention), now)
+	if err != nil || deleted != 2 {
+		t.Fatalf("purge deleted %d: %v", deleted, err)
+	}
+	rows, err := pool.Query(ctx, `select id::text from auth_sessions order by device_id`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var kept []string
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			t.Fatal(err)
+		}
+		kept = append(kept, id)
+	}
+	if rows.Err() != nil || strings.Join(kept, ",") != usable+","+recent || strings.Contains(strings.Join(kept, ","), expired) {
+		t.Fatalf("sessions kept %v, want the usable %s and the recent %s", kept, usable, recent)
+	}
+}
