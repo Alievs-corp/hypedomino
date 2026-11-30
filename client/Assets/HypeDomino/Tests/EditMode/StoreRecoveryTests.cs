@@ -12,13 +12,13 @@ namespace HypeDomino.Tests.EditMode
     public sealed class StoreRecoveryTests
     {
         const string Product = "crystals_tier2";
-        const string ShowcaseJson = @"{""version"":3,""account_token"":""5d1f3a52-8c0e-5b7a-9f4d-2e6b1c7a9d01"",""sections"":[{""section"":""featured"",""offers"":[
+        const string ShowcaseJson = @"{""version"":3,""account_token"":""account-token-mine"",""sections"":[{""section"":""featured"",""offers"":[
 {""id"":""offer.crystals_tier2"",""kind"":""crystals"",""name_key"":""shop.offer.crystals_tier2"",""product_id"":""crystals_tier2"",""crystals"":650,""bought"":0,""owned"":[],""compensation"":{},""purchasable"":true},
 {""id"":""offer.starter"",""kind"":""bundle"",""name_key"":""shop.offer.starter"",""product_id"":""offer_starter"",""crystals"":300,""limit"":1,""bought"":0,""owned"":[],""compensation"":{},""purchasable"":true},
 {""id"":""offer.starter_again"",""kind"":""bundle"",""name_key"":""shop.offer.starter"",""product_id"":""offer_starter"",""crystals"":300,""limit"":1,""bought"":0,""owned"":[],""compensation"":{},""purchasable"":true},
 {""id"":""offer.frame"",""kind"":""cosmetic"",""name_key"":""shop.offer.frame"",""price_coins"":500,""cosmetics"":[""frame.neon""],""bought"":0,""owned"":[],""compensation"":{},""purchasable"":true}]}]}";
-        const string MyAccountToken = "5d1f3a52-8c0e-5b7a-9f4d-2e6b1c7a9d01";
-        const string OtherAccountToken = "0a9c4e21-7b3d-5f60-8e1a-4c2d9b6f3e17";
+        const string MyAccountToken = "account-token-mine";
+        const string OtherAccountToken = "account-token-other";
         const string GrantedJson = "{\"platform\":\"google\",\"transaction_id\":\"GPA.1234\",\"offer\":\"offer.crystals_tier2\",\"state\":\"granted\",\"repeated\":false,\"crystals\":650,\"finished\":true}";
         const string UnfinishedGrantJson = "{\"platform\":\"google\",\"transaction_id\":\"GPA.1234\",\"offer\":\"offer.crystals_tier2\",\"state\":\"granted\",\"repeated\":false,\"crystals\":650,\"finished\":false}";
 
