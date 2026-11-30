@@ -54,9 +54,9 @@ namespace HypeDomino.Tests.PlayMode
         static readonly string[] NoLocales = { };
         static readonly int[] Panel120 = { 60, 120 };
         const string ResultMatchId = "0b9f6c1e-4d2a-4f61-9a57-3c8e2d7b5a10";
-        const string ResultCoinsOnlyJson = @"{""match"":""" + ResultMatchId + @""",""kind"":""ranked"",""result"":""win"",""pending"":[""rating"",""pass_xp"",""missions""],""retry_after_ms"":2000,""coins"":{""match"":30,""first_win"":100},""pass_xp"":0,""missions"":[],""rating"":null}";
-        const string ResultCompleteJson = @"{""match"":""" + ResultMatchId + @""",""kind"":""ranked"",""result"":""win"",""pending"":[],""coins"":{""match"":30,""first_win"":100},""pass_xp"":40,""missions"":[],""rating"":{""placement"":false,""lp_delta"":21,""rank_before"":""Gold III"",""lp_before"":90,""rank_after"":""Gold II"",""lp_after"":11}}";
-        static readonly string[] RewardKeys = { MatchResultScreens.CoinsKey, MatchResultScreens.PassXpKey, MatchResultScreens.LpKey };
+        const string ResultCoinsOnlyJson = @"{""match"":""" + ResultMatchId + @""",""kind"":""ranked"",""result"":""win"",""pending"":[""rating"",""pass_xp"",""missions"",""xp""],""retry_after_ms"":2000,""coins"":{""match"":30,""first_win"":100},""pass_xp"":0,""xp"":0,""missions"":[],""rating"":null}";
+        const string ResultCompleteJson = @"{""match"":""" + ResultMatchId + @""",""kind"":""ranked"",""result"":""win"",""pending"":[],""coins"":{""match"":30,""first_win"":100},""pass_xp"":40,""xp"":60,""missions"":[],""rating"":{""placement"":false,""lp_delta"":21,""rank_before"":""Gold III"",""lp_before"":90,""rank_after"":""Gold II"",""lp_after"":11}}";
+        static readonly string[] RewardKeys = { MatchResultScreens.CoinsKey, MatchResultScreens.PassXpKey, MatchResultScreens.XpKey, MatchResultScreens.LpKey };
 
         sealed class SizedStore : ICacheStore
         {
@@ -813,7 +813,7 @@ namespace HypeDomino.Tests.PlayMode
             Assert.IsFalse(screen.IsShown);
             Assert.AreEqual(2, screen.GetComponentsInChildren<Button>(true).Length);
             AssertEveryLabelShowsItsString(screen, MatchResultScreens.MyScoreKey, MatchResultScreens.TheirScoreKey, MatchResultScreens.HandsKey,
-                MatchResultScreens.CoinsKey, MatchResultScreens.PassXpKey, MatchResultScreens.LpKey, MatchResultKeys.PlayAgain, MatchResultKeys.BackToLobby);
+                MatchResultScreens.CoinsKey, MatchResultScreens.PassXpKey, MatchResultScreens.XpKey, MatchResultScreens.LpKey, MatchResultKeys.PlayAgain, MatchResultKeys.BackToLobby);
             foreach (var key in RewardKeys) Assert.IsFalse(RowOf(screen, key).activeSelf, key);
         }
 
@@ -846,12 +846,14 @@ namespace HypeDomino.Tests.PlayMode
             Reward(result, loads[0], ResultCoinsOnlyJson, MatchRewardsLoadOutcome.Partial);
             Assert.AreEqual(Number(130), ValueOf(screen, MatchResultScreens.CoinsKey).text);
             Assert.IsFalse(RowOf(screen, MatchResultScreens.PassXpKey).activeSelf);
+            Assert.IsFalse(RowOf(screen, MatchResultScreens.XpKey).activeSelf);
             Assert.IsFalse(RowOf(screen, MatchResultScreens.LpKey).activeSelf);
 
             Reward(result, loads[0], ResultCompleteJson, MatchRewardsLoadOutcome.Loaded);
             foreach (var key in RewardKeys) Assert.IsTrue(RowOf(screen, key).activeSelf, key);
             Assert.AreEqual(Number(130), ValueOf(screen, MatchResultScreens.CoinsKey).text);
             Assert.AreEqual(Number(40), ValueOf(screen, MatchResultScreens.PassXpKey).text);
+            Assert.AreEqual(Number(60), ValueOf(screen, MatchResultScreens.XpKey).text);
             Assert.AreEqual("+" + Number(21), ValueOf(screen, MatchResultScreens.LpKey).text);
         }
 

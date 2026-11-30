@@ -13,6 +13,7 @@ namespace HypeDomino.Game.Match
         PassXp = 2,
         Missions = 4,
         Rating = 8,
+        Xp = 16,
     }
 
     public readonly struct MatchMissionReward
@@ -65,7 +66,7 @@ namespace HypeDomino.Game.Match
 
         readonly MatchMissionReward[] missions;
 
-        MatchRewards(string matchId, MatchRewardParts pending, bool complete, double retryAfterSeconds, long matchCoins, long firstWinCoins, long passXp, MatchMissionReward[] missions, bool hasRating, MatchRatingChange rating)
+        MatchRewards(string matchId, MatchRewardParts pending, bool complete, double retryAfterSeconds, long matchCoins, long firstWinCoins, long passXp, bool hasXp, long xp, MatchMissionReward[] missions, bool hasRating, MatchRatingChange rating)
         {
             MatchId = matchId;
             Pending = pending;
@@ -74,6 +75,8 @@ namespace HypeDomino.Game.Match
             MatchCoins = matchCoins;
             FirstWinCoins = firstWinCoins;
             PassXp = passXp;
+            HasXp = hasXp;
+            Xp = xp;
             this.missions = missions;
             HasRating = hasRating;
             Rating = rating;
@@ -86,6 +89,8 @@ namespace HypeDomino.Game.Match
         public long MatchCoins { get; }
         public long FirstWinCoins { get; }
         public long PassXp { get; }
+        public bool HasXp { get; }
+        public long Xp { get; }
         public IReadOnlyList<MatchMissionReward> Missions => missions;
         public bool HasRating { get; }
         public MatchRatingChange Rating { get; }
@@ -109,11 +114,11 @@ namespace HypeDomino.Game.Match
             {
                 return false;
             }
-            if (!TryMissions(reply, out var missions) || !TryRating(reply, out var hasRating, out var rating))
+            if (!TryXp(reply, out var hasXp, out var xp) || !TryMissions(reply, out var missions) || !TryRating(reply, out var hasRating, out var rating))
             {
                 return false;
             }
-            rewards = new MatchRewards(matchId, PartsOf(pendingNames), pendingNames.Length == 0, retryAfterSeconds, matchCoins, firstWinCoins, passXp, missions, hasRating, rating);
+            rewards = new MatchRewards(matchId, PartsOf(pendingNames), pendingNames.Length == 0, retryAfterSeconds, matchCoins, firstWinCoins, passXp, hasXp, xp, missions, hasRating, rating);
             return true;
         }
 
@@ -143,6 +148,7 @@ namespace HypeDomino.Game.Match
                     "pass_xp" => MatchRewardParts.PassXp,
                     "missions" => MatchRewardParts.Missions,
                     "rating" => MatchRewardParts.Rating,
+                    "xp" => MatchRewardParts.Xp,
                     _ => MatchRewardParts.None,
                 };
             }
@@ -150,6 +156,13 @@ namespace HypeDomino.Game.Match
         }
 
         static bool TryCount(JsonMap map, string key, out long count) => map.TryInteger(key, out count) && count >= 0;
+
+        static bool TryXp(JsonMap reply, out bool hasXp, out long xp)
+        {
+            xp = 0;
+            hasXp = !reply.IsAbsent("xp");
+            return !hasXp || TryCount(reply, "xp", out xp);
+        }
 
         static bool TryMissions(JsonMap reply, out MatchMissionReward[] missions)
         {
