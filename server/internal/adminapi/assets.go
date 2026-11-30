@@ -1,6 +1,7 @@
 package adminapi
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -18,9 +19,12 @@ import (
 
 	"github.com/Alievs-corp/hypedomino/server/internal/audit"
 	"github.com/Alievs-corp/hypedomino/server/internal/cosmetics"
+	"github.com/Alievs-corp/hypedomino/server/internal/liveops"
 	"github.com/Alievs-corp/hypedomino/server/internal/medal"
 	"github.com/Alievs-corp/hypedomino/server/internal/objectstore"
 	"github.com/Alievs-corp/hypedomino/server/internal/rbac"
+	"github.com/Alievs-corp/hypedomino/server/internal/snapshot"
+	"github.com/Alievs-corp/hypedomino/server/internal/tablecontrast"
 )
 
 const (
@@ -32,7 +36,7 @@ const (
 	assetRejected     = "rejected"
 	astcBlockSide     = 6
 	astcBlockBytes    = 16
-	assetColumns      = `id::text, item_id, slot, address, status, format, width, height, bytes, frames, content_hash, checks, uploaded_by, created_at, checked_at, object_key`
+	assetColumns      = `id::text, item_id, slot, address, status, format, width, height, bytes, frames, content_hash, checks, contrast, uploaded_by, created_at, checked_at, object_key`
 )
 
 var staticTextureLimits = map[string]int64{
@@ -68,6 +72,7 @@ type assetView struct {
 	Frames      *int            `json:"frames"`
 	ContentHash *string         `json:"content_hash"`
 	Checks      json.RawMessage `json:"checks"`
+	Contrast    json.RawMessage `json:"contrast"`
 	UploadedBy  string          `json:"uploaded_by"`
 	CreatedAt   time.Time       `json:"created_at"`
 	CheckedAt   *time.Time      `json:"checked_at"`
@@ -79,7 +84,7 @@ type assetView struct {
 
 func scanAsset(row pgx.Row) (assetView, error) {
 	var a assetView
-	err := row.Scan(&a.ID, &a.ItemID, &a.Slot, &a.Address, &a.Status, &a.Format, &a.Width, &a.Height, &a.Bytes, &a.Frames, &a.ContentHash, &a.Checks, &a.UploadedBy, &a.CreatedAt, &a.CheckedAt, &a.objectKey)
+	err := row.Scan(&a.ID, &a.ItemID, &a.Slot, &a.Address, &a.Status, &a.Format, &a.Width, &a.Height, &a.Bytes, &a.Frames, &a.ContentHash, &a.Checks, &a.Contrast, &a.UploadedBy, &a.CreatedAt, &a.CheckedAt, &a.objectKey)
 	return a, err
 }
 
@@ -201,9 +206,9 @@ func (h *Handler) checkAsset(w http.ResponseWriter, r *http.Request, p principal
 	err = h.audited(r.Context(), p, func(tx pgx.Tx, now time.Time) ([]audit.Entry, error) {
 		var err error
 		asset, err = scanAsset(tx.QueryRow(r.Context(), `update cosmetic_assets
-			set status = $2, format = $3, width = $4, height = $5, bytes = $6, frames = $7, content_hash = $8, checks = $9, checked_at = $10
+			set status = $2, format = $3, width = $4, height = $5, bytes = $6, frames = $7, content_hash = $8, checks = $9, checked_at = $10, contrast = $12
 			where id = $1 and status = $11 returning `+assetColumns,
-			asset.ID, measured.status(), measured.Format, measured.Width, measured.Height, measured.Bytes, measured.Frames, measured.ContentHash, measured.checksJSON(), now, assetAwaitingFile))
+			asset.ID, measured.status(), measured.Format, measured.Width, measured.Height, measured.Bytes, measured.Frames, measured.ContentHash, measured.checksJSON(), now, assetAwaitingFile, measured.Contrast))
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, errAssetChecked
 		}
@@ -242,14 +247,53 @@ func (h *Handler) measureAsset(ctx context.Context, asset assetView) (assetMeasu
 		return assetMeasure{}, err
 	}
 	defer body.Close()
-	measured, err := measureStatic(body)
+	table := cosmetics.TypeOf(asset.ItemID) == cosmetics.TypeTable
+	var kept bytes.Buffer
+	file := io.Reader(body)
+	if table {
+		file = io.TeeReader(body, &kept)
+	}
+	measured, err := measureStatic(file)
 	if err != nil || measured.Width == nil {
 		return measured, err
 	}
 	if limit, ok := staticTextureLimits[cosmetics.TypeOf(asset.ItemID)]; ok {
 		measured.Checks["size"] = astcEstimate(*measured.Width, *measured.Height) < limit
 	}
-	return measured, nil
+	if !table || !measured.Checks["alpha"] || !measured.Checks["size"] {
+		return measured, nil
+	}
+	return measured, h.measureContrast(ctx, &measured, kept.Bytes())
+}
+
+func (h *Handler) measureContrast(ctx context.Context, measured *assetMeasure, file []byte) error {
+	picture, err := png.Decode(bytes.NewReader(file))
+	if err != nil {
+		measured.Checks["format"] = false
+		return nil
+	}
+	minimum, err := tableContrastMinimum(ctx, h.pool)
+	if err != nil {
+		return err
+	}
+	record := tableContrastRecord{Ratios: tablecontrast.Measure(picture), Minimum: minimum}
+	measured.Contrast, _ = json.Marshal(record)
+	measured.Checks["contrast"] = record.Meets(minimum)
+	return nil
+}
+
+type tableContrastRecord struct {
+	tablecontrast.Ratios
+	Minimum tablecontrast.Thresholds `json:"minimum"`
+}
+
+func tableContrastMinimum(ctx context.Context, db snapshot.Querier) (tablecontrast.Thresholds, error) {
+	_, raw, err := latestSnapshot(ctx, db, liveops.Domain)
+	if err != nil || raw == nil {
+		return liveops.Values{}.TableContrast(), err
+	}
+	values, err := liveops.Parse(raw)
+	return values.TableContrast(), err
 }
 
 func assetEntry(action string, asset assetView) audit.Entry {
@@ -265,6 +309,7 @@ type assetMeasure struct {
 	Bytes       int64
 	ContentHash string
 	Checks      map[string]bool
+	Contrast    []byte
 }
 
 func (m assetMeasure) status() string {

@@ -18,6 +18,7 @@ import (
 	"github.com/Alievs-corp/hypedomino/server/internal/rating"
 	"github.com/Alievs-corp/hypedomino/server/internal/reward"
 	"github.com/Alievs-corp/hypedomino/server/internal/shop"
+	"github.com/Alievs-corp/hypedomino/server/internal/tablecontrast"
 )
 
 var (
@@ -43,6 +44,8 @@ type fixture struct {
 	thresholds       []contentgate.Threshold
 	unpublished      []string
 	withoutStatic    []string
+	tableContrast    map[string]tablecontrast.Ratios
+	withoutContrast  []string
 	withoutName      map[gamestrings.Language][]string
 	now              time.Time
 }
@@ -170,10 +173,16 @@ func (f *fixture) inputs(t *testing.T) contentgate.Inputs {
 		delete(snapshots, domain)
 	}
 	statics := map[string]bool{}
+	contrast := map[string]tablecontrast.Ratios{}
 	var keys []string
 	for _, fields := range f.items {
 		id := fields["id"].(string)
 		statics[id] = !slices.Contains(f.withoutStatic, id)
+		if ratios, set := f.tableContrast[id]; set {
+			contrast[id] = ratios
+		} else if cosmetics.TypeOf(id) == cosmetics.TypeTable && !slices.Contains(f.withoutContrast, id) {
+			contrast[id] = tablecontrast.Ratios{Median: 9.2, P90: 8.3}
+		}
 		keys = append(keys, cosmetics.NameKeyOf(id))
 	}
 	for _, m := range f.medals.Medals {
@@ -199,7 +208,8 @@ func (f *fixture) inputs(t *testing.T) contentgate.Inputs {
 		}
 	}
 	return contentgate.Inputs{LaunchAt: launch, Now: f.now, Snapshots: snapshots, Shop: shop.DefaultConfig(), Thresholds: f.thresholds, RankedSeasons: f.seasons,
-		Templates: f.templates, TemplatesReadable: !f.unreadablePromos, Campaigns: campaigns, PromoCoinsLimit: 2000, PassedStatics: statics, Bundles: bundles}
+		Templates: f.templates, TemplatesReadable: !f.unreadablePromos, Campaigns: campaigns, PromoCoinsLimit: 2000, PassedStatics: statics,
+		TableContrast: contrast, ContrastMinimum: tablecontrast.Thresholds{Median: 7, P90: 4.5}, Bundles: bundles}
 }
 
 func checkOf(t *testing.T, result contentgate.Result, id string) contentgate.Check {
@@ -273,6 +283,13 @@ func TestEachCheckFailsOnOneMissingCondition(t *testing.T) {
 		{"CG-7 below its minimum", func(f *fixture) { f.setThreshold("ContentGateMinMedals", 2) }, "CG-7", "MC-7", "1 ready"},
 		{"CG-8 item failing its manifest rules", func(f *fixture) { f.setItem("frame.epic", "culturalReview", "pending") }, "CG-8", "CR-2", "culturalReview"},
 		{"CG-8 item without a passed upload", func(f *fixture) { f.withoutStatic = []string{"table.rare"} }, "CG-8", "CR-5", "static upload"},
+		{"CG-8 table below the median contrast", func(f *fixture) {
+			f.tableContrast = map[string]tablecontrast.Ratios{"table.rare": {Median: 6.98, P90: 5.1}}
+		}, "CG-8", "CR-5", "table contrast 6.98:1 against the median and 5.10:1 against the 90th percentile, needs 7.0:1 and 4.5:1"},
+		{"CG-8 table below the 90th percentile contrast", func(f *fixture) {
+			f.tableContrast = map[string]tablecontrast.Ratios{"table.rare": {Median: 9, P90: 4.46}}
+		}, "CG-8", "CR-5", "4.46:1 against the 90th percentile"},
+		{"CG-8 table without a contrast measurement", func(f *fixture) { f.withoutContrast = []string{"table.rare"} }, "CG-8", "CR-5", "no contrast measurement"},
 		{"CG-8 item without a Russian name", func(f *fixture) {
 			f.withoutName[gamestrings.Russian] = []string{cosmetics.NameKeyOf("emoji.starter")}
 		}, "CG-8", "CR-6", "missing in ru"},

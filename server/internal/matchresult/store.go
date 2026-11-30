@@ -24,7 +24,10 @@ const (
 	PartPassXp   = "pass_xp"
 	PartMissions = "missions"
 	PartRating   = "rating"
+	PartXp       = "xp"
 )
+
+var xpParts = []string{PartPassXp, PartMissions}
 
 var partOfTopic = map[string]string{
 	matchstore.TopicEconomy:  PartCoins,
@@ -63,6 +66,7 @@ type Result struct {
 	RetryAfterMs int64         `json:"retry_after_ms,omitempty"`
 	Coins        Coins         `json:"coins"`
 	PassXP       int64         `json:"pass_xp"`
+	XP           int64         `json:"xp"`
 	Missions     []Mission     `json:"missions"`
 	Rating       *RatingChange `json:"rating"`
 }
@@ -122,6 +126,9 @@ func (s *Store) Read(ctx context.Context, account, matchID string) (Result, erro
 	if result.Rating, err = ratingChange(ctx, tx, account, matchID); err != nil {
 		return Result{}, err
 	}
+	if !slices.Contains(result.Pending, PartXp) {
+		result.XP = accountXp(result)
+	}
 	return result, nil
 }
 
@@ -151,7 +158,18 @@ func partsOf(topics []string) []string {
 	for _, topic := range topics {
 		parts = append(parts, partOfTopic[topic])
 	}
+	if slices.ContainsFunc(parts, func(part string) bool { return slices.Contains(xpParts, part) }) {
+		parts = append(parts, PartXp)
+	}
 	return parts
+}
+
+func accountXp(result Result) int64 {
+	xp := result.PassXP
+	for _, mission := range result.Missions {
+		xp += int64(mission.PassXP)
+	}
+	return xp
 }
 
 func pendingParts(ctx context.Context, tx pgx.Tx, matchID, kind string) ([]string, error) {
@@ -171,8 +189,8 @@ func pendingParts(ctx context.Context, tx pgx.Tx, matchID, kind string) ([]strin
 func matchCoins(ctx context.Context, tx pgx.Tx, account, matchID string, endedAt time.Time) (Coins, error) {
 	keys := []string{"match:" + matchID, "first_win:" + matchreward.EconomyDay(endedAt).Format(time.DateOnly)}
 	rows, err := tx.Query(ctx, `select reason, amount from ledger_entries
-		where account_id = $1 and currency = $2 and idempotency_key = any($3) and source_type = $4 and source_ref = $5`,
-		account, string(wallet.Coin), keys, matchreward.SourceMatch, matchID)
+		where account_id = $1 and currency = $2 and idempotency_key = any($3) and source_type = any($4) and source_ref = $5`,
+		account, string(wallet.Coin), keys, []string{matchreward.SourceMatch, matchreward.SourceTraining}, matchID)
 	if err != nil {
 		return Coins{}, err
 	}

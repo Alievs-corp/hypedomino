@@ -54,6 +54,7 @@ Coins per completed match:
 - Casual is the unranked matchmaking queue (R-56). Casual earns about 60% of ranked per hour because it may fill seats with bots (#48) and is the easier farm target.
 - A casual match that started with a bot-filled seat pays `BotSeatRewardPercent` (50) of the table value, rounded to the nearest integer, halves away from zero. A bot that replaces an AFK or leaving player during a match (R-50 to R-52) reduces nobody's reward.
 - Custom rooms (R-55) pay no coins: players pick the teams, so wins can be arranged. They give no pass XP and advance no missions or medals (`docs/pass-missions-medals.md` section 3).
+- Training (R-60, owner decision 2026-11-29, #852 ninth set) pays `TrainingRewardPercent` (25) of the casual table value of its mode and result, rounded to the nearest integer, halves away from zero; the bot-seat reduction above does not apply on top. Only the first `TrainingDailyRewardMatches` (5) training matches of an economy day that pay coins are rewarded; a later training match that day pays 0 coins. Training coins count toward `DailyMatchCoinCap`, and a training match never earns the first-win bonus (2.2). A training match the player left (R-60) ends without a result and pays nothing, and a training match that ends while the bot plays for the player (R-51, R-52) pays them nothing either; neither records a penalty. Every bot plays at the level the player picked, so an `easy` bot is a near-certain win: the percentage and the daily count keep training below casual play as a farm. Training gives no pass XP and advances no missions or medals (`docs/pass-missions-medals.md` section 3).
 - AFK and leave offenders in ranked and casual matches get no coins, except AFK returned (`docs/penalties.md` sections 5 and 6). Partners and opponents get the normal reward.
 - A match cancelled by the server pays nothing.
 - No bonus for score margin or match length: margin rewards running up the score, and length is already priced per mode.
@@ -61,9 +62,9 @@ Coins per completed match:
 
 ### 2.2 First win of the day
 
-`FirstWinBonusCoins` (100) on the first won ranked or casual match of the economy day. Custom rooms do not count.
+`FirstWinBonusCoins` (100) on the first won ranked or casual match of the economy day. Custom rooms and training (R-60) do not count.
 
-- Implemented in `server/internal/matchreward` (#103): the `match_rewards` config domain (`docs/economy/examples/match_rewards.json`) holds the table of 2.1, `BotSeatRewardPercent`, `DailyMatchCoinCap` and `FirstWinBonusCoins`. `Award` credits `match_reward` under key `match:<matchId>`, cut to what is left of the cap from that economy day's `match_reward` entries, and `first_win` under key `first_win:<economyDay>`, outside the cap. The game server runs a relay on the `economy` outbox topic (`HD_OUTBOX_POLL`, #440): each row carries a `matchstore.Outcome` (match, mode, kind, bot seat, cancelled, end time and per player the account, win and offender flag) and `Award` runs for every player; a redelivered row pays nothing twice. Matchmade rooms write the outcome when they end (`docs/matchmaking.md` section 4); an offender who did not return gets nothing (`returned` keeps the rewards, `docs/penalties.md` section 5).
+- Implemented in `server/internal/matchreward` (#103): the `match_rewards` config domain (`docs/economy/examples/match_rewards.json`) holds the table of 2.1, `BotSeatRewardPercent`, `TrainingRewardPercent`, `TrainingDailyRewardMatches`, `DailyMatchCoinCap` and `FirstWinBonusCoins`. `Award` credits `match_reward` under key `match:<matchId>`, cut to what is left of the cap from that economy day's `match_reward` entries, with source type `match`, or `training` for a training match, so that the training matches already paid that economy day are counted by their entries; and `first_win` under key `first_win:<economyDay>`, outside the cap. The game server runs a relay on the `economy` outbox topic (`HD_OUTBOX_POLL`, #440): each row carries a `matchstore.Outcome` (match, mode, kind, bot seat, cancelled, end time and per player the account, win and offender flag) and `Award` runs for every player; a redelivered row pays nothing twice. Matchmade rooms write the outcome when they end (`docs/matchmaking.md` section 4); an offender who did not return gets nothing (`returned` keeps the rewards, `docs/penalties.md` section 5).
 
 ### 2.3 Daily login
 
@@ -226,7 +227,7 @@ At least one field among `coins`, `crystals`, `cosmetics`, `medals` and `passXp`
 |---|---|
 | `id` | `offer.<slug>`. Cosmetic `shop` sources reference it |
 | `kind` | `cosmetic`, `bundle`, `chest`, `crystals`, `pass`, `pass_levels` |
-| `price` | Exactly one of: coins (integer > 0), crystals (integer > 0), a store product id (section 7). A `chest` takes coins only, a `crystals` pack a store product only |
+| `price` | Exactly one of: coins (integer > 0), crystals (integer > 0), a store product id (section 7). A `chest` takes coins only, a `crystals` pack a store product only. One offer of the catalog sells each store product id; a catalog with two offers on the same id is refused, so a receipt maps to exactly one offer (owner decision 2026-11-29, #852) |
 | `bundle` | The reward bundle it grants |
 | `window` | Start and optional end, server UTC |
 | `limitPerAccount` | Purchases per account; 1 for cosmetics and one-time offers, none for crystal packs and chests |
@@ -531,3 +532,4 @@ Decided by the owner on 2026-10-26. Values stay admin config and are tuned with 
 | OQ-16 | Tile skin type (2026-11-12) | Added: `tile` (`docs/cosmetics.md` section 2), `GuidePriceTypePercent` 125 (3.1) |
 | OQ-17 | Other proposed cosmetic types (2026-11-12) | Player title, profile banner, chat bubble, tile-place effect, win effect and sound pack are not added before launch; the tile-place and win effects come first after launch (`docs/cosmetics.md` section 2) |
 | OQ-18 | Premium Hype Pass by promo code (2026-11-12) | Yes: a `passPremium` code unlocks the premium track of the season active at redemption, only after a second admin approves it, so crowdfunding backers on IdeyaNest receive the pass of their reward in game. A code still never grants crystals directly; the premium track it unlocks pays crystals (section 8, #577) |
+| OQ-19 | Training rewards (2026-11-29, #852 ninth set) | `TrainingRewardPercent` 25 of the casual table, inside `DailyMatchCoinCap`, no first-win bonus, at most `TrainingDailyRewardMatches` 5 paid training matches per economy day; no pass XP, missions or medals (2.1, R-60) |

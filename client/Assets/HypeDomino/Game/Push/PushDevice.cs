@@ -9,6 +9,7 @@ namespace HypeDomino.Game.Push
     {
         public string token;
         public string platform;
+        public string timeZone;
 
         public string ToJson() => JsonUtility.ToJson(this);
     }
@@ -21,14 +22,26 @@ namespace HypeDomino.Game.Push
 
         readonly ApiClient api;
         readonly string platform;
+        readonly string timeZone;
         string latest;
         string sending;
 
-        public PushDevice(ApiClient api, string platform)
+        public PushDevice(ApiClient api, string platform) : this(api, platform, TimeZoneInfo.Local.Id)
+        {
+        }
+
+        public PushDevice(ApiClient api, string platform, string timeZone)
         {
             if (platform != Android && platform != Ios) throw new ArgumentException("platform must be android or ios", nameof(platform));
             this.api = api;
             this.platform = platform;
+            this.timeZone = IanaOrEmpty(timeZone);
+        }
+
+        public static string IanaOrEmpty(string id)
+        {
+            if (string.IsNullOrEmpty(id) || id.Length > 64 || id.IndexOf(' ') >= 0) return "";
+            return id == "UTC" || id.IndexOf('/') > 0 ? id : "";
         }
 
         public string Registered { get; private set; }
@@ -57,7 +70,7 @@ namespace HypeDomino.Game.Push
         void Send()
         {
             sending = latest;
-            api.Put(Path, new PushDeviceRequest { token = sending, platform = platform }.ToJson(), Answer);
+            api.Put(Path, new PushDeviceRequest { token = sending, platform = platform, timeZone = timeZone }.ToJson(), Answer);
         }
 
         void Answer(ApiReply reply)

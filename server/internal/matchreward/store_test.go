@@ -63,3 +63,53 @@ func TestMatchCoinsStopAtTheDailyCapAndTheFirstWinPaysOncePerDay(t *testing.T) {
 		t.Fatalf("balance %d, %v", balance, err)
 	}
 }
+
+func TestTrainingPaysFiveMatchesADayInsideTheCapAndNoFirstWin(t *testing.T) {
+	_, pool := dbtest.Fresh(t)
+	ctx := context.Background()
+	walletStore := wallet.NewStore(pool)
+	store := matchreward.NewStore(pool, matchreward.NewWatcher(pool, slog.New(slog.NewTextHandler(io.Discard, nil))), walletStore)
+	var account string
+	if err := pool.QueryRow(ctx, `insert into accounts (created_at) values ($1) returning id`, start.Add(-time.Hour)).Scan(&account); err != nil {
+		t.Fatal(err)
+	}
+	match := func(kind, id string, at time.Time) matchreward.Match {
+		return matchreward.Match{ID: id, Account: account, Mode: rules.Mode2v2, Kind: kind, Won: true, BotSeat: kind == matchstore.KindTraining, EndedAt: at}
+	}
+	paid := []int64{}
+	for i := 1; i <= 6; i++ {
+		result, err := store.Award(ctx, match(matchstore.KindTraining, fmt.Sprintf("t%d", i), start.Add(time.Duration(i)*time.Minute)))
+		if err != nil || result.FirstWin != 0 {
+			t.Fatalf("training %d %+v, %v", i, result, err)
+		}
+		paid = append(paid, result.Coins)
+	}
+	if fmt.Sprint(paid) != "[6 6 6 6 6 0]" {
+		t.Fatalf("six training wins paid %v, want five of 6 and then 0", paid)
+	}
+	if replay, err := store.Award(ctx, match(matchstore.KindTraining, "t5", start.Add(5*time.Minute))); err != nil || replay != (matchreward.Result{}) {
+		t.Fatalf("a redelivered training match %+v, %v", replay, err)
+	}
+	var source string
+	if err := pool.QueryRow(ctx, `select source_type from ledger_entries where account_id = $1 and idempotency_key = 'match:t1'`, account).Scan(&source); err != nil || source != matchreward.SourceTraining {
+		t.Fatalf("training entry source %q, %v", source, err)
+	}
+	var ranked int64
+	for i := 1; i <= 13; i++ {
+		result, err := store.Award(ctx, match(matchstore.KindRanked, fmt.Sprintf("r%d", i), start.Add(time.Hour+time.Duration(i)*time.Minute)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if i == 1 && result.FirstWin != 100 {
+			t.Fatalf("training used up the first win: %+v", result)
+		}
+		ranked += result.Coins
+	}
+	if ranked != 370 {
+		t.Fatalf("ranked wins after training paid %d, want the 370 left under the cap", ranked)
+	}
+	nextDay, err := store.Award(ctx, match(matchstore.KindTraining, "t7", start.Add(15*time.Hour)))
+	if err != nil || nextDay.Coins != 6 {
+		t.Fatalf("training on the next economy day %+v, %v", nextDay, err)
+	}
+}

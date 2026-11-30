@@ -311,12 +311,19 @@ func Parse(raw []byte, config Config) (*Catalog, error) {
 		return nil, fmt.Errorf("%w: schema %d", ErrInvalid, catalog.Schema)
 	}
 	catalog.index = make(map[string]Offer, len(catalog.Offers))
+	sellers := make(map[string]string)
 	for _, offer := range catalog.Offers {
 		if err := offer.Validate(); err != nil {
 			return nil, err
 		}
 		if _, dup := catalog.index[offer.ID]; dup {
 			return nil, fmt.Errorf("%w: offer %s listed twice", ErrInvalid, offer.ID)
+		}
+		if seller, dup := sellers[offer.ProductID]; dup {
+			return nil, fmt.Errorf("%w: offers %s and %s both sell store product %q", ErrInvalid, seller, offer.ID, offer.ProductID)
+		}
+		if offer.ProductID != "" {
+			sellers[offer.ProductID] = offer.ID
 		}
 		catalog.index[offer.ID] = offer
 	}

@@ -32,6 +32,7 @@ namespace HypeDomino.Net
         public event Action<LobbyState> LobbyStateReceived;
         public event Action<LobbyRelay> LobbyRelayReceived;
         public event Action<LobbyInvite> LobbyInviteReceived;
+        public event Action<TrainingState> TrainingStateReceived;
 
         public void Hello(IFrameTransport transport, ClientHello hello)
         {
@@ -120,6 +121,9 @@ namespace HypeDomino.Net
                 case Envelope.PayloadOneofCase.LobbyInvite:
                     LobbyInviteReceived?.Invoke(LobbyInvite.Parser.ParseFrom(frame.PayloadBytes));
                     return true;
+                case Envelope.PayloadOneofCase.TrainingState:
+                    TrainingStateReceived?.Invoke(TrainingState.Parser.ParseFrom(frame.PayloadBytes));
+                    return true;
                 case Envelope.PayloadOneofCase.None:
                     return true;
                 default:
@@ -127,7 +131,8 @@ namespace HypeDomino.Net
             }
         }
 
-        static bool IsIntent(Envelope.PayloadOneofCase payload) => payload >= Envelope.PayloadOneofCase.PlaceTileIntent;
+        static bool IsIntent(Envelope.PayloadOneofCase payload) =>
+            payload >= Envelope.PayloadOneofCase.PlaceTileIntent && payload <= Envelope.PayloadOneofCase.StartTrainingIntent;
 
         static bool IsSequenced(Envelope.PayloadOneofCase intent) =>
             intent == Envelope.PayloadOneofCase.PlaceTileIntent ||

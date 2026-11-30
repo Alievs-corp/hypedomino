@@ -67,12 +67,12 @@ namespace HypeDomino.Tests.EditMode
             session.Resume(_ => { });
             auth.Refreshes[0](new HttpReply(200, "{\"access_token\":\"access-1\",\"refresh_token\":\"refresh-1\",\"expires_in\":900,\"request_key\":\"" + Convert.ToBase64String(new byte[32]) + "\",\"account_id\":\"acc-1\"}"));
             client = new ApiClient(api, session);
-            device = new PushDevice(client, PushDevice.Android);
+            device = new PushDevice(client, PushDevice.Android, "Asia/Baku");
         }
 
         Sent Last => api.Requests[api.Requests.Count - 1];
 
-        static string Put(string token, string platform) => "{\"token\":\"" + token + "\",\"platform\":\"" + platform + "\"}";
+        static string Put(string token, string platform, string timeZone = "Asia/Baku") => "{\"token\":\"" + token + "\",\"platform\":\"" + platform + "\",\"timeZone\":\"" + timeZone + "\"}";
 
         [TestCase(null)]
         [TestCase("")]
@@ -86,11 +86,35 @@ namespace HypeDomino.Tests.EditMode
         [Test]
         public void RegisterSendsTheTokenAndPlatform()
         {
-            var ios = new PushDevice(client, PushDevice.Ios);
+            var ios = new PushDevice(client, PushDevice.Ios, "Europe/Istanbul");
             Assert.IsTrue(ios.Register("apns-1"));
             Assert.AreEqual("PUT", Last.Method);
             Assert.AreEqual("/push/devices", Last.PathAndQuery);
-            Assert.AreEqual(Put("apns-1", "ios"), Last.Body);
+            Assert.AreEqual(Put("apns-1", "ios", "Europe/Istanbul"), Last.Body);
+        }
+
+        [TestCase("Asia/Baku", "Asia/Baku")]
+        [TestCase("America/Argentina/Buenos_Aires", "America/Argentina/Buenos_Aires")]
+        [TestCase("UTC", "UTC")]
+        [TestCase("Azerbaijan Standard Time", "")]
+        [TestCase("Local", "")]
+        [TestCase("/Baku", "")]
+        [TestCase("", "")]
+        [TestCase(null, "")]
+        public void OnlyAnIanaTimeZoneIsSent(string id, string sent)
+        {
+            Assert.AreEqual(sent, PushDevice.IanaOrEmpty(id));
+            var other = new PushDevice(client, PushDevice.Android, id);
+            other.Register("fcm-9");
+            Assert.AreEqual(Put("fcm-9", "android", sent), Last.Body);
+        }
+
+        [Test]
+        public void TheDeviceTimeZoneIsUsedWhenNoneIsGiven()
+        {
+            var local = new PushDevice(client, PushDevice.Android);
+            local.Register("fcm-8");
+            Assert.AreEqual(Put("fcm-8", "android", PushDevice.IanaOrEmpty(TimeZoneInfo.Local.Id)), Last.Body);
         }
 
         [Test]

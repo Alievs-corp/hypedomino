@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -21,9 +22,13 @@ import (
 	"github.com/Alievs-corp/hypedomino/server/internal/rarity"
 	"github.com/Alievs-corp/hypedomino/server/internal/rbac"
 	"github.com/Alievs-corp/hypedomino/server/internal/shop"
+	"github.com/Alievs-corp/hypedomino/server/internal/tablecontrast"
 )
 
-var errCosmeticArtMissing = errors.New("adminapi: a cosmetic item is added only after its static upload passed its checks")
+var (
+	errCosmeticArtMissing = errors.New("adminapi: a cosmetic item is added only after its static upload passed its checks")
+	errTableContrastLow   = errors.New("adminapi: a table is added only when its newest passed static meets the table contrast minimum")
+)
 
 type cosmeticRulesView struct {
 	Types        []string        `json:"types"`
@@ -182,10 +187,67 @@ func staticsPassed(ctx context.Context, tx pgx.Tx, added []string) error {
 		return nil
 	}
 	missing, err := withoutPassedStatic(ctx, tx, added)
-	if err != nil || len(missing) == 0 {
+	if err != nil {
 		return err
 	}
-	return fmt.Errorf("%w: %s", errCosmeticArtMissing, strings.Join(missing, ", "))
+	if len(missing) > 0 {
+		return fmt.Errorf("%w: %s", errCosmeticArtMissing, strings.Join(missing, ", "))
+	}
+	return tablesReadable(ctx, tx, added)
+}
+
+func tablesReadable(ctx context.Context, tx pgx.Tx, added []string) error {
+	tables := slices.DeleteFunc(slices.Clone(added), func(id string) bool { return cosmetics.TypeOf(id) != cosmetics.TypeTable })
+	if len(tables) == 0 {
+		return nil
+	}
+	minimum, err := tableContrastMinimum(ctx, tx)
+	if err != nil {
+		return err
+	}
+	measured, err := newestTableContrast(ctx, tx)
+	if err != nil {
+		return err
+	}
+	var low []string
+	for _, id := range tables {
+		ratios, ok := measured[id]
+		switch {
+		case !ok:
+			low = append(low, id+" (no contrast measured, run cmd/table-contrast-backfill)")
+		case !ratios.Meets(minimum):
+			low = append(low, fmt.Sprintf("%s (%.2f:1 against the median, %.2f:1 against the 90th percentile)", id, ratios.Median, ratios.P90))
+		}
+	}
+	if len(low) == 0 {
+		return nil
+	}
+	return fmt.Errorf("%w: %s; needs %.1f:1 and %.1f:1", errTableContrastLow, strings.Join(low, ", "), minimum.Median, minimum.P90)
+}
+
+func newestTableContrast(ctx context.Context, tx pgx.Tx) (map[string]tablecontrast.Ratios, error) {
+	rows, err := tx.Query(ctx, `select distinct on (item_id) item_id, contrast from cosmetic_assets
+		where starts_with(item_id, $1) and slot = $2 and status = $3
+		order by item_id, created_at desc, id desc`, cosmetics.TypeTable+".", assetSlotStatic, assetPassed)
+	if err != nil {
+		return nil, err
+	}
+	type newest struct {
+		ItemID   string
+		Contrast []byte
+	}
+	statics, err := pgx.CollectRows(rows, pgx.RowToStructByPos[newest])
+	if err != nil {
+		return nil, err
+	}
+	measured := make(map[string]tablecontrast.Ratios, len(statics))
+	for _, static := range statics {
+		var ratios tablecontrast.Ratios
+		if static.Contrast != nil && json.Unmarshal(static.Contrast, &ratios) == nil {
+			measured[static.ItemID] = ratios
+		}
+	}
+	return measured, nil
 }
 
 func (h *Handler) switchOffCosmetic(w http.ResponseWriter, r *http.Request, p principal) {

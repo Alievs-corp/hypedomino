@@ -46,22 +46,30 @@ func started(match matchmaking.Match, roster []room.Player, seed uint64, now tim
 }
 
 func finished(s matchstore.Started, record replay.Record, recorded bool, offenses map[rules.Seat]penalties.Kind, config penalties.Config, now time.Time) matchstore.Finished {
+	offense := func(seat rules.Seat) (bool, bool) {
+		return offenses[seat] != penalties.KindNone, offenses[seat].Returned()
+	}
+	return finishedWith(s, record, recorded, offense, &matchstore.OffensePenalties{RatingPenalty: config.OffenseRatingPenalty, PartnerLossReductionPercent: config.PartnerLossReductionPercent}, now)
+}
+
+func finishedWith(s matchstore.Started, record replay.Record, recorded bool, offense func(rules.Seat) (offender, returned bool), penalized *matchstore.OffensePenalties, now time.Time) matchstore.Finished {
 	f := matchstore.FinishedFrom(s, record, now)
 	stats := map[rules.Seat]replay.SeatStats{}
 	if recorded {
 		stats = replay.NewTimeline(record).Stats()
 	}
-	outcome := matchstore.Outcome{Match: s.ID, Mode: s.Mode, Kind: s.Kind, Cancelled: f.Cancelled, EndedAt: now, Penalties: &matchstore.OffensePenalties{RatingPenalty: config.OffenseRatingPenalty, PartnerLossReductionPercent: config.PartnerLossReductionPercent}}
+	outcome := matchstore.Outcome{Match: s.ID, Mode: s.Mode, Kind: s.Kind, Cancelled: f.Cancelled, EndedAt: now, Penalties: penalized}
 	for _, p := range s.Participants {
 		if p.Bot {
 			outcome.BotSeat = true
 			continue
 		}
 		seat := stats[p.Seat]
+		offender, returned := offense(p.Seat)
 		outcome.Players = append(outcome.Players, matchstore.PlayerOutcome{
 			Account:      p.Account,
-			Offender:     offenses[p.Seat] != penalties.KindNone,
-			Returned:     offenses[p.Seat].Returned(),
+			Offender:     offender,
+			Returned:     returned,
 			Team:         int(p.Seat.Team()),
 			Won:          f.Results[p.Seat] == matchstore.ResultWin,
 			HandsWon:     int64(seat.HandsWon),

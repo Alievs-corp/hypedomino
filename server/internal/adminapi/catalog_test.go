@@ -39,6 +39,15 @@ func cometFox() map[string]any {
 	}
 }
 
+func crystalPack(id string) map[string]any {
+	return map[string]any{
+		"id": id, "kind": "crystals", "section": "crystals", "productId": "crystals_tier1",
+		"bundle":  map[string]any{"id": "bundle." + strings.TrimPrefix(id, "offer."), "revision": 1, "crystals": 80},
+		"window":  map[string]any{"start": "2026-01-01T00:00:00Z"},
+		"nameKey": "shop." + id,
+	}
+}
+
 func catalog(offers ...map[string]any) map[string]any {
 	return map[string]any{
 		"schema": 1, "offers": offers,
@@ -231,9 +240,13 @@ func TestACatalogIsCheckedLikeTheGameServerAndFollowsTheRoleMatrix(t *testing.T)
 			t.Fatalf("%s: %d %v", name, status, body)
 		}
 	}
+	status, body := a.call("PUT", "/admin/config/shop", liveOps, map[string]any{"catalog": catalog(cometFox(), crystalPack("offer.crystals_small"), crystalPack("offer.crystals_again"))})
+	if status != http.StatusBadRequest || body["error"] != "invalid" || !strings.Contains(body["detail"].(string), `offers offer.crystals_small and offer.crystals_again both sell store product "crystals_tier1"`) {
+		t.Fatalf("two offers on one store product: %d %v", status, body)
+	}
 	huge := catalog(cometFox())
 	huge["padding"] = strings.Repeat("x", 1<<20)
-	status, body := a.call("PUT", "/admin/config/shop", liveOps, map[string]any{"catalog": huge})
+	status, body = a.call("PUT", "/admin/config/shop", liveOps, map[string]any{"catalog": huge})
 	expect(t, status, body, http.StatusRequestEntityTooLarge, "too_large")
 	for _, token := range []string{content, support} {
 		status, body := a.call("PUT", "/admin/config/shop", token, map[string]any{"catalog": catalog(cometFox())})

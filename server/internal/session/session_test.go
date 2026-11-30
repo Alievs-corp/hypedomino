@@ -730,6 +730,7 @@ func (l *integrityLog) setAllow(allow bool) {
 type queueLog struct {
 	mu     sync.Mutex
 	joined []string
+	left   []string
 }
 
 func (q *queueLog) Join(_ context.Context, account, _ string, intent *pb.JoinQueueIntent) *pb.QueueState {
@@ -739,7 +740,10 @@ func (q *queueLog) Join(_ context.Context, account, _ string, intent *pb.JoinQue
 	return &pb.QueueState{Status: pb.QueueStatus_QUEUE_STATUS_SEARCHING, Queue: intent.GetQueue()}
 }
 
-func (q *queueLog) Leave(context.Context, string) *pb.QueueState {
+func (q *queueLog) Leave(_ context.Context, account string) *pb.QueueState {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	q.left = append(q.left, account)
 	return &pb.QueueState{Status: pb.QueueStatus_QUEUE_STATUS_LEFT}
 }
 

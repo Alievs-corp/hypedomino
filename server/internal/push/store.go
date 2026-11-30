@@ -21,9 +21,10 @@ func (s *Store) Register(ctx context.Context, account string, device Device, now
 	if err := device.Validate(); err != nil {
 		return err
 	}
-	_, err := s.pool.Exec(ctx, `insert into push_devices (token, account_id, platform, registered_at) values ($1, $2, $3, $4)
-		on conflict (token) do update set account_id = excluded.account_id, platform = excluded.platform, registered_at = excluded.registered_at`,
-		device.Token, account, device.Platform, now)
+	device, _ = device.WithKnownTimeZone()
+	_, err := s.pool.Exec(ctx, `insert into push_devices (token, account_id, platform, time_zone, registered_at) values ($1, $2, $3, $4, $5)
+		on conflict (token) do update set account_id = excluded.account_id, platform = excluded.platform, time_zone = excluded.time_zone, registered_at = excluded.registered_at`,
+		device.Token, account, device.Platform, device.TimeZone, now)
 	return err
 }
 
@@ -41,7 +42,7 @@ func (s *Store) Forget(ctx context.Context, token string) error {
 }
 
 func (s *Store) Devices(ctx context.Context, account string) ([]Device, error) {
-	rows, err := s.pool.Query(ctx, `select token, platform from push_devices where account_id = $1 order by registered_at, token`, account)
+	rows, err := s.pool.Query(ctx, `select token, platform, time_zone from push_devices where account_id = $1 order by registered_at, token`, account)
 	if err != nil {
 		return nil, err
 	}

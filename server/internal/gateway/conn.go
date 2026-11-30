@@ -326,8 +326,9 @@ func (c *Conn) dispatch(frame *pb.Envelope) bool {
 	join := frame.GetJoinQueueIntent()
 	leave := frame.GetLeaveQueueIntent()
 	lobby := frame.GetLobbyIntent()
+	training := frame.GetStartTrainingIntent()
 	intent, ok := DecodeIntent(frame)
-	if !ok && loading == nil && emoji == nil && quick == nil && join == nil && leave == nil && lobby == nil {
+	if !ok && loading == nil && emoji == nil && quick == nil && join == nil && leave == nil && lobby == nil && training == nil {
 		if frame.GetPlaceTileIntent() != nil {
 			c.countIllegalIntent()
 		}
@@ -359,6 +360,9 @@ func (c *Conn) dispatch(frame *pb.Envelope) bool {
 	}
 	if lobby != nil {
 		return c.lobby(lobby)
+	}
+	if training != nil {
+		return c.training(training)
 	}
 	c.session.Intent(sequence, intent)
 	return true
@@ -445,6 +449,15 @@ func (c *Conn) lobby(intent *pb.LobbyIntent) bool {
 		return c.Send(LobbyStateFrame(&pb.LobbyState{Refusal: pb.LobbyRefusal_LOBBY_REFUSAL_UNAVAILABLE}, c.session.Acked())) == nil
 	}
 	lobbyist.Lobby(intent)
+	return true
+}
+
+func (c *Conn) training(intent *pb.StartTrainingIntent) bool {
+	trainee, ok := c.session.(Trainee)
+	if !ok {
+		return c.Send(TrainingStateFrame(&pb.TrainingState{Refusal: pb.TrainingRefusal_TRAINING_REFUSAL_UNAVAILABLE, Mode: intent.GetMode(), Level: intent.GetLevel()}, c.session.Acked())) == nil
+	}
+	trainee.StartTraining(intent)
 	return true
 }
 

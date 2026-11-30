@@ -116,11 +116,11 @@ func TestAMatchThatHasNotEndedIsPendingInEveryPartItFeeds(t *testing.T) {
 	casual := "6d1c7a52-0e8b-4c43-b1f5-5f0a9b2c4e77"
 	f.begin(t, casual, matchstore.KindCasual)
 	got := f.read(t, f.winner, ranked)
-	want := matchresult.Result{Match: ranked, Kind: matchstore.KindRanked, Pending: []string{"rating", "pass_xp", "missions", "coins"}, RetryAfterMs: 2000, Missions: []matchresult.Mission{}}
+	want := matchresult.Result{Match: ranked, Kind: matchstore.KindRanked, Pending: []string{"rating", "pass_xp", "missions", "coins", "xp"}, RetryAfterMs: 2000, Missions: []matchresult.Mission{}}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("unfinished ranked %+v, want %+v", got, want)
 	}
-	if got := f.read(t, f.winner, casual); !reflect.DeepEqual(got.Pending, []string{"pass_xp", "missions", "coins"}) || got.Result != "" {
+	if got := f.read(t, f.winner, casual); !reflect.DeepEqual(got.Pending, []string{"pass_xp", "missions", "coins", "xp"}) || got.Result != "" {
 		t.Fatalf("unfinished casual %+v", got)
 	}
 }
@@ -129,14 +129,14 @@ func TestEachPartArrivesWhenItsRelayFinishes(t *testing.T) {
 	f := newFixture(t)
 	f.finish(t, f.begin(t, ranked, matchstore.KindRanked))
 	got := f.read(t, f.winner, ranked)
-	if got.Result != matchstore.ResultWin || !reflect.DeepEqual(got.Pending, []string{"rating", "pass_xp", "missions", "coins"}) || got.RetryAfterMs != 2000 || got.Coins != (matchresult.Coins{}) || got.Rating != nil {
+	if got.Result != matchstore.ResultWin || !reflect.DeepEqual(got.Pending, []string{"rating", "pass_xp", "missions", "coins", "xp"}) || got.RetryAfterMs != 2000 || got.Coins != (matchresult.Coins{}) || got.Rating != nil {
 		t.Fatalf("before the relays %+v", got)
 	}
 
 	rewards := matchreward.NewStore(f.pool, matchreward.NewWatcher(f.pool, slog.New(slog.NewTextHandler(io.Discard, nil))), wallet.NewStore(f.pool))
 	f.relay(t, matchstore.TopicEconomy, rewards)
 	got = f.read(t, f.winner, ranked)
-	if got.Coins != (matchresult.Coins{Match: 30, FirstWin: 100}) || !reflect.DeepEqual(got.Pending, []string{"rating", "pass_xp", "missions"}) {
+	if got.Coins != (matchresult.Coins{Match: 30, FirstWin: 100}) || !reflect.DeepEqual(got.Pending, []string{"rating", "pass_xp", "missions", "xp"}) {
 		t.Fatalf("after the economy relay %+v", got)
 	}
 	if lost := f.read(t, f.loser, ranked); lost.Result != matchstore.ResultLoss || lost.Coins != (matchresult.Coins{Match: 10}) {
@@ -145,6 +145,10 @@ func TestEachPartArrivesWhenItsRelayFinishes(t *testing.T) {
 
 	f.relay(t, matchstore.TopicXp, f.exec(`insert into pass_xp_events (account_id, season_id, amount, source_type, source_ref, idempotency_key, match_xp, economy_day, created_at)
 		values ($1, 'season.test', 40, 'match', $2, $3, true, $4, $5)`, f.winner, ranked, "match:"+ranked, start, end))
+	got = f.read(t, f.winner, ranked)
+	if got.PassXP != 40 || got.XP != 0 || !reflect.DeepEqual(got.Pending, []string{"rating", "missions", "xp"}) {
+		t.Fatalf("account XP waits for the missions relay %+v", got)
+	}
 	f.relay(t, matchstore.TopicMissions, f.exec(`with assigned as (
 			insert into mission_assignments (account_id, mission_id, period, mission_type, slot, progress, assigned_at, completed_at) values
 			($1, 'mission.win_3', '2026-11-03', 'daily', 1, 3, $2, $3),
@@ -164,6 +168,7 @@ func TestEachPartArrivesWhenItsRelayFinishes(t *testing.T) {
 		Match: ranked, Kind: matchstore.KindRanked, Result: matchstore.ResultWin, Pending: []string{},
 		Coins:  matchresult.Coins{Match: 30, FirstWin: 100},
 		PassXP: 40,
+		XP:     60,
 		Missions: []matchresult.Mission{
 			{Mission: "mission.chain_1", Period: "once", Medals: []string{"medal.chain_1"}},
 			{Mission: "mission.win_3", Period: "2026-11-03", Coins: 50, PassXP: 20, Medals: []string{}},
@@ -173,8 +178,22 @@ func TestEachPartArrivesWhenItsRelayFinishes(t *testing.T) {
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("after every relay\n got %+v %+v\nwant %+v %+v", got, got.Rating, want, want.Rating)
 	}
-	if lost := f.read(t, f.loser, ranked); lost.PassXP != 0 || len(lost.Missions) != 0 || !reflect.DeepEqual(lost.Rating, &matchresult.RatingChange{Placement: true}) {
+	if lost := f.read(t, f.loser, ranked); lost.PassXP != 0 || lost.XP != 0 || len(lost.Missions) != 0 || !reflect.DeepEqual(lost.Rating, &matchresult.RatingChange{Placement: true}) {
 		t.Fatalf("the loser in placement reads %+v %+v", lost, lost.Rating)
+	}
+}
+
+func TestATrainingMatchWaitsOnlyForItsCoins(t *testing.T) {
+	f := newFixture(t)
+	f.finish(t, f.begin(t, ranked, matchstore.KindTraining))
+	if got := f.read(t, f.winner, ranked); !reflect.DeepEqual(got.Pending, []string{"coins"}) || got.Kind != matchstore.KindTraining {
+		t.Fatalf("before the economy relay %+v", got)
+	}
+	rewards := matchreward.NewStore(f.pool, matchreward.NewWatcher(f.pool, slog.New(slog.NewTextHandler(io.Discard, nil))), wallet.NewStore(f.pool))
+	f.relay(t, matchstore.TopicEconomy, rewards)
+	got := f.read(t, f.winner, ranked)
+	if got.Coins != (matchresult.Coins{Match: 5}) || !reflect.DeepEqual(got.Pending, []string{}) || got.PassXP != 0 || got.Rating != nil {
+		t.Fatalf("after the economy relay %+v", got)
 	}
 }
 

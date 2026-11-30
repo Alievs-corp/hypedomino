@@ -73,6 +73,7 @@ type Manager struct {
 	devices   DeviceObserver
 	checker   IntegrityChecker
 	queue     Queue
+	trainer   Trainer
 	lobby     *custom.Lobby
 	members   LobbyMembers
 	friends   Friends

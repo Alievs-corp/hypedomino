@@ -55,7 +55,7 @@ A thing is ready only when every rule of its table holds in production at report
 | CR-2 | V-1 to V-19 pass when the report runs them again on current data. This includes `culturalReview` `approved`, `artSource` recorded, every source resolving to an existing record (V-15): a `shop` or `chest` source to an offer of that kind in the published shop, `first_purchase` to the published first-purchase bonus, `pass` to a level bundle of a published pass season, `mission` to a published mission, `promo` to the campaign of a promo code or template, `rank_reward` to a `rankRewards` bundle of the published ranking config | `docs/cosmetics.md` 5, 9 |
 | CR-3 | `rarityId` resolves in the active rarity table, so the item has its rarity marks and status colour (the tier's `fill`; the manifest has no colour field) | `docs/rarity.md` 1, 7; V-14 |
 | CR-4 | `staticAddress` (the static fallback) and, if `animated`, every animation address (`animationAddress`, every layer) resolve to an asset in the Addressables catalog version active in production | `docs/cosmetics.md` 8, V-2, V-17; ADR 0002 |
-| CR-5 | Every asset of the item passes its server checks (format, size, atlas, frame count, static present) | `docs/admin.md` 5.2, #93, #135 |
+| CR-5 | Every asset of the item passes its server checks (format, size, atlas, frame count, static present); a table's newest passed static meets the table contrast minimum (`docs/asset-workflow.md` 5.4) | `docs/admin.md` 5.2, #93, #135 |
 | CR-6 | `nameKey` in four languages | `docs/localization.md` 2.1 |
 
 ### 3.2 Medal

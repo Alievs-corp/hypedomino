@@ -1,0 +1,32 @@
+syntax = "proto3";
+
+package hypedomino.v1;
+
+import "hypedomino/v1/match.proto";
+
+enum BotLevel {
+  BOT_LEVEL_UNSPECIFIED = 0;
+  BOT_LEVEL_EASY = 1;
+  BOT_LEVEL_MEDIUM = 2;
+  BOT_LEVEL_HARD = 3;
+}
+
+enum TrainingRefusal {
+  TRAINING_REFUSAL_UNSPECIFIED = 0;
+  TRAINING_REFUSAL_UNAVAILABLE = 1;
+  TRAINING_REFUSAL_IN_MATCH = 2;
+  TRAINING_REFUSAL_IN_LOBBY = 3;
+  TRAINING_REFUSAL_INVALID_MODE = 4;
+  TRAINING_REFUSAL_INVALID_LEVEL = 5;
+}
+
+message StartTrainingIntent {
+  Mode mode = 1;
+  BotLevel level = 2;
+}
+
+message TrainingState {
+  TrainingRefusal refusal = 1;
+  Mode mode = 2;
+  BotLevel level = 3;
+}

@@ -42,6 +42,13 @@ func TestMatchCoinsFollowTheTable(t *testing.T) {
 		{"casual loss with a bot seat", Match{Kind: matchstore.KindCasual, Mode: rules.Mode1v1, BotSeat: true}, 3, 0},
 		{"ranked ignores the bot seat flag", Match{Kind: matchstore.KindRanked, Mode: rules.Mode1v1, Won: true, BotSeat: true}, 30, 100},
 		{"custom room", Match{Kind: matchstore.KindCustom, Mode: rules.Mode1v1, Won: true}, 0, 0},
+		{"training 1v1 win rounds halves up and earns no first win", Match{Kind: matchstore.KindTraining, Mode: rules.Mode1v1, Won: true, BotSeat: true}, 5, 0},
+		{"training 1v1 loss", Match{Kind: matchstore.KindTraining, Mode: rules.Mode1v1, BotSeat: true}, 2, 0},
+		{"training 2v2 win", Match{Kind: matchstore.KindTraining, Mode: rules.Mode2v2, Won: true, BotSeat: true}, 6, 0},
+		{"training 2v2 loss", Match{Kind: matchstore.KindTraining, Mode: rules.Mode2v2, BotSeat: true}, 2, 0},
+		{"training left by the player", Match{Kind: matchstore.KindTraining, Mode: rules.Mode1v1, Won: true, BotSeat: true, Cancelled: true}, 0, 0},
+		{"training with the bot in control at the end", Match{Kind: matchstore.KindTraining, Mode: rules.Mode2v2, Won: true, BotSeat: true, Offender: true}, 0, 0},
+		{"unknown kind", Match{Kind: "practice", Mode: rules.Mode1v1, Won: true}, 0, 0},
 		{"cancelled", Match{Kind: matchstore.KindRanked, Mode: rules.Mode1v1, Won: true, Cancelled: true}, 0, 0},
 		{"offender", Match{Kind: matchstore.KindRanked, Mode: rules.Mode2v2, Won: true, Offender: true}, 0, 0},
 	}
@@ -78,6 +85,9 @@ func TestPublishRulesRefuseBrokenConfigs(t *testing.T) {
 		{"negative win", func(c *Config) { c.Ranked1v1.Win = -1 }},
 		{"loss above win", func(c *Config) { c.Casual2v2.Loss = 25 }},
 		{"bot percent above 100", func(c *Config) { c.BotSeatRewardPercent = 101 }},
+		{"training percent above 100", func(c *Config) { c.TrainingRewardPercent = 101 }},
+		{"negative training percent", func(c *Config) { c.TrainingRewardPercent = -1 }},
+		{"negative training matches", func(c *Config) { c.TrainingDailyRewardMatches = -1 }},
 		{"negative cap", func(c *Config) { c.DailyMatchCoinCap = -1 }},
 		{"negative first win", func(c *Config) { c.FirstWinBonusCoins = -1 }},
 	}

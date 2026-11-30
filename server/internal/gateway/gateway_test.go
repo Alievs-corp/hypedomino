@@ -844,6 +844,17 @@ func TestAQueueIntentToASessionWithoutMatchmakingIsRefusedAsUnavailable(t *testi
 	}
 }
 
+func TestATrainingIntentToASessionWithoutTrainingIsRefusedAsUnavailable(t *testing.T) {
+	h := newHarness(t, testConfig())
+	c := h.dial()
+	c.handshake("ok")
+	c.send(intentFrame(0, &pb.Envelope{Payload: &pb.Envelope_StartTrainingIntent{StartTrainingIntent: &pb.StartTrainingIntent{Mode: pb.Mode_MODE_2V2, Level: pb.BotLevel_BOT_LEVEL_HARD}}}))
+	state := c.recv().GetTrainingState()
+	if state.GetRefusal() != pb.TrainingRefusal_TRAINING_REFUSAL_UNAVAILABLE || state.GetMode() != pb.Mode_MODE_2V2 || state.GetLevel() != pb.BotLevel_BOT_LEVEL_HARD {
+		t.Fatalf("training state %v", state)
+	}
+}
+
 func TestAStalledWriteClosesTheConnectionAfterTheWriteTimeout(t *testing.T) {
 	config := testConfig()
 	config.WriteQueue = 1024
