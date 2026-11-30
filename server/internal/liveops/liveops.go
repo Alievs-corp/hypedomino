@@ -8,6 +8,7 @@ import (
 	"time"
 
 	pb "github.com/Alievs-corp/hypedomino/server/internal/pb/hypedomino/v1"
+	"github.com/Alievs-corp/hypedomino/server/internal/push"
 )
 
 const Domain = "liveops"
@@ -33,6 +34,9 @@ const (
 	MaxSlaHours           = 720
 	AppealTextMaxLength   = "AppealTextMaxLength"
 	AppealTokenMinutes    = "AppealTokenMinutes"
+	PushQuietStartHour    = "PushQuietStartHour"
+	PushQuietEndHour      = "PushQuietEndHour"
+	PushScheduledHour     = "PushScheduledHour"
 )
 
 var keys = []Key{
@@ -50,6 +54,9 @@ var keys = []Key{
 	{Name: AppealSlaHours, Unit: "hours", Min: 1, Max: bound(MaxSlaHours), Default: 72},
 	{Name: AppealTextMaxLength, Unit: "characters", Min: 50, Max: bound(2000), Default: 500},
 	{Name: AppealTokenMinutes, Unit: "minutes", Min: 5, Max: bound(1440), Default: 30},
+	{Name: PushQuietStartHour, Unit: "local hour", Min: 0, Max: bound(23), Default: 22},
+	{Name: PushQuietEndHour, Unit: "local hour", Min: 0, Max: bound(23), Default: 9},
+	{Name: PushScheduledHour, Unit: "local hour", Min: 0, Max: bound(23), Default: 18},
 }
 
 func bound(limit int) *int {
@@ -90,6 +97,9 @@ func ParseConfig(raw []byte) (Config, error) {
 	}
 	if analytics := config.Analytics(); analytics.QueueLimit < analytics.BatchSize {
 		return Config{}, fmt.Errorf("%w: %s %d below %s %d", ErrInvalid, AnalyticsQueueLimit, analytics.QueueLimit, AnalyticsBatchSize, analytics.BatchSize)
+	}
+	if hours := config.PushHours(); hours.QuietAt(hours.Scheduled) {
+		return Config{}, fmt.Errorf("%w: %s %d inside the quiet hours %d to %d", ErrInvalid, PushScheduledHour, hours.Scheduled, hours.QuietStart, hours.QuietEnd)
 	}
 	return config, nil
 }
@@ -144,6 +154,10 @@ type Appeals struct {
 
 func (v Values) Appeals() Appeals {
 	return Appeals{TextMaxLength: v.value(AppealTextMaxLength), TokenLifetime: time.Duration(v.value(AppealTokenMinutes)) * time.Minute}
+}
+
+func (v Values) PushHours() push.Hours {
+	return push.Hours{QuietStart: v.value(PushQuietStartHour), QuietEnd: v.value(PushQuietEndHour), Scheduled: v.value(PushScheduledHour)}
 }
 
 func (v Values) hours(name string) time.Duration {
