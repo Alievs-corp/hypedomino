@@ -4,7 +4,9 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"net/http"
 	"slices"
+	"strings"
 
 	"github.com/Alievs-corp/hypedomino/server/internal/gateway"
 	pb "github.com/Alievs-corp/hypedomino/server/internal/pb/hypedomino/v1"
@@ -32,7 +34,27 @@ type FlagRule struct {
 	MaxAppVersion string
 }
 
-var flags = []Flag{}
+const (
+	FlagShop         = "shop.enabled"
+	FlagRanked       = "ranked.enabled"
+	FlagFriendRooms  = "friend_rooms.enabled"
+	FlagPromoCodes   = "promo_codes.enabled"
+	FlagPass         = "pass.enabled"
+	FlagTutorial     = "tutorial.enabled"
+	PlatformHeader   = "X-HD-Platform"
+	AppVersionHeader = "X-HD-App-Version"
+)
+
+var on = FlagValue{Enabled: true}
+
+var flags = []Flag{
+	{Name: FlagShop, Default: on},
+	{Name: FlagRanked, Default: on},
+	{Name: FlagFriendRooms, Default: on},
+	{Name: FlagPromoCodes, Default: on},
+	{Name: FlagPass, Default: on},
+	{Name: FlagTutorial, Default: on},
+}
 
 func Flags() []Flag {
 	return flags
@@ -48,13 +70,69 @@ type Config struct {
 func (c Config) FeatureFlags(platform pb.Platform, appVersion string) *pb.FeatureFlagSet {
 	set := &pb.FeatureFlagSet{Flags: make([]*pb.FeatureFlag, 0, len(flags))}
 	for _, flag := range flags {
-		value := flag.Default
-		if rule, published := c.Flags[flag.Name]; published && rule.reaches(platform, appVersion) {
-			value = rule.Value
-		}
+		value := c.resolve(flag, platform, appVersion)
 		set.Flags = append(set.Flags, &pb.FeatureFlag{Key: flag.Name, Enabled: value.Enabled, Variant: value.Variant})
 	}
 	return set
+}
+
+func (c Config) resolve(flag Flag, platform pb.Platform, appVersion string) FlagValue {
+	if rule, published := c.Flags[flag.Name]; published && rule.reaches(platform, appVersion) {
+		return rule.Value
+	}
+	return flag.Default
+}
+
+func (c Config) Enabled(name string, platform pb.Platform, appVersion string) bool {
+	flag, known := lookupFlag(name)
+	return known && c.resolve(flag, platform, appVersion).Enabled
+}
+
+func (c Config) EnabledFor(r *http.Request, name string) bool {
+	platform, known := platforms[r.Header.Get(PlatformHeader)]
+	if known {
+		return c.Enabled(name, platform, r.Header.Get(AppVersionHeader))
+	}
+	flag, known := lookupFlag(name)
+	if rule, published := c.Flags[name]; published && !rule.Value.Enabled {
+		return false
+	}
+	return known && flag.Default.Enabled
+}
+
+func DisabledCode(name string) string {
+	return strings.TrimSuffix(name, ".enabled") + ".disabled"
+}
+
+func RefuseDisabled(w http.ResponseWriter, name string) {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(http.StatusServiceUnavailable)
+	json.NewEncoder(w).Encode(struct {
+		Error string `json:"error"`
+	}{DisabledCode(name)})
+}
+
+func Require(name string, current func() Config, next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !current().EnabledFor(r, name) {
+			RefuseDisabled(w, name)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func (r FlagRule) PlatformNames() []string {
+	names := make([]string, 0, len(r.Platforms))
+	for _, platform := range r.Platforms {
+		for name, known := range platforms {
+			if known == platform {
+				names = append(names, name)
+			}
+		}
+	}
+	return names
 }
 
 func (r FlagRule) reaches(platform pb.Platform, appVersion string) bool {

@@ -220,3 +220,41 @@ func TestAPassPremiumCodeRefusedForThePassStaysRedeemableAndNeverLocks(t *testin
 		t.Fatalf("redemptions %d", got)
 	}
 }
+
+func TestAPassPremiumCodeRefusedWhileThePassIsOffStaysRedeemable(t *testing.T) {
+	f := newFixture(t, promo.Config{CodeLength: 12, MaxValidityDays: 90, AttemptsPerHour: 10, FailedAttemptsBeforeLock: 2, LockMinutes: 60, CoinsApprovalThreshold: 2000, LockSignalWeight: 5, SpikePercent: 100, SpikeWindowMinutes: 60})
+	passes := f.withPass(t, now.Add(-time.Hour))
+	ctx := context.Background()
+	premium := f.create(t, premiumDefinition("promo.backer_calm", promo.MultiUse))
+	if _, err := f.store.Approve(ctx, "promo.backer_calm", "admin.bob", now); err != nil {
+		t.Fatal(err)
+	}
+	welcome := definition("promo.welcome_calm", promo.MultiUse, coins)
+	welcome.Cap = 10
+	plain := f.create(t, welcome)
+	account := f.account(t)
+	closed := promo.WithPassClosed(ctx)
+	for attempt := range 3 {
+		if _, err := f.store.Redeem(closed, account, premium.Plaintext, now.Add(time.Duration(attempt)*time.Minute)); !errors.Is(err, promo.ErrPassDisabled) {
+			t.Fatalf("attempt %d with the pass off: %v", attempt, err)
+		}
+	}
+	if got := f.redemptions(t, "promo.backer_calm"); got != 0 {
+		t.Fatalf("redemptions while the pass is off %d", got)
+	}
+	if coins, crystals := f.balances(t, account); coins != 0 || crystals != 0 {
+		t.Fatalf("refused account got coins %d crystals %d", coins, crystals)
+	}
+	if count, _, _ := f.lockSignal(t, account); count != 0 {
+		t.Fatalf("lock signals %d", count)
+	}
+	if _, err := f.store.Redeem(closed, account, plain.Plaintext, now.Add(5*time.Minute)); err != nil {
+		t.Fatalf("a code without the pass while the pass is off: %v", err)
+	}
+	if _, err := f.store.Redeem(ctx, account, premium.Plaintext, now.Add(6*time.Minute)); err != nil {
+		t.Fatalf("redeem once the pass is on: %v", err)
+	}
+	if state, err := passes.Premium(ctx, account, now.Add(6*time.Minute)); err != nil || !state.Premium {
+		t.Fatalf("premium %+v, %v", state, err)
+	}
+}

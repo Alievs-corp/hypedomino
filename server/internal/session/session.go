@@ -80,6 +80,7 @@ type Manager struct {
 	remote    RemoteLobby
 	rankedBan RankedBanCheck
 	appeal    AppealFunc
+	flags     FlagCheck
 	mu        sync.Mutex
 	sessions  map[string]*Session
 	accounts  map[string]map[string]*Session
@@ -320,7 +321,7 @@ func (m *Manager) connect(conn *gateway.Conn, hello *pb.ClientHello) (*connectio
 		previous.conn.Close(websocket.StatusPolicyViolation, "session replaced")
 	}
 	s.generation++
-	c := &connection{manager: m, session: s, conn: conn}
+	c := &connection{manager: m, session: s, conn: conn, platform: hello.GetPlatform(), appVersion: hello.GetAppVersion()}
 	s.active = c
 	return c, nil
 }
@@ -338,11 +339,23 @@ func (m *Manager) sessionFor(token string) (*Session, bool) {
 }
 
 type connection struct {
-	manager *Manager
-	session *Session
-	conn    *gateway.Conn
-	mu      sync.Mutex
-	seat    *gateway.RoomSession
+	manager    *Manager
+	session    *Session
+	conn       *gateway.Conn
+	platform   pb.Platform
+	appVersion string
+	mu         sync.Mutex
+	seat       *gateway.RoomSession
+}
+
+type FlagCheck func(name string, platform pb.Platform, appVersion string) bool
+
+func (m *Manager) FollowFlags(check FlagCheck) {
+	m.flags = check
+}
+
+func (c *connection) enabled(name string) bool {
+	return c.manager.flags == nil || c.manager.flags(name, c.platform, c.appVersion)
 }
 
 func (c *connection) Acked() uint64 {

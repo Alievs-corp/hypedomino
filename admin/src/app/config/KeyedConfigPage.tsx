@@ -2,10 +2,12 @@ import { adminApi } from "@/admin/api";
 import { googleClientId } from "@/admin/google";
 import { can, canRollBack, canView } from "@/admin/navigation";
 import { currentAdmin } from "@/admin/session";
+import { flagChanges, ruleText, type ConfigFlag, type FlagRules } from "@/config/flags";
 import { versionChanges, type ConfigKey, type KeyValues, type KeyedConfig, type KeyedVersion } from "@/config/keys";
 import type { ConfigResult } from "@/config/result";
 import { serverTranslator } from "@/i18n/server";
 import type { MessageKey, Translate } from "@/i18n/translate";
+import { FlagEditor } from "./FlagEditor";
 import { KeyEditor } from "./KeyEditor";
 import { Rollback } from "./Rollback";
 
@@ -13,7 +15,9 @@ type ConfigAction<T> = (value: T, reason: string) => Promise<ConfigResult>;
 
 type PageText = { title: MessageKey; loadFailed: MessageKey; intro: MessageKey; historyEmpty: MessageKey };
 
-export async function KeyedConfigPage({ path, object, text, publish, rollback }: { path: string; object: string; text: PageText; publish: ConfigAction<KeyValues>; rollback: ConfigAction<number> }) {
+type PageProps = { path: string; object: string; text: PageText; publish: ConfigAction<KeyValues>; rollback: ConfigAction<number>; publishFlags?: ConfigAction<FlagRules> };
+
+export async function KeyedConfigPage({ path, object, text, publish, rollback, publishFlags }: PageProps) {
   const t = await serverTranslator();
   const admin = await currentAdmin();
   if (!admin) {
@@ -36,8 +40,10 @@ export async function KeyedConfigPage({ path, object, text, publish, rollback }:
         <p className="text-sm text-text-secondary">{t(text.intro)}</p>
       </div>
       <KeyEditor keys={config.body.keys} canPublish={can(admin.permissions, object, "publish")} publish={publish} />
+      {publishFlags && config.body.flags && <FlagEditor flags={config.body.flags} canPublish={can(admin.permissions, object, "publish")} publish={publishFlags} />}
       <History
         keys={config.body.keys}
+        flags={config.body.flags ?? []}
         versions={history.body.versions}
         empty={t(text.historyEmpty)}
         clientId={canRollBack(admin.permissions, object) ? googleClientId() : null}
@@ -48,9 +54,9 @@ export async function KeyedConfigPage({ path, object, text, publish, rollback }:
   );
 }
 
-type HistoryProps = { keys: ConfigKey[]; versions: KeyedVersion[]; empty: string; clientId: string | null; rollback: ConfigAction<number>; t: Translate };
+type HistoryProps = { keys: ConfigKey[]; flags: ConfigFlag[]; versions: KeyedVersion[]; empty: string; clientId: string | null; rollback: ConfigAction<number>; t: Translate };
 
-function History({ keys, versions, empty, clientId, rollback, t }: HistoryProps) {
+function History({ keys, flags, versions, empty, clientId, rollback, t }: HistoryProps) {
   return (
     <section className="flex flex-col gap-3">
       <h2 className="text-lg font-semibold">{t("config.history")}</h2>
@@ -72,11 +78,10 @@ function History({ keys, versions, empty, clientId, rollback, t }: HistoryProps)
               <tr key={version.config_version} className="border-t border-surface align-top">
                 <td className="py-2 pr-4">{version.config_version}</td>
                 <td className="py-2 pr-4 whitespace-nowrap">{t.when(version.published_at)}</td>
-                <td className="py-2 pr-4 font-mono">{changesText(keys, versions[index + 1]?.values ?? {}, version.values, t)}</td>
+                <td className="py-2 pr-4 font-mono">{changesText(keys, flags, versions[index + 1] ?? null, version, t)}</td>
                 <td className="py-2 pr-4 font-mono">
-                  {Object.entries(version.values)
-                    .map(([key, value]) => `${key}=${value}`)
-                    .join(", ") || t("config.all_defaults")}
+                  {[...Object.entries(version.values).map(([key, value]) => `${key}=${value}`), ...Object.entries(version.flags ?? {}).map(([key, rule]) => `${key}=${ruleText(rule, rule.value)}`)].join(", ") ||
+                    t("config.all_defaults")}
                 </td>
                 {clientId && <td className="py-2 pr-4">{index > 0 && <Rollback version={version.config_version} clientId={clientId} action={rollback} />}</td>}
               </tr>
@@ -88,8 +93,8 @@ function History({ keys, versions, empty, clientId, rollback, t }: HistoryProps)
   );
 }
 
-function changesText(keys: ConfigKey[], older: KeyValues, newer: KeyValues, t: Translate): string {
-  const changes = versionChanges(keys, older, newer);
+function changesText(keys: ConfigKey[], flags: ConfigFlag[], older: KeyedVersion | null, newer: KeyedVersion, t: Translate): string {
+  const changes = [...versionChanges(keys, older?.values ?? {}, newer.values), ...flagChanges(flags, older?.flags ?? {}, newer.flags ?? {})];
   if (changes.length === 0) {
     return t("config.no_changes");
   }

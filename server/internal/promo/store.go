@@ -51,6 +51,7 @@ var (
 	ErrDuplicate       = errors.New("promo.duplicate")
 	ErrApprover        = errors.New("promo.approver")
 	ErrNoPassSeason    = errors.New("promo.no_pass_season")
+	ErrPassDisabled    = errors.New("pass.disabled")
 	ErrPassOwned       = errors.New("promo.pass_premium_owned")
 
 	promoID    = regexp.MustCompile(`^promo\.[a-z0-9_]+$`)
@@ -707,9 +708,23 @@ func (s *Store) redeem(ctx context.Context, account string, hash []byte, now tim
 	return Redemption{Promo: code.ID, Campaign: code.Campaign, Grant: report, PassPremium: code.PassPremium, Spiked: spiked}, tx.Commit(ctx)
 }
 
+type passClosedKey struct{}
+
+func WithPassClosed(ctx context.Context) context.Context {
+	return context.WithValue(ctx, passClosedKey{}, true)
+}
+
+func PassClosed(ctx context.Context) bool {
+	closed, _ := ctx.Value(passClosedKey{}).(bool)
+	return closed
+}
+
 func (s *Store) unlockPremium(ctx context.Context, tx pgx.Tx, code Code, account string, now time.Time) error {
 	if !code.PassPremium {
 		return nil
+	}
+	if PassClosed(ctx) {
+		return ErrPassDisabled
 	}
 	if s.pass == nil {
 		return ErrNoPassSeason

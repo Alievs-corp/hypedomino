@@ -194,3 +194,33 @@ func TestTheKillSwitchClosesCheckoutOnly(t *testing.T) {
 		t.Fatalf("open checkout %d", code)
 	}
 }
+
+func TestADisabledFlagRefusesBuyingAndCheckoutBeforeTheShop(t *testing.T) {
+	fake := &fakeShop{}
+	handler := shop.NewHandler(fakeVerifier{}, fake, slog.New(slog.NewTextHandler(io.Discard, nil)), time.Now)
+	var asked []string
+	handler.RefuseDisabled(func(r *http.Request, offer string) (string, bool) {
+		asked = append(asked, r.URL.Path+" "+offer)
+		return "pass.disabled", offer == "offer.pass"
+	})
+	for _, path := range []string{"/shop/buy", "/shop/begin"} {
+		if code, body := serve(t, handler, http.MethodPost, path, "access:a1", `{"offer":"offer.pass","request_id":"r1"}`); code != http.StatusServiceUnavailable || body["error"] != "pass.disabled" {
+			t.Fatalf("%s of a disabled offer %d %v", path, code, body)
+		}
+	}
+	if len(fake.calls) != 0 {
+		t.Fatalf("a disabled request reached the shop: %v", fake.calls)
+	}
+	if code, _ := serve(t, handler, http.MethodPost, "/shop/buy", "access:a1", `{"offer":"offer.coins","request_id":"r1"}`); code != http.StatusOK {
+		t.Fatalf("an open offer %d", code)
+	}
+	if code, _ := serve(t, handler, http.MethodGet, "/shop", "access:a1", ""); code != http.StatusOK {
+		t.Fatalf("the view %d", code)
+	}
+	if code, _ := serve(t, handler, http.MethodPost, "/shop/buy", "nobody", `{"offer":"offer.pass"}`); code != http.StatusUnauthorized {
+		t.Fatalf("an unauthenticated request %d", code)
+	}
+	if want := []string{"/shop/buy offer.pass", "/shop/begin offer.pass", "/shop/buy offer.coins"}; strings.Join(asked, ",") != strings.Join(want, ",") {
+		t.Fatalf("asked %v, want %v", asked, want)
+	}
+}

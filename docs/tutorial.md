@@ -31,6 +31,7 @@ The interactive tutorial teaches a new player the rules of `docs/rules.md` in on
 - **TU-7** A device that has finished a run, skipped or completed, keeps `tutorial.finished` (`docs/anti-cheat.md`, Device storage) and is no longer offered the tutorial on its own; the player can still open it again.
 - **TU-9** The tutorial is offered on its own only in the Lobby: the first time in an app session that the app enters the Lobby and the device has no `tutorial.finished`, a prompt asks Play or Skip (`tutorial.offer.*`). A resumed match is not interrupted; the prompt waits for the Lobby after it. Play starts the run of TU-2 from the first step. Skip counts as a skipped run: the device keeps `tutorial.finished` (TU-7) and is never offered the tutorial on its own again.
 - **TU-10** The prompt is shown at most once per app session. Leaving the Lobby before answering withdraws it without keeping `tutorial.finished`, so the next app session asks again. Replay (TU-6) is opened from the Settings row, never by this prompt.
+- **TU-11** While the `tutorial.enabled` flag is off (`docs/admin.md` 5.14), the prompt of TU-9 is not shown and the Settings row of TU-6 is hidden; `tutorial.finished` is left as it is, so the offer comes back once the flag is on again. There is nothing for the server to refuse (TU-4).
 
 ## 3. Completion reward
 

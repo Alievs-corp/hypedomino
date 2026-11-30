@@ -21,6 +21,18 @@ type keyedDomain struct {
 	configDomain
 	keys  []configKey
 	parse func(raw []byte) (map[string]int, error)
+	flags func(raw []byte) ([]configFlagView, error)
+}
+
+type configFlagView struct {
+	Key           string   `json:"key"`
+	Type          string   `json:"type"`
+	Default       bool     `json:"default"`
+	Value         bool     `json:"value"`
+	Set           bool     `json:"set"`
+	Platforms     []string `json:"platforms"`
+	MinAppVersion string   `json:"minAppVersion"`
+	MaxAppVersion string   `json:"maxAppVersion"`
 }
 
 func newKeyedDomain(name string, object rbac.Object, keys []configKey, parse func(raw []byte) (map[string]int, error)) keyedDomain {
@@ -46,14 +58,16 @@ type configKeyView struct {
 }
 
 type configKeysView struct {
-	ConfigVersion int64           `json:"config_version"`
-	Keys          []configKeyView `json:"keys"`
+	ConfigVersion int64            `json:"config_version"`
+	Keys          []configKeyView  `json:"keys"`
+	Flags         []configFlagView `json:"flags,omitempty"`
 }
 
 type configValuesVersionView struct {
-	ConfigVersion int64          `json:"config_version"`
-	PublishedAt   time.Time      `json:"published_at"`
-	Values        map[string]int `json:"values"`
+	ConfigVersion int64                      `json:"config_version"`
+	PublishedAt   time.Time                  `json:"published_at"`
+	Values        map[string]int             `json:"values"`
+	Flags         map[string]json.RawMessage `json:"flags,omitempty"`
 }
 
 type configValuesHistoryView struct {
@@ -86,7 +100,33 @@ func (d keyedDomain) view(version int64, raw []byte) (configKeysView, error) {
 		}
 		keys = append(keys, configKeyView{Key: key.Name, Type: "integer", Unit: key.Unit, Min: key.Min, Max: key.Max, Default: key.Default, Value: value, Set: set})
 	}
-	return configKeysView{ConfigVersion: version, Keys: keys}, nil
+	view := configKeysView{ConfigVersion: version, Keys: keys}
+	if d.flags == nil {
+		return view, nil
+	}
+	flags, err := d.flags(raw)
+	view.Flags = flags
+	return view, err
+}
+
+func publishedVersionView(published snapshot.Published) (configValuesVersionView, error) {
+	var entries map[string]json.RawMessage
+	if err := json.Unmarshal(published.Content, &entries); err != nil {
+		return configValuesVersionView{}, err
+	}
+	view := configValuesVersionView{ConfigVersion: published.Version, PublishedAt: published.At, Values: map[string]int{}}
+	for name, entry := range entries {
+		var number int
+		if err := json.Unmarshal(entry, &number); err == nil {
+			view.Values[name] = number
+			continue
+		}
+		if view.Flags == nil {
+			view.Flags = map[string]json.RawMessage{}
+		}
+		view.Flags[name] = entry
+	}
+	return view, nil
 }
 
 func (h *Handler) replyConfigKeys(w http.ResponseWriter, d keyedDomain, version int64, raw []byte) {
@@ -118,12 +158,12 @@ func (h *Handler) configValuesHistory(d keyedDomain) func(http.ResponseWriter, *
 		}
 		versions := make([]configValuesVersionView, 0, len(history))
 		for _, published := range history {
-			var values map[string]int
-			if err := json.Unmarshal(published.Content, &values); err != nil {
+			version, err := publishedVersionView(published)
+			if err != nil {
 				h.refuse(w, err)
 				return
 			}
-			versions = append(versions, configValuesVersionView{ConfigVersion: published.Version, PublishedAt: published.At, Values: values})
+			versions = append(versions, version)
 		}
 		reply(w, http.StatusOK, configValuesHistoryView{Versions: versions})
 	}

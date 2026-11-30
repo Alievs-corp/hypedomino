@@ -332,3 +332,33 @@ func TestAnAdoptedJoinerFindsTheLobbyWhenItsConnectionArrives(t *testing.T) {
 		t.Fatalf("second adopt: %v", refusal)
 	}
 }
+
+func TestTheFriendRoomFlagRefusesCreatingJoiningAndStartingRooms(t *testing.T) {
+	tab, _ := newLobbyTable(t)
+	var open atomic.Bool
+	open.Store(true)
+	tab.manager.FollowFlags(func(name string, _ pb.Platform, _ string) bool {
+		return name != "friend_rooms.enabled" || open.Load()
+	})
+	ana, ben := tab.member("ana"), tab.member("ben")
+	ana.lobby(command(pb.LobbyCommand_LOBBY_COMMAND_CREATE))
+	code := ana.lobbyState().GetCode()
+	open.Store(false)
+	ben.lobby(command(pb.LobbyCommand_LOBBY_COMMAND_CREATE))
+	ben.refusal(pb.LobbyRefusal_LOBBY_REFUSAL_CLOSED)
+	ben.lobby(&pb.LobbyIntent{Command: pb.LobbyCommand_LOBBY_COMMAND_JOIN, Code: code})
+	ben.refusal(pb.LobbyRefusal_LOBBY_REFUSAL_CLOSED)
+	ana.lobby(command(pb.LobbyCommand_LOBBY_COMMAND_START))
+	if state := ana.lobbyState(); state.GetRefusal() != pb.LobbyRefusal_LOBBY_REFUSAL_CLOSED || state.GetCode() != code {
+		t.Fatalf("start with friend rooms off answered %v", state)
+	}
+	ana.lobby(command(pb.LobbyCommand_LOBBY_COMMAND_LEAVE))
+	if state := ana.lobbyState(); state.GetRefusal() != pb.LobbyRefusal_LOBBY_REFUSAL_UNSPECIFIED || state.GetCode() != "" {
+		t.Fatalf("leave with friend rooms off answered %v", state)
+	}
+	open.Store(true)
+	ben.lobby(command(pb.LobbyCommand_LOBBY_COMMAND_CREATE))
+	if state := ben.lobbyState(); state.GetRefusal() != pb.LobbyRefusal_LOBBY_REFUSAL_UNSPECIFIED || state.GetCode() == "" {
+		t.Fatalf("create once friend rooms are on again answered %v", state)
+	}
+}

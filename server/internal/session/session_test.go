@@ -784,3 +784,42 @@ func (p *player) queueState() *pb.QueueState {
 		}
 	}
 }
+
+func TestTheRankedFlagClosesRankedEntriesForTheConnectionsPlatformAndVersion(t *testing.T) {
+	tab := newTable(t, rules.Mode1v1)
+	tab.manager.Authenticate(fakeAuthenticator{"jwt-1": {"ayla", "sid-1"}, "jwt-2": {"bora", "sid-2"}})
+	queue := &queueLog{}
+	tab.manager.Queue(queue)
+	var asked []string
+	var mu sync.Mutex
+	tab.manager.FollowFlags(func(name string, platform pb.Platform, appVersion string) bool {
+		mu.Lock()
+		defer mu.Unlock()
+		asked = append(asked, name+"/"+platform.String()+"/"+appVersion)
+		return platform != pb.Platform_PLATFORM_IOS
+	})
+	ios := tab.connectWith(&pb.ClientHello{AppVersion: "1.2.0", Platform: pb.Platform_PLATFORM_IOS, SessionToken: "jwt-1"}, true)
+	android := tab.connectWith(&pb.ClientHello{AppVersion: "1.2.0", Platform: pb.Platform_PLATFORM_ANDROID, SessionToken: "jwt-2"}, true)
+	entry := func(kind pb.QueueKind) *pb.Envelope {
+		return &pb.Envelope{ProtocolVersion: gateway.ProtocolVersion, Payload: &pb.Envelope_JoinQueueIntent{JoinQueueIntent: &pb.JoinQueueIntent{Mode: pb.Mode_MODE_1V1, Queue: kind}}}
+	}
+	ios.write(entry(pb.QueueKind_QUEUE_KIND_RANKED))
+	if state := ios.queueState(); state.GetStatus() != pb.QueueStatus_QUEUE_STATUS_REFUSED || state.GetRefusal() != pb.QueueRefusal_QUEUE_REFUSAL_RANKED_CLOSED {
+		t.Fatalf("ranked entry with the flag off answered %v", state)
+	}
+	ios.write(entry(pb.QueueKind_QUEUE_KIND_CASUAL))
+	if state := ios.queueState(); state.GetStatus() != pb.QueueStatus_QUEUE_STATUS_SEARCHING {
+		t.Fatalf("casual entry with the ranked flag off answered %v", state)
+	}
+	android.write(entry(pb.QueueKind_QUEUE_KIND_RANKED))
+	if state := android.queueState(); state.GetStatus() != pb.QueueStatus_QUEUE_STATUS_SEARCHING {
+		t.Fatalf("ranked entry outside the flag's audience answered %v", state)
+	}
+	queue.mu.Lock()
+	defer queue.mu.Unlock()
+	mu.Lock()
+	defer mu.Unlock()
+	if !slices.Equal(queue.joined, []string{"ayla", "bora"}) || !slices.Equal(asked, []string{"ranked.enabled/PLATFORM_IOS/1.2.0", "ranked.enabled/PLATFORM_ANDROID/1.2.0"}) {
+		t.Fatalf("joined %v asked %v", queue.joined, asked)
+	}
+}

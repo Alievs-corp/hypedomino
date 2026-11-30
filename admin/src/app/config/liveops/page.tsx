@@ -1,5 +1,5 @@
 import { KeyedConfigPage } from "../KeyedConfigPage";
-import { publishLiveops, rollbackLiveops } from "./actions";
+import { publishLiveops, publishLiveopsFlags, rollbackLiveops } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -11,6 +11,7 @@ export default function LiveopsPage() {
       text={{ title: "liveops.title", loadFailed: "liveops.load_failed", intro: "liveops.intro", historyEmpty: "liveops.history_empty" }}
       publish={publishLiveops}
       rollback={rollbackLiveops}
+      publishFlags={publishLiveopsFlags}
     />
   );
 }

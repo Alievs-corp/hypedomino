@@ -1,3 +1,5 @@
+import type { ConfigFlag, FlagRules } from "./flags.ts";
+
 export type ConfigKey = {
   key: string;
   type: string;
@@ -9,11 +11,11 @@ export type ConfigKey = {
   set: boolean;
 };
 
-export type KeyedConfig = { config_version: number; keys: ConfigKey[] };
+export type KeyedConfig = { config_version: number; keys: ConfigKey[]; flags?: ConfigFlag[] };
 
 export type KeyValues = Readonly<Record<string, number>>;
 
-export type KeyedVersion = { config_version: number; published_at: string; values: KeyValues };
+export type KeyedVersion = { config_version: number; published_at: string; values: KeyValues; flags?: FlagRules };
 
 export type KeyChange = { key: string; before: number; after: number };
 
