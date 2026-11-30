@@ -34,6 +34,7 @@ namespace HypeDomino.Game
             screens[AppState.UpdateRequired] = NoticeScreens.UpdateRequired(this);
             screens[AppState.Maintenance] = NoticeScreens.Maintenance(this);
             PrivacyNotice = FirstLaunchScreens.PrivacyNotice(this);
+            Result = MatchResultScreens.Result(this);
             Promo = PromoScreens.Promo(this);
             Nav("ui.plain.nav.pass", PassScreens.Pass(this), FeatureFlagKeys.Pass);
             Nav(PromoScreens.NavKey, Promo, FeatureFlagKeys.PromoCodes);
@@ -59,6 +60,8 @@ namespace HypeDomino.Game
         public ScreenView Promo { get; }
 
         public ScreenView PrivacyNotice { get; }
+
+        public ScreenView Result { get; }
 
         public ScreenView ScreenOf(AppState state) => screens.TryGetValue(state, out var screen) ? screen : null;
 

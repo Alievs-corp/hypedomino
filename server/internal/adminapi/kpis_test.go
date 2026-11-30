@@ -24,4 +24,16 @@ func TestKpisCoverWholeEconomyWeeksUpToToday(t *testing.T) {
 		status, body = a.call("GET", "/admin/analytics/kpis?weeks="+weeks, analyst, nil)
 		expect(t, status, body, http.StatusBadRequest, "invalid")
 	}
+	status, body = a.call("GET", "/admin/analytics/kpis", analyst, nil)
+	if status != http.StatusOK || body["funnelDays"] != float64(7) || len(body["weeklyFunnels"].([]any)) != 4 {
+		t.Fatalf("default funnel %d %v", status, body)
+	}
+	status, body = a.call("GET", "/admin/analytics/kpis?weeks=1&funnelDays=28", analyst, nil)
+	if status != http.StatusOK || body["funnelDays"] != float64(28) || len(body["weeklyFunnels"].([]any)) != 1 {
+		t.Fatalf("28 day funnel %d %v", status, body)
+	}
+	for _, funnelDays := range []string{"0", "29", "x"} {
+		status, body = a.call("GET", "/admin/analytics/kpis?funnelDays="+funnelDays, analyst, nil)
+		expect(t, status, body, http.StatusBadRequest, "invalid")
+	}
 }

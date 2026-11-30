@@ -18,6 +18,7 @@ import (
 	"github.com/Alievs-corp/hypedomino/server/internal/deletionlog"
 	"github.com/Alievs-corp/hypedomino/server/internal/objectstore"
 	"github.com/Alievs-corp/hypedomino/server/internal/risk"
+	"github.com/Alievs-corp/hypedomino/server/internal/token"
 )
 
 const (
@@ -26,6 +27,7 @@ const (
 	defaultRetention          = 35 * 24 * time.Hour
 	defaultAnalyticsRetention = 395 * 24 * time.Hour
 	defaultNetworkRetention   = 90 * 24 * time.Hour
+	defaultDeviceRetention    = 180 * 24 * time.Hour
 )
 
 var errUsage = errors.New("account-deletion")
@@ -36,6 +38,7 @@ type settings struct {
 	retention          time.Duration
 	analyticsRetention time.Duration
 	networkRetention   time.Duration
+	deviceRetention    time.Duration
 	store              objectstore.Config
 }
 
@@ -91,7 +94,7 @@ func dispatch(ctx context.Context, args []string, getenv func(string) string, ou
 	if command == "replay" {
 		return replay(ctx, accounts, log, since, out)
 	}
-	return run(ctx, accounts, log, analytics.NewStore(pool), activity.NewStore(pool), risk.NewStore(pool), config, now(), out)
+	return run(ctx, accounts, log, analytics.NewStore(pool), activity.NewStore(pool), risk.NewStore(pool), token.NewStore(pool), config, now(), out)
 }
 
 func parseSince(args []string) (time.Time, error) {
@@ -115,6 +118,7 @@ func settingsFrom(getenv func(string) string) (settings, error) {
 		retention:          defaultRetention,
 		analyticsRetention: defaultAnalyticsRetention,
 		networkRetention:   defaultNetworkRetention,
+		deviceRetention:    defaultDeviceRetention,
 		store: objectstore.Config{
 			BaseURL:   getenv("HD_DELETION_LOG_URL"),
 			Region:    getenv("HD_DELETION_LOG_REGION"),
@@ -129,7 +133,7 @@ func settingsFrom(getenv func(string) string) (settings, error) {
 	if config.store.BaseURL == "" {
 		return settings{}, fmt.Errorf("%w: HD_DELETION_LOG_URL is not set; a deletion is complete only once it is logged", errUsage)
 	}
-	for name, target := range map[string]*time.Duration{"HD_ACCOUNT_DELETION_GRACE": &config.grace, "HD_DELETION_LOG_RETENTION": &config.retention, "HD_ANALYTICS_RAW_RETENTION": &config.analyticsRetention, "HD_NETWORK_SIGNAL_RETENTION": &config.networkRetention} {
+	for name, target := range map[string]*time.Duration{"HD_ACCOUNT_DELETION_GRACE": &config.grace, "HD_DELETION_LOG_RETENTION": &config.retention, "HD_ANALYTICS_RAW_RETENTION": &config.analyticsRetention, "HD_NETWORK_SIGNAL_RETENTION": &config.networkRetention, "HD_DEVICE_RECORD_RETENTION": &config.deviceRetention} {
 		if err := positiveDuration(getenv(name), target); err != nil {
 			return settings{}, fmt.Errorf("%w: %s: %v", errUsage, name, err)
 		}
@@ -152,8 +156,8 @@ func positiveDuration(value string, target *time.Duration) error {
 	return nil
 }
 
-func run(ctx context.Context, accounts *account.Store, log *deletionlog.Log, events *analytics.Store, days *activity.Store, signals *risk.Store, config settings, now time.Time, out io.Writer) error {
-	return errors.Join(erase(ctx, accounts, log, config, now, out), purgeAnalytics(ctx, events, config, now, out), purgeActivity(ctx, days, config, now, out), purgeNetworks(ctx, signals, config, now, out))
+func run(ctx context.Context, accounts *account.Store, log *deletionlog.Log, events *analytics.Store, days *activity.Store, signals *risk.Store, sessions *token.Store, config settings, now time.Time, out io.Writer) error {
+	return errors.Join(erase(ctx, accounts, log, config, now, out), purgeAnalytics(ctx, events, config, now, out), purgeActivity(ctx, days, config, now, out), purgeNetworks(ctx, signals, config, now, out), purgeDevices(ctx, sessions, config, now, out))
 }
 
 func erase(ctx context.Context, accounts *account.Store, log *deletionlog.Log, config settings, now time.Time, out io.Writer) error {
@@ -182,6 +186,12 @@ func purgeActivity(ctx context.Context, days *activity.Store, config settings, n
 func purgeNetworks(ctx context.Context, signals *risk.Store, config settings, now time.Time, out io.Writer) error {
 	deleted, err := signals.PurgeNetworks(ctx, now.Add(-config.networkRetention))
 	fmt.Fprintf(out, "%d sign-in network hashes older than %s deleted\n", deleted, config.networkRetention)
+	return err
+}
+
+func purgeDevices(ctx context.Context, sessions *token.Store, config settings, now time.Time, out io.Writer) error {
+	deleted, err := sessions.PurgeUnused(ctx, now.Add(-config.deviceRetention), now)
+	fmt.Fprintf(out, "%d ended sign-in sessions unused for %s deleted\n", deleted, config.deviceRetention)
 	return err
 }
 
