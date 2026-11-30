@@ -107,7 +107,7 @@ func TestTheViewShowsEverySectionForTheAccount(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if view.Version != 0 || len(view.Sections) != len(shop.Sections) {
+	if view.Version != 0 || len(view.Sections) != len(shop.Sections) || view.AccountToken != shop.AccountToken(account) {
 		t.Fatalf("view %+v", view)
 	}
 	daily := section(t, view, shop.SectionDaily)
