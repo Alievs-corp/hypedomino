@@ -6,7 +6,7 @@ Scope: device tokens, notification categories and the server's send path (#132).
 
 | Category | Covers | Default | Legal basis |
 |---|---|---|---|
-| `gameplay` | Rewards ready, friend invites, season reminders, SEV1 notices (`docs/launch-runbook.md`; the only pushes sent in the quiet hours, PN-11) | On | Contract (D-22) |
+| `gameplay` | Rewards ready, friend invites, season reminders, SEV1 notices (`docs/launch-runbook.md`; the only pushes not held by the quiet hours, PN-11) | On | Contract (D-22) |
 | `promotional` | Promotional and event notifications | Off | `promotional_push` consent (`docs/privacy.md` 6.2) |
 
 - **PN-1** A notification is sent only when the account's setting for its category is on. A category that is off sends nothing to any device.
@@ -27,7 +27,7 @@ Player HTTP API with the access token (`server/internal/push`):
 
 | Route | Effect |
 |---|---|
-| `PUT /push/devices` `{token, platform}` | Registers the token; `platform` is `android` or `ios` |
+| `PUT /push/devices` `{token, platform, timeZone}` | Registers the token; `platform` is `android` or `ios`; `timeZone` is the device's IANA time zone or empty (PN-15) |
 | `DELETE /push/devices` `{token}` | Removes the player's own token |
 | `GET /push/settings` | `{gameplay, promotional}` |
 | `PUT /push/settings` `{gameplay, promotional, policyVersion, appVersion}` | Changes the categories given, keeps the others, returns `{gameplay, promotional}`. A change of `promotional` needs `policyVersion` (the `PrivacyPolicyVersion` the player saw) and `appVersion`, and writes a consent record (PN-9) |
@@ -49,7 +49,9 @@ Owner decision of 2026-11-29 (#852, eighth set, item 5). The hours are `liveops`
 | `PushQuietEndHour` | 9 | 0 | 23 | First local hour after the quiet hours |
 | `PushScheduledHour` | 18 | 0 | 23 | Local hour at which a scheduled push is sent |
 
-- **PN-11** Quiet hours run from `PushQuietStartHour:00` to `PushQuietEndHour:00` in the player's local time, across midnight when the start is later than the end (22:00 to 09:00 by default). Equal hours mean no quiet hours. No push is sent to a device inside them (`push.Hours.Allows`), except a SEV1 notice (`docs/launch-runbook.md` 6.1 and 8), which is sent at once (`Message.IgnoresQuietHours`).
-- **PN-12** A scheduled push (a push campaign or a reminder with a send day) is sent on its day at `PushScheduledHour:00` in each player's local time (`push.Hours.ScheduledOn`), not at one UTC instant for everyone.
+- **PN-11** Quiet hours run from `PushQuietStartHour:00` to `PushQuietEndHour:00` in the device's local time, across midnight when the start is later than the end (22:00 to 09:00 by default). Equal hours mean no quiet hours. A push for a device inside them is held and sent at the next `PushQuietEndHour:00` there (`push.Hours.SendAt`, decided 2026-11-29). When a daylight saving change skips that hour, or the `PushScheduledHour` of PN-12, the push goes at the first instant after the skipped hour. A SEV1 notice (`docs/launch-runbook.md` 6.1 and 8) is never held (`Message.IgnoresQuietHours`).
+- **PN-12** A scheduled push (a push campaign or a reminder with a send day) is sent on its day at `PushScheduledHour:00` in each device's local time (`push.Hours.ScheduledOn`), not at one UTC instant for everyone.
 - **PN-13** A snapshot whose `PushScheduledHour` falls inside its quiet hours is refused (400 `invalid`), a key left out counting as its default.
-- Not built yet: the server does not know a player's time zone, since the client does not send one, and the FCM and APNs senders (PN-7, PN-8) and the campaign scheduler (`docs/admin.md` 5.13) do not exist, so nothing applies PN-11 and PN-12 yet. The device time zone (an IANA name sent with `PUT /push/devices`) and its row in `docs/privacy.md` D-22 come with the sender, as does whether a push held by the quiet hours is sent at `PushQuietEndHour` or dropped.
+- **PN-14** A push whose content ends (`Message.ExpiresAt`, for example the end of a live event) at or before its send time is dropped, held or not.
+- **PN-15** The local time is the device's IANA time zone (`Asia/Baku`), sent by the client with `PUT /push/devices` and kept on the device record (`push_devices.time_zone`, D-22), used for nothing but these hours. The client sends `TimeZoneInfo.Local.Id` only when it is an IANA name (`UTC` or `Area/City`) and otherwise none; a device without a time zone counts as UTC. A name the server's time zone database does not know, `Local`, or one longer than 64 characters never refuses the registration: the token is stored with an empty time zone (the device counts as UTC) and the server logs a warning with the name. A registration replaces the stored time zone.
+- `push.Notifier.Notify` applies PN-11 and PN-14 per device at the server time it is given: it sends the devices that are due, returns the held devices with their send time (`Delivery.Held`) and counts the dropped ones. Not built yet: the FCM and APNs senders (PN-7, PN-8), the store and job that send held pushes at their time, and the campaign scheduler (`docs/admin.md` 5.13); until then nothing sends a push.
