@@ -16,6 +16,7 @@ namespace HypeDomino.Game.Shop
         readonly IStoreBilling billing;
         readonly Action<IntegrityPurpose, Action<IntegrityProof>> requestProof;
         readonly AnalyticsQueue analytics;
+        readonly Func<bool> shopOpen;
         readonly Action<ApiReply> begun;
         readonly Action<StoreBillingResult> billed;
         readonly Action<IntegrityProof> proved;
@@ -25,25 +26,34 @@ namespace HypeDomino.Game.Shop
         string product;
         StoreReceipt receipt;
 
-        public ShopPurchase(ApiClient api, IStoreBilling billing, Action<IntegrityPurpose, Action<IntegrityProof>> requestProof, AnalyticsQueue analytics = null)
+        public ShopPurchase(ApiClient api, IStoreBilling billing, Action<IntegrityPurpose, Action<IntegrityProof>> requestProof, AnalyticsQueue analytics = null, Func<bool> shopOpen = null)
         {
             this.api = api;
             this.billing = billing;
             this.requestProof = requestProof;
             this.analytics = analytics;
+            this.shopOpen = shopOpen;
             begun = Begun;
             billed = Billed;
             proved = Proved;
             completed = Completed;
         }
 
+        public event Action Settled;
+
         public bool Busy { get; private set; }
         public string UnsettledOffer => receipt == null ? null : offer;
+        public StoreReceipt UnsettledReceipt => receipt;
         public bool CanRetry => !Busy && receipt != null;
 
         public bool Buy(string offer, Action<ShopPurchaseResult> done)
         {
             if (Busy || receipt != null || string.IsNullOrEmpty(offer)) return false;
+            if (shopOpen != null && !shopOpen())
+            {
+                done(new ShopPurchaseResult(ShopPurchaseOutcome.PurchasesDisabled, ShopPurchaseStep.Begin));
+                return true;
+            }
             if (!billing.CanPurchase)
             {
                 done(ShopPurchaseResult.FromBilling(StoreBillingOutcome.Unavailable));
@@ -54,6 +64,15 @@ namespace HypeDomino.Game.Shop
             this.done = done;
             api.Post(BeginPath, JsonUtility.ToJson(new ShopBeginRequest { offer = offer }), begun);
             return true;
+        }
+
+        public bool Recover(string offer, StoreReceipt receipt, Action<ShopPurchaseResult> done)
+        {
+            if (Busy || this.receipt != null || string.IsNullOrEmpty(offer) || receipt == null || string.IsNullOrEmpty(receipt.Token)) return false;
+            this.offer = offer;
+            product = receipt.ProductId;
+            this.receipt = receipt;
+            return Retry(done);
         }
 
         public bool Retry(Action<ShopPurchaseResult> done)
@@ -124,6 +143,7 @@ namespace HypeDomino.Game.Shop
             var notify = done;
             done = null;
             notify?.Invoke(result);
+            Settled?.Invoke();
         }
     }
 }

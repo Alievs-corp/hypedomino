@@ -81,7 +81,7 @@ The drafts describe the game as it will run at launch. These statements depend o
 | V-5 | Export from Settings, Account | Settings, Account screen not built | `docs/privacy.md` 8.3 |
 | V-6 | Account deletion web page | Page and URL not live | `docs/privacy.md` 8.2, LP-13 |
 | V-7 | Links to these documents from the first-launch notice and Settings | URLs not configured | `docs/privacy.md` 6.3, L-27 |
-| V-8 | Purchases granted through store billing | Client store SDK not wired (`IStoreBilling` has no SDK yet) | `docs/economy.md` 7.5 |
+| V-8 | Purchases granted through store billing | Client store SDK wired (Unity IAP, #105); store products and a sandbox purchase on both stores not verified yet | `docs/economy.md` 7.5 |
 | V-9 | Purchase consumption information is never sent to Apple | Holds while OQ-13 stays as decided | `docs/privacy.md` 12.2 OQ-13 |
 
 ## 7. Not covered
