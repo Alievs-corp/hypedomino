@@ -10,7 +10,7 @@ namespace HypeDomino.Game
 
         public static void Start(AppFlow flow, Session session, FriendRoom room, LobbyCommands commands)
         {
-            Join = new RoomLinkJoin(flow, room, code => commands.TryJoin(session, code));
+            Join = new RoomLinkJoin(flow, room, code => commands.TryJoin(session, code), () => commands.RoomsOpen);
             session.HelloReceived += Join.Hello;
             Application.deepLinkActivated += Open;
             if (!string.IsNullOrEmpty(Application.absoluteURL)) Open(Application.absoluteURL);

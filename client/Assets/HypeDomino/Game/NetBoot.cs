@@ -1,5 +1,6 @@
 using System;
 using HypeDomino.Content;
+using HypeDomino.Core.Config;
 using HypeDomino.Core.Diagnostics;
 using HypeDomino.Game.FriendLobby;
 using HypeDomino.Game.Inventory;
@@ -49,6 +50,7 @@ namespace HypeDomino.Game
         public static LobbyScreen LobbyScreen { get; private set; }
         public static LobbyHeaderLoader LobbyHeaderLoader { get; private set; }
         public static QueueAgain QueueAgain { get; private set; }
+        public static MatchResultScreen Result { get; private set; }
 
         static readonly Action<LobbyHeaderLoadOutcome> headerLoaded = HeaderLoaded;
 
@@ -75,7 +77,7 @@ namespace HypeDomino.Game
             pins = endpoint.Pins;
             socket = endpoint.SocketUri;
             phases = new NetStartPhases(StartupPhases.App);
-            var http = new UnityHttpTransport(endpoint.serverUrl, endpoint.httpTimeoutSeconds, pins);
+            var http = new UnityHttpTransport(endpoint.serverUrl, endpoint.httpTimeoutSeconds, pins, ClientBuildHeaders.For(Application.platform, Application.version));
             var identity = new NoIdentityProvider();
             Auth = new AuthSession(http, identity, new MemorySecureStore());
             Api = new ApiClient(http, Auth);
@@ -93,7 +95,7 @@ namespace HypeDomino.Game
             MatchBoot.Start(AppBoot.Flow, Connection);
             Queue = new MatchQueue();
             Queue.Follow(session, AppBoot.Flow);
-            Lobby = new LobbyCommands();
+            Lobby = new LobbyCommands(ContentBoot.Flags);
             Room = new FriendRoom();
             session.LobbyStateReceived += state => Room.Read(state, Auth.AccountId);
             FriendLobbyBoot.Start(session, Room, Lobby, Api, Auth);
@@ -104,6 +106,7 @@ namespace HypeDomino.Game
             session.HelloReceived += SyncLanguage;
             PrivacyBoot.Start(Api, Auth, session);
             BuildLobby(Api, Integrity, Queue, AppBoot.Flow);
+            BuildResult(session, AppBoot.Flow);
             start = new NetStart(Auth, AppBoot.Flow, Dial, outcome => Debug.LogWarning($"Net resume outcome={outcome}"));
             Deletion = new AccountDeletion(http, identity);
             Login = new LoginScreen(Auth, Deletion, SignInOptions.Current, Dial);
@@ -146,7 +149,7 @@ namespace HypeDomino.Game
 
         static void BuildLoaders(ApiClient api)
         {
-            Shop = new ShopLoader(api);
+            Shop = new ShopLoader(api, ContentBoot.Flags);
             Pass = new PassLoader(api);
             PassLevels = new PassLevelBuyer(api);
             Missions = new MissionLoader(api);
@@ -191,7 +194,8 @@ namespace HypeDomino.Game
             if (hello.Status == HelloStatus.Accepted) Language.SignedIn(Auth.AccountId);
         }
 
-        public static LobbyScreen NewLobbyScreen(MatchQueue queue, IntegrityProofs integrity, LobbyHeader header) => new(header, new LobbyPlay(queue, integrity.Request), queue);
+        public static LobbyScreen NewLobbyScreen(MatchQueue queue, IntegrityProofs integrity, LobbyHeader header, FeatureFlags flags = null) =>
+            new(header, new LobbyPlay(queue, integrity.Request, flags), queue);
 
         public static bool ReloadHeader(AppState state, LobbyHeaderLoader loader, Action<LobbyHeaderLoadOutcome> loaded) => state == AppState.Lobby && loader.Load(loaded);
 
@@ -199,9 +203,15 @@ namespace HypeDomino.Game
         {
             var header = new LobbyHeader();
             LobbyHeaderLoader = new LobbyHeaderLoader(api, header);
-            LobbyScreen = NewLobbyScreen(queue, integrity, header);
+            LobbyScreen = NewLobbyScreen(queue, integrity, header, ContentBoot.Flags);
             QueueAgain = new QueueAgain(queue, LobbyScreen.Play, flow);
             flow.Changed += OnFlowChanged;
+        }
+
+        static void BuildResult(Session session, AppFlow flow)
+        {
+            Result = new MatchResultScreen(flow, Rewards.Load, () => QueueAgain.Offered, () => QueueAgain.Tap(session));
+            session.ViewReceived += Result.Read;
         }
 
         static void OnFlowChanged(AppState state) => ReloadHeader(state, LobbyHeaderLoader, headerLoaded);

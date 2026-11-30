@@ -454,3 +454,45 @@ func TestSignInAdoptsTheCountryHeaderOnce(t *testing.T) {
 		t.Fatalf("without a configured header: %d %v", status, f.accounts.adopted)
 	}
 }
+
+type fakeLinks struct {
+	seen []string
+}
+
+func (l *fakeLinks) ObserveSignIn(_ context.Context, account, device, address string) {
+	l.seen = append(l.seen, account+"@"+device+"@"+address)
+}
+
+func TestASuccessfulSignInReportsTheDeviceAndTheClientAddressForFarmLinks(t *testing.T) {
+	f := newFixture(t)
+	links := &fakeLinks{}
+	f.handler.EnableFarmLinks(links, "CF-Connecting-IP")
+	signIn := func(token, nonce, address string) int {
+		t.Helper()
+		f.verifier.nonce = nonce
+		request, _ := http.NewRequest(http.MethodPost, f.server.URL+"/auth/signin", strings.NewReader(`{"provider":"google","id_token":"`+token+`","nonce":"`+nonce+`","device_id":"install-1"}`))
+		request.Header.Set("Content-Type", "application/json")
+		if address != "" {
+			request.Header.Set("CF-Connecting-IP", address)
+		}
+		resp, err := http.DefaultClient.Do(request)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+		return resp.StatusCode
+	}
+	f.verifier.errs["expired"] = idtoken.ErrExpired
+	if status := signIn("good", "n1", "203.0.113.7"); status != http.StatusOK {
+		t.Fatalf("sign-in %d", status)
+	}
+	if status := signIn("expired", "n2", "203.0.113.8"); status == http.StatusOK {
+		t.Fatalf("expired sign-in %d", status)
+	}
+	if status := signIn("good", "n3", ""); status != http.StatusOK {
+		t.Fatalf("sign-in without the header %d", status)
+	}
+	if want := []string{"google-sub-1@install-1@203.0.113.7", "google-sub-1@install-1@127.0.0.1"}; !reflect.DeepEqual(links.seen, want) {
+		t.Fatalf("farm links saw %v, want %v", links.seen, want)
+	}
+}

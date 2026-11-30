@@ -67,13 +67,14 @@ var exportSections = []exportSection{
 }
 
 var withheldFromExport = map[string]bool{
-	"auth_sessions":   true,
-	"app_attest_keys": true,
-	"push_devices":    true,
-	"rating_signals":  true,
-	"risk_reviews":    true,
-	"player_reports":  true,
-	"data_exports":    true,
+	"auth_sessions":    true,
+	"app_attest_keys":  true,
+	"push_devices":     true,
+	"rating_signals":   true,
+	"risk_reviews":     true,
+	"player_reports":   true,
+	"data_exports":     true,
+	"sign_in_networks": true,
 }
 
 type exportDocument struct {

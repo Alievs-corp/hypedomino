@@ -143,9 +143,11 @@ namespace HypeDomino.Game.Lobby
             var play = screen.Play;
             for (var card = 0; card < playCards.Length; card++)
             {
+                var offered = play.Offered(card);
                 var state = play.StateOf(card);
+                playCards[card].gameObject.SetActive(offered);
                 playCards[card].interactable = state == PlayCardState.Ready;
-                playCardsBusy[card].SetActive(state == PlayCardState.Starting || state == PlayCardState.Searching);
+                playCardsBusy[card].SetActive(offered && (state == PlayCardState.Starting || state == PlayCardState.Searching));
             }
             cancel.gameObject.SetActive(play.CanCancel);
             var key = queue.RefusalKey;

@@ -44,6 +44,7 @@ const (
 type Config struct {
 	Environment     string
 	BotTokenSecret  []byte
+	NetworkHashKey  []byte
 	ListenAddr      string
 	DebugAddr       string
 	PprofAddr       string
@@ -388,6 +389,7 @@ func ConfigFromEnv(lookup Lookup) (Config, error) {
 	r.duration("HD_UNOWNED_EQUIP_WINDOW", &config.Risk.UnownedEquipWindow)
 	r.integer("HD_UNOWNED_EQUIP_WEIGHT", &config.Risk.UnownedEquipWeight)
 	r.integer("HD_COLLUSION_WEIGHT", &config.Risk.CollusionWeight)
+	r.networkHashKey(&config)
 	if err := config.Risk.Validate(); err != nil {
 		r.errs = append(r.errs, fmt.Errorf("HD_CLOCK_SKEW_TOLERANCE, HD_CLOCK_SKEW_WEIGHT, HD_FAKE_RECEIPT_WEIGHT, HD_REFUND_WEIGHT, HD_REPLAY_REJECT_* and HD_MAC_FAILURE_*: %w", err))
 	}
@@ -567,4 +569,17 @@ func (r *envReader) choice(name string, parse func(string) bool) {
 	if ok && !parse(raw) {
 		r.errs = append(r.errs, fmt.Errorf("%s: %q is not a known value", name, raw))
 	}
+}
+
+func (r *envReader) networkHashKey(config *Config) {
+	var encoded string
+	r.text("HD_NETWORK_HASH_KEY", &encoded)
+	if encoded == "" {
+		return
+	}
+	key, err := bottoken.ParseSecret(encoded)
+	if err != nil {
+		r.errs = append(r.errs, fmt.Errorf("HD_NETWORK_HASH_KEY: %w", err))
+	}
+	config.NetworkHashKey = key
 }
