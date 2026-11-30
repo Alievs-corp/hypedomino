@@ -5,6 +5,7 @@ import (
 	"errors"
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/Alievs-corp/hypedomino/server/internal/push"
 )
@@ -44,7 +45,53 @@ func (f *fakeSender) Send(_ context.Context, device push.Device, message push.Me
 var (
 	phone  = push.Device{Token: "fcm-1", Platform: push.Android}
 	tablet = push.Device{Token: "apns-1", Platform: push.IOS}
+	noon   = time.Date(2026, 11, 29, 12, 0, 0, 0, time.UTC)
 )
+
+func launchHours() push.Hours {
+	return push.Hours{QuietStart: 22, QuietEnd: 9, Scheduled: 18}
+}
+
+func TestNotifyHoldsEachDeviceInItsQuietHoursUntilTheyEnd(t *testing.T) {
+	baku := push.Device{Token: "fcm-baku", Platform: push.Android, TimeZone: "Asia/Baku"}
+	london := push.Device{Token: "apns-london", Platform: push.IOS, TimeZone: "Europe/London"}
+	unknown := push.Device{Token: "fcm-unknown", Platform: push.Android}
+	recipients := &fakeRecipients{settings: push.DefaultSettings, devices: []push.Device{baku, london, unknown}}
+	sender := &fakeSender{}
+	evening := time.Date(2026, 11, 29, 19, 30, 0, 0, time.UTC)
+
+	delivery, err := push.NewNotifier(recipients, sender, launchHours).Notify(context.Background(), "ayla", push.Message{Category: push.Gameplay, TitleKey: "reward"}, evening)
+	wantHeld := []push.Held{{Device: baku, SendAt: time.Date(2026, 11, 30, 5, 0, 0, 0, time.UTC)}}
+	if err != nil || delivery.Sent != 2 || delivery.Dropped != 0 || len(delivery.Held) != 1 || delivery.Held[0].Device != wantHeld[0].Device || !delivery.Held[0].SendAt.Equal(wantHeld[0].SendAt) {
+		t.Fatalf("delivery %+v %v", delivery, err)
+	}
+	if !slices.Equal(sender.sent, []string{"apns-london:reward", "fcm-unknown:reward"}) {
+		t.Fatalf("sent %v", sender.sent)
+	}
+}
+
+func TestNotifySendsASev1NoticeInTheQuietHours(t *testing.T) {
+	baku := push.Device{Token: "fcm-baku", Platform: push.Android, TimeZone: "Asia/Baku"}
+	recipients := &fakeRecipients{settings: push.DefaultSettings, devices: []push.Device{baku}}
+	sender := &fakeSender{}
+	night := time.Date(2026, 11, 29, 22, 0, 0, 0, time.UTC)
+	delivery, err := push.NewNotifier(recipients, sender, launchHours).Notify(context.Background(), "ayla", push.Message{Category: push.Gameplay, TitleKey: "incident", IgnoresQuietHours: true}, night)
+	if err != nil || delivery.Sent != 1 || delivery.Held != nil {
+		t.Fatalf("delivery %+v %v", delivery, err)
+	}
+}
+
+func TestNotifyDropsAPushThatExpiresBeforeTheQuietHoursEnd(t *testing.T) {
+	baku := push.Device{Token: "fcm-baku", Platform: push.Android, TimeZone: "Asia/Baku"}
+	recipients := &fakeRecipients{settings: push.DefaultSettings, devices: []push.Device{baku, phone}}
+	sender := &fakeSender{}
+	evening := time.Date(2026, 11, 29, 19, 30, 0, 0, time.UTC)
+	eventEnds := time.Date(2026, 11, 29, 23, 59, 0, 0, time.UTC)
+	delivery, err := push.NewNotifier(recipients, sender, launchHours).Notify(context.Background(), "ayla", push.Message{Category: push.Gameplay, TitleKey: "event", ExpiresAt: eventEnds}, evening)
+	if err != nil || delivery.Sent != 1 || delivery.Dropped != 1 || delivery.Held != nil || !slices.Equal(sender.sent, []string{"fcm-1:event"}) {
+		t.Fatalf("delivery %+v %v %v", delivery, sender.sent, err)
+	}
+}
 
 func TestNotifyRespectsTheCategorySetting(t *testing.T) {
 	for _, tc := range []struct {
@@ -62,9 +109,9 @@ func TestNotifyRespectsTheCategorySetting(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			recipients := &fakeRecipients{settings: tc.settings, devices: []push.Device{phone, tablet}}
 			sender := &fakeSender{}
-			sent, err := push.NewNotifier(recipients, sender).Notify(context.Background(), "ayla", push.Message{Category: tc.category, TitleKey: "push.reward.title", BodyKey: "push.reward.body"})
-			if err != nil || sent != len(tc.want) || !slices.Equal(sender.sent, tc.want) {
-				t.Fatalf("sent %d %v %v, want %v", sent, sender.sent, err, tc.want)
+			delivery, err := push.NewNotifier(recipients, sender, launchHours).Notify(context.Background(), "ayla", push.Message{Category: tc.category, TitleKey: "push.reward.title", BodyKey: "push.reward.body"}, noon)
+			if err != nil || delivery.Sent != len(tc.want) || !slices.Equal(sender.sent, tc.want) {
+				t.Fatalf("sent %d %v %v, want %v", delivery.Sent, sender.sent, err, tc.want)
 			}
 		})
 	}
@@ -73,9 +120,9 @@ func TestNotifyRespectsTheCategorySetting(t *testing.T) {
 func TestNotifyForgetsTokensTheProviderRejects(t *testing.T) {
 	recipients := &fakeRecipients{settings: push.DefaultSettings, devices: []push.Device{phone, tablet}}
 	sender := &fakeSender{rejected: map[string]error{"fcm-1": push.ErrInvalidToken}}
-	sent, err := push.NewNotifier(recipients, sender).Notify(context.Background(), "ayla", push.Message{Category: push.Gameplay, TitleKey: "t"})
-	if err != nil || sent != 1 || !slices.Equal(recipients.forgotten, []string{"fcm-1"}) {
-		t.Fatalf("sent %d forgotten %v %v", sent, recipients.forgotten, err)
+	delivery, err := push.NewNotifier(recipients, sender, launchHours).Notify(context.Background(), "ayla", push.Message{Category: push.Gameplay, TitleKey: "t"}, noon)
+	if err != nil || delivery.Sent != 1 || !slices.Equal(recipients.forgotten, []string{"fcm-1"}) {
+		t.Fatalf("sent %d forgotten %v %v", delivery.Sent, recipients.forgotten, err)
 	}
 }
 
@@ -83,8 +130,8 @@ func TestNotifyKeepsSendingAfterAProviderFailure(t *testing.T) {
 	down := errors.New("provider down")
 	recipients := &fakeRecipients{settings: push.DefaultSettings, devices: []push.Device{phone, tablet}}
 	sender := &fakeSender{rejected: map[string]error{"fcm-1": down}}
-	sent, err := push.NewNotifier(recipients, sender).Notify(context.Background(), "ayla", push.Message{Category: push.Gameplay, TitleKey: "t"})
-	if !errors.Is(err, down) || sent != 1 || recipients.forgotten != nil {
-		t.Fatalf("sent %d forgotten %v %v", sent, recipients.forgotten, err)
+	delivery, err := push.NewNotifier(recipients, sender, launchHours).Notify(context.Background(), "ayla", push.Message{Category: push.Gameplay, TitleKey: "t"}, noon)
+	if !errors.Is(err, down) || delivery.Sent != 1 || recipients.forgotten != nil {
+		t.Fatalf("sent %d forgotten %v %v", delivery.Sent, recipients.forgotten, err)
 	}
 }
