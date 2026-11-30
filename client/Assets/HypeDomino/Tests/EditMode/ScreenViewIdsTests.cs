@@ -9,6 +9,7 @@ namespace HypeDomino.Tests.EditMode
         [TestCase("Settings", "settings")]
         [TestCase("UpdateRequired", "update_required")]
         [TestCase("PrivacyNotice", "privacy_notice")]
+        [TestCase("MatchResult", "match_result")]
         public void TheIdIsTheScreenNameInSnakeCase(string screenName, string id)
         {
             Assert.AreEqual(id, ScreenViewIds.Of(screenName));
