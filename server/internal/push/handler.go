@@ -44,6 +44,9 @@ func (h *Handler) register(r *http.Request, account string) (any, error) {
 	if err := json.NewDecoder(r.Body).Decode(&device); err != nil {
 		return nil, ErrMalformed
 	}
+	if _, known := device.WithKnownTimeZone(); !known {
+		h.logger.Warn("push device time zone unknown, stored as UTC", "time_zone", truncatedTimeZone(device.TimeZone))
+	}
 	return nil, h.store.Register(r.Context(), account, device, h.now())
 }
 
@@ -108,4 +111,11 @@ func reply(w http.ResponseWriter, status int, body any) {
 	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(status)
 	json.NewEncoder(w).Encode(body)
+}
+
+func truncatedTimeZone(name string) string {
+	if len(name) <= MaxTimeZoneLength {
+		return name
+	}
+	return name[:MaxTimeZoneLength]
 }
