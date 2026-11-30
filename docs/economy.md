@@ -226,7 +226,7 @@ At least one field among `coins`, `crystals`, `cosmetics`, `medals` and `passXp`
 |---|---|
 | `id` | `offer.<slug>`. Cosmetic `shop` sources reference it |
 | `kind` | `cosmetic`, `bundle`, `chest`, `crystals`, `pass`, `pass_levels` |
-| `price` | Exactly one of: coins (integer > 0), crystals (integer > 0), a store product id (section 7). A `chest` takes coins only, a `crystals` pack a store product only |
+| `price` | Exactly one of: coins (integer > 0), crystals (integer > 0), a store product id (section 7). A `chest` takes coins only, a `crystals` pack a store product only. One offer of the catalog sells each store product id; a catalog with two offers on the same id is refused, so a receipt maps to exactly one offer (owner decision 2026-11-29, #852) |
 | `bundle` | The reward bundle it grants |
 | `window` | Start and optional end, server UTC |
 | `limitPerAccount` | Purchases per account; 1 for cosmetics and one-time offers, none for crystal packs and chests |
