@@ -2,9 +2,12 @@ package analytics
 
 import (
 	"errors"
+	"net/http"
 	"regexp"
 
 	"github.com/google/uuid"
+
+	"github.com/Alievs-corp/hypedomino/server/internal/liveops"
 )
 
 const MaxBodyBytes = 64 * 1024
@@ -45,6 +48,8 @@ type Event struct {
 type Batch struct {
 	AnalyticsID string  `json:"analyticsId"`
 	Events      []Event `json:"events"`
+	Platform    string  `json:"-"`
+	AppVersion  string  `json:"-"`
 }
 
 func (e Event) Valid() bool {
@@ -74,4 +79,15 @@ func (b Batch) Accepted() (Batch, error) {
 		}
 	}
 	return accepted, nil
+}
+
+func (b Batch) FromClient(header http.Header) Batch {
+	b.Platform, b.AppVersion = "", ""
+	if platform := header.Get(liveops.PlatformHeader); platform == "android" || platform == "ios" {
+		b.Platform = platform
+	}
+	if version := header.Get(liveops.AppVersionHeader); idPattern.MatchString(version) {
+		b.AppVersion = version
+	}
+	return b
 }

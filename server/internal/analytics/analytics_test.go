@@ -2,6 +2,7 @@ package analytics_test
 
 import (
 	"errors"
+	"net/http"
 	"strings"
 	"testing"
 
@@ -77,5 +78,33 @@ func TestBatchKeepsOnlyValidEventsInOrder(t *testing.T) {
 	}
 	if got := strings.Join(names, ","); got != "app_open,sign_in,screen_view" {
 		t.Fatalf("accepted %s", got)
+	}
+}
+
+func TestBatchTakesOnlyAKnownPlatformAndAWellFormedAppVersionFromTheClientHeaders(t *testing.T) {
+	cases := []struct {
+		platform, appVersion         string
+		wantPlatform, wantAppVersion string
+	}{
+		{"android", "1.4.0", "android", "1.4.0"},
+		{"ios", "2.0.1-rc.1", "ios", "2.0.1-rc.1"},
+		{"", "", "", ""},
+		{"windows", "1.4.0", "", "1.4.0"},
+		{"Android", "1.4.0 beta", "", ""},
+		{"ios", ".1", "ios", ""},
+		{"ios", strings.Repeat("1", 65), "ios", ""},
+	}
+	for _, c := range cases {
+		header := http.Header{}
+		if c.platform != "" {
+			header.Set("X-HD-Platform", c.platform)
+		}
+		if c.appVersion != "" {
+			header.Set("X-HD-App-Version", c.appVersion)
+		}
+		got := analytics.Batch{AnalyticsID: id, Platform: "ios", AppVersion: "9.9.9"}.FromClient(header)
+		if got.Platform != c.wantPlatform || got.AppVersion != c.wantAppVersion || got.AnalyticsID != id {
+			t.Errorf("%q %q: %+v", c.platform, c.appVersion, got)
+		}
 	}
 }

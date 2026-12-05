@@ -73,7 +73,7 @@ func (h *Handler) ingest(w http.ResponseWriter, r *http.Request) {
 		reply(w, http.StatusForbidden, errorResponse{Error: ErrNoConsent.Error()})
 		return
 	}
-	err = h.store.Record(r.Context(), claims.Account, accepted, h.now())
+	err = h.store.Record(r.Context(), claims.Account, accepted.FromClient(r.Header), h.now())
 	switch {
 	case errors.Is(err, ErrIDTaken):
 		reply(w, http.StatusConflict, errorResponse{Error: err.Error()})
