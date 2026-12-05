@@ -76,12 +76,13 @@ func (BotLevel) EnumDescriptor() ([]byte, []int) {
 type TrainingRefusal int32
 
 const (
-	TrainingRefusal_TRAINING_REFUSAL_UNSPECIFIED   TrainingRefusal = 0
-	TrainingRefusal_TRAINING_REFUSAL_UNAVAILABLE   TrainingRefusal = 1
-	TrainingRefusal_TRAINING_REFUSAL_IN_MATCH      TrainingRefusal = 2
-	TrainingRefusal_TRAINING_REFUSAL_IN_LOBBY      TrainingRefusal = 3
-	TrainingRefusal_TRAINING_REFUSAL_INVALID_MODE  TrainingRefusal = 4
-	TrainingRefusal_TRAINING_REFUSAL_INVALID_LEVEL TrainingRefusal = 5
+	TrainingRefusal_TRAINING_REFUSAL_UNSPECIFIED      TrainingRefusal = 0
+	TrainingRefusal_TRAINING_REFUSAL_UNAVAILABLE      TrainingRefusal = 1
+	TrainingRefusal_TRAINING_REFUSAL_IN_MATCH         TrainingRefusal = 2
+	TrainingRefusal_TRAINING_REFUSAL_IN_LOBBY         TrainingRefusal = 3
+	TrainingRefusal_TRAINING_REFUSAL_INVALID_MODE     TrainingRefusal = 4
+	TrainingRefusal_TRAINING_REFUSAL_INVALID_LEVEL    TrainingRefusal = 5
+	TrainingRefusal_TRAINING_REFUSAL_INTEGRITY_FAILED TrainingRefusal = 6
 )
 
 // Enum value maps for TrainingRefusal.
@@ -93,14 +94,16 @@ var (
 		3: "TRAINING_REFUSAL_IN_LOBBY",
 		4: "TRAINING_REFUSAL_INVALID_MODE",
 		5: "TRAINING_REFUSAL_INVALID_LEVEL",
+		6: "TRAINING_REFUSAL_INTEGRITY_FAILED",
 	}
 	TrainingRefusal_value = map[string]int32{
-		"TRAINING_REFUSAL_UNSPECIFIED":   0,
-		"TRAINING_REFUSAL_UNAVAILABLE":   1,
-		"TRAINING_REFUSAL_IN_MATCH":      2,
-		"TRAINING_REFUSAL_IN_LOBBY":      3,
-		"TRAINING_REFUSAL_INVALID_MODE":  4,
-		"TRAINING_REFUSAL_INVALID_LEVEL": 5,
+		"TRAINING_REFUSAL_UNSPECIFIED":      0,
+		"TRAINING_REFUSAL_UNAVAILABLE":      1,
+		"TRAINING_REFUSAL_IN_MATCH":         2,
+		"TRAINING_REFUSAL_IN_LOBBY":         3,
+		"TRAINING_REFUSAL_INVALID_MODE":     4,
+		"TRAINING_REFUSAL_INVALID_LEVEL":    5,
+		"TRAINING_REFUSAL_INTEGRITY_FAILED": 6,
 	}
 )
 
@@ -135,6 +138,7 @@ type StartTrainingIntent struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Mode          Mode                   `protobuf:"varint,1,opt,name=mode,proto3,enum=hypedomino.v1.Mode" json:"mode,omitempty"`
 	Level         BotLevel               `protobuf:"varint,2,opt,name=level,proto3,enum=hypedomino.v1.BotLevel" json:"level,omitempty"`
+	Integrity     *IntegrityProof        `protobuf:"bytes,3,opt,name=integrity,proto3" json:"integrity,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -181,6 +185,13 @@ func (x *StartTrainingIntent) GetLevel() BotLevel {
 		return x.Level
 	}
 	return BotLevel_BOT_LEVEL_UNSPECIFIED
+}
+
+func (x *StartTrainingIntent) GetIntegrity() *IntegrityProof {
+	if x != nil {
+		return x.Integrity
+	}
+	return nil
 }
 
 type TrainingState struct {
@@ -247,10 +258,11 @@ var File_hypedomino_v1_training_proto protoreflect.FileDescriptor
 
 const file_hypedomino_v1_training_proto_rawDesc = "" +
 	"\n" +
-	"\x1chypedomino/v1/training.proto\x12\rhypedomino.v1\x1a\x19hypedomino/v1/match.proto\"m\n" +
+	"\x1chypedomino/v1/training.proto\x12\rhypedomino.v1\x1a\x19hypedomino/v1/hello.proto\x1a\x19hypedomino/v1/match.proto\"\xaa\x01\n" +
 	"\x13StartTrainingIntent\x12'\n" +
 	"\x04mode\x18\x01 \x01(\x0e2\x13.hypedomino.v1.ModeR\x04mode\x12-\n" +
-	"\x05level\x18\x02 \x01(\x0e2\x17.hypedomino.v1.BotLevelR\x05level\"\xa1\x01\n" +
+	"\x05level\x18\x02 \x01(\x0e2\x17.hypedomino.v1.BotLevelR\x05level\x12;\n" +
+	"\tintegrity\x18\x03 \x01(\v2\x1d.hypedomino.v1.IntegrityProofR\tintegrity\"\xa1\x01\n" +
 	"\rTrainingState\x128\n" +
 	"\arefusal\x18\x01 \x01(\x0e2\x1e.hypedomino.v1.TrainingRefusalR\arefusal\x12'\n" +
 	"\x04mode\x18\x02 \x01(\x0e2\x13.hypedomino.v1.ModeR\x04mode\x12-\n" +
@@ -259,14 +271,15 @@ const file_hypedomino_v1_training_proto_rawDesc = "" +
 	"\x15BOT_LEVEL_UNSPECIFIED\x10\x00\x12\x12\n" +
 	"\x0eBOT_LEVEL_EASY\x10\x01\x12\x14\n" +
 	"\x10BOT_LEVEL_MEDIUM\x10\x02\x12\x12\n" +
-	"\x0eBOT_LEVEL_HARD\x10\x03*\xda\x01\n" +
+	"\x0eBOT_LEVEL_HARD\x10\x03*\x81\x02\n" +
 	"\x0fTrainingRefusal\x12 \n" +
 	"\x1cTRAINING_REFUSAL_UNSPECIFIED\x10\x00\x12 \n" +
 	"\x1cTRAINING_REFUSAL_UNAVAILABLE\x10\x01\x12\x1d\n" +
 	"\x19TRAINING_REFUSAL_IN_MATCH\x10\x02\x12\x1d\n" +
 	"\x19TRAINING_REFUSAL_IN_LOBBY\x10\x03\x12!\n" +
 	"\x1dTRAINING_REFUSAL_INVALID_MODE\x10\x04\x12\"\n" +
-	"\x1eTRAINING_REFUSAL_INVALID_LEVEL\x10\x05B\xc8\x01\n" +
+	"\x1eTRAINING_REFUSAL_INVALID_LEVEL\x10\x05\x12%\n" +
+	"!TRAINING_REFUSAL_INTEGRITY_FAILED\x10\x06B\xc8\x01\n" +
 	"\x11com.hypedomino.v1B\rTrainingProtoP\x01ZOgithub.com/Alievs-corp/hypedomino/server/internal/pb/hypedomino/v1;hypedominov1\xa2\x02\x03HXX\xaa\x02\rHypedomino.V1\xca\x02\rHypedomino\\V1\xe2\x02\x19Hypedomino\\V1\\GPBMetadata\xea\x02\x0eHypedomino::V1b\x06proto3"
 
 var (
@@ -289,18 +302,20 @@ var file_hypedomino_v1_training_proto_goTypes = []any{
 	(*StartTrainingIntent)(nil), // 2: hypedomino.v1.StartTrainingIntent
 	(*TrainingState)(nil),       // 3: hypedomino.v1.TrainingState
 	(Mode)(0),                   // 4: hypedomino.v1.Mode
+	(*IntegrityProof)(nil),      // 5: hypedomino.v1.IntegrityProof
 }
 var file_hypedomino_v1_training_proto_depIdxs = []int32{
 	4, // 0: hypedomino.v1.StartTrainingIntent.mode:type_name -> hypedomino.v1.Mode
 	0, // 1: hypedomino.v1.StartTrainingIntent.level:type_name -> hypedomino.v1.BotLevel
-	1, // 2: hypedomino.v1.TrainingState.refusal:type_name -> hypedomino.v1.TrainingRefusal
-	4, // 3: hypedomino.v1.TrainingState.mode:type_name -> hypedomino.v1.Mode
-	0, // 4: hypedomino.v1.TrainingState.level:type_name -> hypedomino.v1.BotLevel
-	5, // [5:5] is the sub-list for method output_type
-	5, // [5:5] is the sub-list for method input_type
-	5, // [5:5] is the sub-list for extension type_name
-	5, // [5:5] is the sub-list for extension extendee
-	0, // [0:5] is the sub-list for field type_name
+	5, // 2: hypedomino.v1.StartTrainingIntent.integrity:type_name -> hypedomino.v1.IntegrityProof
+	1, // 3: hypedomino.v1.TrainingState.refusal:type_name -> hypedomino.v1.TrainingRefusal
+	4, // 4: hypedomino.v1.TrainingState.mode:type_name -> hypedomino.v1.Mode
+	0, // 5: hypedomino.v1.TrainingState.level:type_name -> hypedomino.v1.BotLevel
+	6, // [6:6] is the sub-list for method output_type
+	6, // [6:6] is the sub-list for method input_type
+	6, // [6:6] is the sub-list for extension type_name
+	6, // [6:6] is the sub-list for extension extendee
+	0, // [0:6] is the sub-list for field type_name
 }
 
 func init() { file_hypedomino_v1_training_proto_init() }
@@ -308,6 +323,7 @@ func file_hypedomino_v1_training_proto_init() {
 	if File_hypedomino_v1_training_proto != nil {
 		return
 	}
+	file_hypedomino_v1_hello_proto_init()
 	file_hypedomino_v1_match_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{

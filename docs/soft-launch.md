@@ -85,7 +85,7 @@ Mitigate first with the fastest step that stops the harm, in this order (`docs/l
 
 | KPI | Definition | Where | Population | State |
 |---|---|---|---|---|
-| Completed matches per day | Ended, not cancelled matches per economy day of their end and mode | Admin `/analytics/kpis` (`GET /admin/analytics/kpis`) | All players | Computed |
+| Completed matches per day | Ended, not cancelled matches other than training per economy day of their end and mode | Admin `/analytics/kpis` (`GET /admin/analytics/kpis`) | All players | Computed |
 | New players per day and week | Size of the daily and weekly cohort: accounts with their first `app_open`, under any of their analytics ids, in that economy day or week (`docs/analytics.md` 5) | Same | Players with `analytics` consent | Computed |
 | D1 retention | Share of a daily or weekly cohort with an `app_open` on day 1 | Same | Players with `analytics` consent | Computed |
 | D7 retention | Same, on day 7 | Same | Players with `analytics` consent | Computed |

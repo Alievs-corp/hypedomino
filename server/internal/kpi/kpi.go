@@ -149,7 +149,7 @@ func measured(retained int64, returnDay, today time.Time) *int64 {
 
 func completedMatches(ctx context.Context, db Querier, from, today time.Time) ([]MatchDay, error) {
 	rows, err := db.Query(ctx, `select (ended_at at time zone 'UTC')::date, mode, count(*) from matches
-		where ended_at >= $1 and ended_at < $2 and not cancelled group by 1, 2`, from, today)
+		where ended_at >= $1 and ended_at < $2 and not cancelled and kind <> 'training' group by 1, 2`, from, today)
 	if err != nil {
 		return nil, err
 	}

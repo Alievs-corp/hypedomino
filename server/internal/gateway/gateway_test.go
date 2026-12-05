@@ -820,6 +820,11 @@ func TestTheHelloMayCarryAnIntegrityTokenLargerThanAnIntent(t *testing.T) {
 	if state := c.recv().GetQueueState(); state.GetStatus() != pb.QueueStatus_QUEUE_STATUS_REFUSED {
 		t.Fatalf("queue entry with a token answered %v", state)
 	}
+	training := &pb.StartTrainingIntent{Mode: pb.Mode_MODE_1V1, Level: pb.BotLevel_BOT_LEVEL_EASY, Integrity: &pb.IntegrityProof{Proof: &pb.IntegrityProof_PlayIntegrityToken{PlayIntegrityToken: strings.Repeat("t", 3000)}}}
+	c.send(intentFrame(0, &pb.Envelope{Payload: &pb.Envelope_StartTrainingIntent{StartTrainingIntent: training}}))
+	if state := c.recv().GetTrainingState(); state.GetRefusal() != pb.TrainingRefusal_TRAINING_REFUSAL_UNAVAILABLE {
+		t.Fatalf("training start with a token answered %v", state)
+	}
 	c.sendBytes(make([]byte, 257))
 	c.expectClose(websocket.StatusMessageTooBig)
 	big := h.dial()

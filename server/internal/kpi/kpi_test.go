@@ -57,10 +57,10 @@ func (f fixture) event(analyticsID any, name string, received time.Time) {
 	f.exec(`insert into analytics_events (analytics_id, name, label, value, client_time_ms, received_at) values ($1, $2, '', 0, 1, $3)`, analyticsID, name, received)
 }
 
-func (f fixture) match(mode string, ended time.Time, cancelled bool) {
+func (f fixture) match(kind, mode string, ended time.Time, cancelled bool) {
 	f.t.Helper()
-	f.exec(`insert into matches (id, started_at, ended_at, mode, kind, config_version, seed, cancelled) values (gen_random_uuid(), $1, $2, $3, 'casual', 1, 1, $4)`,
-		ended.Add(-10*time.Minute), ended, mode, cancelled)
+	f.exec(`insert into matches (id, started_at, ended_at, mode, kind, config_version, seed, cancelled) values (gen_random_uuid(), $1, $2, $3, $4, 1, 1, $5)`,
+		ended.Add(-10*time.Minute), ended, mode, kind, cancelled)
 }
 
 func (f fixture) matchEnd(analyticsID, label, recordKind string, ended time.Time, cancelled bool) {
@@ -108,12 +108,14 @@ func TestTheReportCountsCompletedMatchesAndRetentionFromRawEvents(t *testing.T) 
 	f.event(startsToday, "app_open", at("2026-11-21", 1))
 	f.event(nil, "match_end", at("2026-11-09", 9))
 
-	f.match("1v1", at("2026-11-20", 23), false)
-	f.match("1v1", at("2026-11-20", 1), false)
-	f.match("2v2", at("2026-11-20", 5), false)
-	f.match("2v2", at("2026-11-20", 6), true)
-	f.match("1v1", at("2026-11-21", 1), false)
-	f.match("1v1", at("2026-11-08", 23), false)
+	f.match("casual", "1v1", at("2026-11-20", 23), false)
+	f.match("casual", "1v1", at("2026-11-20", 1), false)
+	f.match("casual", "2v2", at("2026-11-20", 5), false)
+	f.match("casual", "2v2", at("2026-11-20", 6), true)
+	f.match("casual", "1v1", at("2026-11-21", 1), false)
+	f.match("casual", "1v1", at("2026-11-08", 23), false)
+	f.match("training", "1v1", at("2026-11-20", 2), false)
+	f.match("training", "2v2", at("2026-11-20", 3), false)
 	for _, active := range []string{"2026-11-08", "2026-11-20", "2026-11-21"} {
 		f.exec(`insert into activity_days (day, account_id) select distinct $1::date, account_id from analytics_ids`, active)
 	}

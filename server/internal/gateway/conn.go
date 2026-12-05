@@ -312,10 +312,14 @@ func (c *Conn) readFrame(ctx context.Context, buffer *bytes.Buffer, frame *pb.En
 }
 
 func (c *Conn) frameLimit(frame *pb.Envelope, decodeErr error) int {
-	if c.session == nil || (decodeErr == nil && frame.GetJoinQueueIntent() != nil) {
+	if c.session == nil || (decodeErr == nil && carriesIntegrity(frame)) {
 		return max(c.options.Config.MaxHelloBytes, c.options.Config.MaxFrameBytes)
 	}
 	return c.options.Config.MaxFrameBytes
+}
+
+func carriesIntegrity(frame *pb.Envelope) bool {
+	return frame.GetJoinQueueIntent() != nil || frame.GetStartTrainingIntent() != nil
 }
 
 func (c *Conn) dispatch(frame *pb.Envelope) bool {
