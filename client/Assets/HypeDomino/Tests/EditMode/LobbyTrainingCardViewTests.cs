@@ -1,3 +1,4 @@
+using HypeDomino.Core.Config;
 using HypeDomino.Game.Lobby;
 using HypeDomino.Game.Training;
 using Hypedomino.V1;
@@ -25,6 +26,7 @@ namespace HypeDomino.Tests.EditMode
         Button start;
         MatchQueue queue;
         BotGame game;
+        FeatureFlags flags;
 
         [SetUp]
         public void Build()
@@ -33,11 +35,12 @@ namespace HypeDomino.Tests.EditMode
             start = new GameObject("Start", typeof(RectTransform), typeof(Image)).AddComponent<Button>();
             start.transform.SetParent(root.transform, false);
             queue = new MatchQueue();
-            var play = new LobbyPlay(queue, (_, _) => { });
+            flags = new FeatureFlags();
+            var play = new LobbyPlay(queue, (_, _) => { }, flags);
             game = new BotGame();
             var view = root.AddComponent<LobbyTrainingCardView>();
             view.Configure(start);
-            view.Bind(new LobbyTraining(queue, play, game), play);
+            view.Bind(new LobbyTraining(queue, play, game, flags), play);
         }
 
         [TearDown]
@@ -66,5 +69,24 @@ namespace HypeDomino.Tests.EditMode
 
             Assert.IsTrue(start.interactable);
         }
+
+        [Test]
+        public void TheCardIsHiddenWhileTrainingIsOff()
+        {
+            Turn(false);
+
+            Assert.IsFalse(root.activeSelf);
+            start.onClick.Invoke();
+            Assert.AreEqual(0, game.Starts);
+
+            Turn(true);
+
+            Assert.IsTrue(root.activeSelf);
+            start.onClick.Invoke();
+            Assert.AreEqual(1, game.Starts);
+        }
+
+        void Turn(bool enabled) =>
+            flags.Apply(new FeatureFlagFile { flags = new[] { new FeatureFlagEntry { key = FeatureFlagKeys.Training, enabled = enabled } } });
     }
 }

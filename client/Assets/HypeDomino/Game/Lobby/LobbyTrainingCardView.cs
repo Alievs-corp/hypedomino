@@ -39,6 +39,10 @@ namespace HypeDomino.Game.Lobby
 
         void OnStart() => training.Start();
 
-        void Refresh() => start.interactable = training.State == PlayCardState.Ready;
+        void Refresh()
+        {
+            gameObject.SetActive(training.Offered);
+            start.interactable = training.State == PlayCardState.Ready;
+        }
     }
 }
