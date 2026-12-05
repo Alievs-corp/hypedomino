@@ -11,11 +11,11 @@ namespace HypeDomino.Game.Shop
         readonly ShopPurchase purchase;
         readonly List<StoreReceipt> waiting = new();
         readonly Dictionary<string, string> offers = new(StringComparer.Ordinal);
-        readonly Action<ApiReply> loaded;
         readonly Action<ShopPurchaseResult> answered;
         StoreReceipt sending;
         string accountToken;
         bool loading;
+        int load;
         bool restored;
 
         public StoreRecovery(ApiClient api, IStoreRestore billing, ShopPurchase purchase)
@@ -23,26 +23,40 @@ namespace HypeDomino.Game.Shop
             this.api = api;
             this.billing = billing;
             this.purchase = purchase;
-            loaded = Loaded;
             answered = Answered;
             billing.Unfinished += Found;
             purchase.Settled += PurchaseSettled;
+            purchase.Released += Hold;
         }
 
         public int Waiting => waiting.Count;
 
         public bool Resume()
         {
-            if (loading) return false;
-            accountToken = null;
+            Forget();
             if (restored && waiting.Count == 0) return false;
             loading = true;
-            api.Get(ShopShowcase.Path, loaded);
+            var ticket = load;
+            api.Get(ShopShowcase.Path, reply => Loaded(ticket, reply));
             return true;
         }
 
-        void Loaded(ApiReply reply)
+        public void SignedOut()
         {
+            Forget();
+            purchase.SignOut();
+        }
+
+        void Forget()
+        {
+            accountToken = null;
+            loading = false;
+            load++;
+        }
+
+        void Loaded(int ticket, ApiReply reply)
+        {
+            if (ticket != load) return;
             loading = false;
             if (reply.Outcome != ApiOutcome.Ok || !ShopShowcase.TryRead(reply.Body, out var showcase)) return;
             Learn(showcase);
@@ -69,11 +83,16 @@ namespace HypeDomino.Game.Shop
 
         void Found(StoreReceipt receipt)
         {
+            Hold(receipt);
+            if (!loading && (!restored || offers.Count == 0 || accountToken == null)) Resume();
+            Next();
+        }
+
+        void Hold(StoreReceipt receipt)
+        {
             var index = waiting.FindIndex(held => held.Token == receipt.Token);
             if (index >= 0) waiting[index] = receipt;
             else waiting.Add(receipt);
-            if (!restored || offers.Count == 0 || accountToken == null) Resume();
-            Next();
         }
 
         void PurchaseSettled()
@@ -92,7 +111,8 @@ namespace HypeDomino.Game.Shop
             }
             foreach (var receipt in waiting)
             {
-                if (!receipt.BelongsTo(accountToken) || receipt.ProductId == null || !offers.TryGetValue(receipt.ProductId, out var offer) || offer == null) continue;
+                if (!receipt.BelongsTo(accountToken) || receipt.ProductId == null) continue;
+                offers.TryGetValue(receipt.ProductId, out var offer);
                 Send(receipt, () => purchase.Recover(offer, receipt, answered));
                 return;
             }

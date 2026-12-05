@@ -166,7 +166,7 @@ namespace HypeDomino.Tests.EditMode
             CollectionAssert.AreEqual(new[] { IntegrityPurpose.Purchase }, proofs.Purposes);
             Assert.AreEqual(2, api.Requests.Count);
             Assert.AreEqual("/shop/complete", api.Requests[1].PathAndQuery);
-            Assert.AreEqual("{\"offer\":\"offer.crystals_tier2\",\"platform\":\"google\",\"token\":\"purchase-token\"}", api.Requests[1].Body);
+            Assert.AreEqual("{\"offer\":\"offer.crystals_tier2\",\"product\":\"crystals_tier2\",\"platform\":\"google\",\"token\":\"purchase-token\"}", api.Requests[1].Body);
             Assert.IsNotEmpty(api.Requests[1].Mac);
             Assert.AreEqual(1, api.Requests[1].Headers.Count);
             Assert.AreEqual("X-HD-Play-Integrity", api.Requests[1].Headers[0].Name);
@@ -192,7 +192,7 @@ namespace HypeDomino.Tests.EditMode
             Assert.IsTrue(purchase.Buy(Offer, results.Add));
             api.Requests[0].Done(new HttpReply(200, CheckoutJson));
             billing.Answer(new StoreBillingResult(StoreBillingOutcome.Purchased, new StoreReceipt(StorePlatform.Apple, "signed-transaction")));
-            Assert.AreEqual("{\"offer\":\"offer.crystals_tier2\",\"platform\":\"apple\",\"token\":\"signed-transaction\"}", api.Requests[1].Body);
+            Assert.AreEqual("{\"offer\":\"offer.crystals_tier2\",\"product\":\"crystals_tier2\",\"platform\":\"apple\",\"token\":\"signed-transaction\"}", api.Requests[1].Body);
         }
 
         [Test]
@@ -237,21 +237,97 @@ namespace HypeDomino.Tests.EditMode
             CollectionAssert.AreEqual(new[] { IntegrityPurpose.Purchase }, proofs.Purposes);
             Assert.AreEqual(1, api.Requests.Count);
             Assert.AreEqual("/shop/complete", api.Requests[0].PathAndQuery);
-            Assert.AreEqual("{\"offer\":\"offer.crystals_tier2\",\"platform\":\"google\",\"token\":\"restored-token\"}", api.Requests[0].Body);
+            Assert.AreEqual("{\"offer\":\"offer.crystals_tier2\",\"product\":\"crystals_tier2\",\"platform\":\"google\",\"token\":\"restored-token\"}", api.Requests[0].Body);
 
             api.Requests[0].Done(new HttpReply(200, GrantedJson));
             Assert.AreEqual(ShopPurchaseOutcome.Granted, results[0].Outcome);
             Assert.AreEqual("restored-token", billing.Finished[0].Token);
         }
 
-        [TestCase(null, "token")]
-        [TestCase("", "token")]
-        [TestCase("offer.crystals_tier2", "")]
-        public void ARecoveryWithoutAnOfferOrTokenIsNotSent(string offer, string token)
+        [TestCase(null, "token", null)]
+        [TestCase("", "token", "")]
+        [TestCase("offer.crystals_tier2", "", "crystals_tier2")]
+        public void ARecoveryWithoutAnOfferAndProductOrWithoutATokenIsNotSent(string offer, string token, string product)
         {
-            Assert.IsFalse(purchase.Recover(offer, new StoreReceipt(StorePlatform.Google, token, "crystals_tier2"), results.Add));
+            Assert.IsFalse(purchase.Recover(offer, new StoreReceipt(StorePlatform.Google, token, product), results.Add));
             Assert.IsFalse(purchase.Recover("offer.crystals_tier2", null, results.Add));
             Assert.IsEmpty(api.Requests);
+        }
+
+        [Test]
+        public void ARecoveryWithoutAnOfferNamesItsProduct()
+        {
+            Assert.IsTrue(purchase.Recover(null, new StoreReceipt(StorePlatform.Google, "restored-token", "crystals_tier9"), results.Add));
+            Assert.AreEqual("{\"offer\":\"\",\"product\":\"crystals_tier9\",\"platform\":\"google\",\"token\":\"restored-token\"}", api.Requests[0].Body);
+        }
+
+        [Test]
+        public void ASignOutBetweenPurchasesReleasesTheHeldReceipt()
+        {
+            var released = new List<StoreReceipt>();
+            purchase.Released += released.Add;
+            PayInStore();
+            api.Requests[1].Done(new HttpReply(HttpReply.NoResponse, null));
+            Assert.IsTrue(purchase.CanRetry);
+
+            purchase.SignOut();
+            Assert.AreEqual("purchase-token", released[0].Token);
+            Assert.IsFalse(purchase.CanRetry);
+            Assert.IsNull(purchase.UnsettledOffer);
+            Assert.IsNull(purchase.UnsettledReceipt);
+            Assert.IsTrue(purchase.Buy(Offer, results.Add));
+        }
+
+        [Test]
+        public void ASignOutWhileTheCheckoutBeginsStopsBeforeTheStore()
+        {
+            Assert.IsTrue(purchase.Buy(Offer, results.Add));
+            purchase.SignOut();
+            api.Requests[0].Done(new HttpReply(200, CheckoutJson));
+            Assert.IsEmpty(billing.Products);
+            Assert.AreEqual(ShopPurchaseOutcome.SignInRequired, results[0].Outcome);
+            Assert.IsNull(results[0].MessageKey);
+            Assert.IsFalse(purchase.Busy);
+        }
+
+        [Test]
+        public void ASignOutWhileTheStorePaysReleasesTheReceiptUnsent()
+        {
+            var released = new List<StoreReceipt>();
+            purchase.Released += released.Add;
+            Assert.IsTrue(purchase.Buy(Offer, results.Add));
+            api.Requests[0].Done(new HttpReply(200, CheckoutJson));
+            purchase.SignOut();
+            billing.Answer(new StoreBillingResult(StoreBillingOutcome.Purchased, new StoreReceipt(StorePlatform.Google, "purchase-token")));
+            Assert.AreEqual(1, api.Requests.Count);
+            Assert.IsEmpty(proofs.Purposes);
+            Assert.AreEqual("purchase-token", released[0].Token);
+            Assert.AreEqual(ShopPurchaseOutcome.SignInRequired, results[0].Outcome);
+            Assert.IsFalse(purchase.CanRetry);
+            Assert.IsEmpty(billing.Finished);
+        }
+
+        [Test]
+        public void ASignOutWhileTheCompletionIsUnansweredReleasesTheReceiptOnceItSettles()
+        {
+            var released = new List<StoreReceipt>();
+            purchase.Released += released.Add;
+            PayInStore();
+            purchase.SignOut();
+            Assert.IsEmpty(released);
+            api.Requests[1].Done(new HttpReply(HttpReply.NoResponse, null));
+            Assert.AreEqual("purchase-token", released[0].Token);
+            Assert.IsFalse(purchase.CanRetry);
+        }
+
+        [Test]
+        public void AnAppleRefusalOfTheCompletionShowsTheAppleText()
+        {
+            Assert.IsTrue(purchase.Buy(Offer, results.Add));
+            api.Requests[0].Done(new HttpReply(200, CheckoutJson));
+            billing.Answer(new StoreBillingResult(StoreBillingOutcome.Purchased, new StoreReceipt(StorePlatform.Apple, "signed-transaction")));
+            api.Requests[1].Done(new HttpReply(409, "{\"error\":\"receipt.product\"}"));
+            Assert.AreEqual(ShopPurchaseKeys.NotGrantedApple, results[0].MessageKey);
         }
 
         [TestCase(null)]
@@ -571,6 +647,13 @@ namespace HypeDomino.Tests.EditMode
                     Assert.IsNotNull(strings.Value(key, "az"), key);
                 }
             }
+            foreach (var key in new[] { ShopPurchaseKeys.NotGranted, ShopPurchaseKeys.NotGrantedApple })
+            {
+                Assert.IsNotNull(strings.Value(key, GameLanguage.English), key);
+                Assert.IsNotNull(strings.Value(key, "az"), key);
+            }
+            Assert.AreEqual(ShopPurchaseKeys.NotGrantedApple, ShopPurchaseKeys.Of(ShopPurchaseOutcome.ReceiptRefused, ShopPurchaseStep.Complete, StorePlatform.Apple));
+            Assert.AreEqual(ShopPurchaseKeys.StoreUnavailable, ShopPurchaseKeys.Of(ShopPurchaseOutcome.StoreUnavailable, ShopPurchaseStep.Billing, StorePlatform.Apple));
         }
     }
 }

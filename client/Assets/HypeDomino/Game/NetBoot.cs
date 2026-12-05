@@ -101,7 +101,7 @@ namespace HypeDomino.Game
             FriendLobbyBoot.Start(session, Room, Lobby, Api, Auth);
             RoomLinkBoot.Start(AppBoot.Flow, session, Room, Lobby);
             BuildLoaders(Api);
-            BuildCheckout(Api, Integrity, session);
+            BuildCheckout(Api, Integrity, session, AppBoot.Flow);
             Language = new LanguageSync(Api, LanguageBoot.Choice);
             session.HelloReceived += SyncLanguage;
             PrivacyBoot.Start(Api, Auth, session);
@@ -168,7 +168,7 @@ namespace HypeDomino.Game
 
         static bool ShopOpen() => ContentBoot.Flags.IsOn(FeatureFlagKeys.Shop);
 
-        static void BuildCheckout(ApiClient api, IntegrityProofs integrity, Session session)
+        static void BuildCheckout(ApiClient api, IntegrityProofs integrity, Session session, AppFlow flow)
         {
             var store = StoreOf(Application.platform);
             if (store == null)
@@ -181,12 +181,18 @@ namespace HypeDomino.Game
             Checkout = new ShopCheckout(new ShopBuyer(api), purchase);
             Recovery = new StoreRecovery(api, billing, purchase);
             session.HelloReceived += ResumeStoreRecovery;
+            flow.Changed += SignOutStoreRecovery;
             billing.Connect();
         }
 
         static void ResumeStoreRecovery(ServerHello hello)
         {
             if (hello.Status == HelloStatus.Accepted) Recovery.Resume();
+        }
+
+        static void SignOutStoreRecovery(AppState state)
+        {
+            if (state == AppState.Login) Recovery.SignedOut();
         }
 
         static void SyncLanguage(ServerHello hello)

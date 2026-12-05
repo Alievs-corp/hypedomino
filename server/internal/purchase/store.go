@@ -191,6 +191,15 @@ func (s *Store) Complete(ctx context.Context, account, offerID string, platform 
 	return result, nil
 }
 
+func (s *Store) Seller(productID string) string {
+	catalog, _, ok := s.offers.Current()
+	if !ok {
+		return ""
+	}
+	offer, _ := catalog.Selling(productID)
+	return offer.ID
+}
+
 func (s *Store) offer(offerID string) (*shop.Catalog, int64, shop.Offer, error) {
 	catalog, version, ok := s.offers.Current()
 	if !ok {

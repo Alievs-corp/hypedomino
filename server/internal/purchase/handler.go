@@ -25,6 +25,7 @@ const (
 
 type Purchases interface {
 	Complete(ctx context.Context, account, offer string, platform Platform, token string, now time.Time) (Result, error)
+	Seller(productID string) string
 	Notice(ctx context.Context, platform Platform, notice Notice, now time.Time) (bool, error)
 	History(ctx context.Context, account string, limit int) ([]HistoryEntry, error)
 }
@@ -59,6 +60,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 type completeRequest struct {
 	Offer    string   `json:"offer"`
+	Product  string   `json:"product"`
 	Platform Platform `json:"platform"`
 	Token    string   `json:"token"`
 }
@@ -90,7 +92,11 @@ func (h *Handler) complete(w http.ResponseWriter, r *http.Request) {
 		reply(w, http.StatusBadRequest, errorResponse{Error: "malformed"})
 		return
 	}
-	result, err := h.purchases.Complete(r.Context(), claims.Account, request.Offer, request.Platform, request.Token, h.now())
+	offer := request.Offer
+	if offer == "" {
+		offer = h.purchases.Seller(request.Product)
+	}
+	result, err := h.purchases.Complete(r.Context(), claims.Account, offer, request.Platform, request.Token, h.now())
 	if err != nil {
 		h.refuse(w, err)
 		return

@@ -28,6 +28,7 @@ namespace HypeDomino.Game.Shop
     public sealed class ShopCompleteRequest
     {
         public string offer;
+        public string product;
         public string platform;
         public string token;
     }
@@ -106,9 +107,10 @@ namespace HypeDomino.Game.Shop
         public const string Pending = "shop.purchase.pending";
         public const string StoreUnavailable = "shop.purchase.store_unavailable";
         public const string NotGranted = "shop.purchase.not_granted";
+        public const string NotGrantedApple = "shop.purchase.not_granted_apple";
         public const string Unfinished = "shop.purchase.unfinished";
 
-        public static string Of(ShopPurchaseOutcome outcome, ShopPurchaseStep step)
+        public static string Of(ShopPurchaseOutcome outcome, ShopPurchaseStep step, StorePlatform platform = StorePlatform.Google)
         {
             switch (outcome)
             {
@@ -126,7 +128,8 @@ namespace HypeDomino.Game.Shop
                 case ShopPurchaseOutcome.Offline:
                     return ShopBuyKeys.Offline;
             }
-            return step == ShopPurchaseStep.Complete ? NotGranted : BeforePayment(outcome);
+            if (step != ShopPurchaseStep.Complete) return BeforePayment(outcome);
+            return platform == StorePlatform.Apple ? NotGrantedApple : NotGranted;
         }
 
         static string BeforePayment(ShopPurchaseOutcome outcome) => outcome switch
@@ -147,17 +150,19 @@ namespace HypeDomino.Game.Shop
 
     public readonly struct ShopPurchaseResult
     {
-        public ShopPurchaseResult(ShopPurchaseOutcome outcome, ShopPurchaseStep step, ShopCompleteReply reply = null)
+        public ShopPurchaseResult(ShopPurchaseOutcome outcome, ShopPurchaseStep step, ShopCompleteReply reply = null, StorePlatform platform = StorePlatform.Google)
         {
             Outcome = outcome;
             Step = step;
             Reply = reply;
+            Platform = platform;
         }
 
         public ShopPurchaseOutcome Outcome { get; }
         public ShopPurchaseStep Step { get; }
         public ShopCompleteReply Reply { get; }
-        public string MessageKey => ShopPurchaseKeys.Of(Outcome, Step);
+        public StorePlatform Platform { get; }
+        public string MessageKey => ShopPurchaseKeys.Of(Outcome, Step, Platform);
 
         public bool KeepsReceipt => Step == ShopPurchaseStep.Complete && Outcome is ShopPurchaseOutcome.Unfinished or ShopPurchaseOutcome.Offline or ShopPurchaseOutcome.RateLimited or ShopPurchaseOutcome.SignInRequired;
 
@@ -171,12 +176,12 @@ namespace HypeDomino.Game.Shop
             _ => ShopPurchaseOutcome.Failed,
         }, ShopPurchaseStep.Billing);
 
-        public static ShopPurchaseResult FromComplete(ApiReply reply)
+        public static ShopPurchaseResult FromComplete(ApiReply reply, StorePlatform platform = StorePlatform.Google)
         {
-            if (reply.Outcome != ApiOutcome.Ok) return new(Failure(reply, ShopPurchaseOutcome.Unfinished), ShopPurchaseStep.Complete);
+            if (reply.Outcome != ApiOutcome.Ok) return new(Failure(reply, ShopPurchaseOutcome.Unfinished), ShopPurchaseStep.Complete, null, platform);
             var completed = ShopCompleteReply.TryRead(reply.Body);
-            if (completed == null) return new(ShopPurchaseOutcome.Unfinished, ShopPurchaseStep.Complete);
-            return new(StateOutcome(completed.state), ShopPurchaseStep.Complete, completed);
+            if (completed == null) return new(ShopPurchaseOutcome.Unfinished, ShopPurchaseStep.Complete, null, platform);
+            return new(StateOutcome(completed.state), ShopPurchaseStep.Complete, completed, platform);
         }
 
         static ShopPurchaseOutcome StateOutcome(string state) => state switch

@@ -131,7 +131,7 @@ namespace HypeDomino.Tests.EditMode
             Assert.AreEqual(2, api.Requests.Count);
             Assert.AreEqual("POST", Last.Method);
             Assert.AreEqual("/shop/complete", Last.PathAndQuery);
-            Assert.AreEqual("{\"offer\":\"offer.crystals_tier2\",\"platform\":\"google\",\"token\":\"restored-token\"}", Last.Body);
+            Assert.AreEqual("{\"offer\":\"offer.crystals_tier2\",\"product\":\"crystals_tier2\",\"platform\":\"google\",\"token\":\"restored-token\"}", Last.Body);
 
             Last.Done(new HttpReply(200, GrantedJson));
             Assert.AreEqual(0, recovery.Waiting);
@@ -166,11 +166,27 @@ namespace HypeDomino.Tests.EditMode
         }
 
         [Test]
-        public void AResumeWhileTheShowcaseLoadsSendsNothingMore()
+        public void AReceiptFoundWhileTheShowcaseLoadsLoadsNothingMore()
         {
             Assert.IsTrue(recovery.Resume());
-            Assert.IsFalse(recovery.Resume());
+            front.Pay(Mine(StorePlatform.Google, "restored-token", Product));
+            front.Pay(Mine(StorePlatform.Google, "second-token", Product));
             Assert.AreEqual(1, api.Requests.Count);
+        }
+
+        [Test]
+        public void AResumeWhileTheShowcaseLoadsIgnoresTheOlderAnswer()
+        {
+            front.Pay(Theirs(StorePlatform.Google, "their-token", Product));
+            var older = Last;
+            Assert.IsTrue(recovery.Resume());
+            Assert.AreEqual(2, api.Requests.Count);
+
+            older.Done(new HttpReply(200, ShowcaseJson.Replace(MyAccountToken, OtherAccountToken)));
+            Assert.AreEqual(2, api.Requests.Count);
+            LoadShowcase();
+            Assert.AreEqual(2, api.Requests.Count);
+            Assert.AreEqual(1, recovery.Waiting);
         }
 
         [Test]
@@ -181,28 +197,39 @@ namespace HypeDomino.Tests.EditMode
             front.Answer(Product, true);
             front.Answer("offer_starter", true);
             front.Pay(Mine(StorePlatform.Apple, "signed-transaction", Product));
-            Assert.AreEqual("{\"offer\":\"offer.crystals_tier2\",\"platform\":\"apple\",\"token\":\"signed-transaction\"}", Last.Body);
+            Assert.AreEqual("{\"offer\":\"offer.crystals_tier2\",\"product\":\"crystals_tier2\",\"platform\":\"apple\",\"token\":\"signed-transaction\"}", Last.Body);
         }
 
         [Test]
-        public void AProductSoldByTwoOffersIsNotSent()
+        public void AProductSoldByTwoOffersIsSentByItsProductAlone()
         {
             recovery.Resume();
             LoadShowcase();
             front.Pay(Mine(StorePlatform.Google, "starter-token", "offer_starter"));
-            Assert.AreEqual(1, api.Requests.Count);
-            Assert.AreEqual(1, recovery.Waiting);
+            Assert.AreEqual(2, api.Requests.Count);
+            Assert.AreEqual("{\"offer\":\"\",\"product\":\"offer_starter\",\"platform\":\"google\",\"token\":\"starter-token\"}", Last.Body);
         }
 
         [Test]
-        public void AProductNotInTheShowcaseWaits()
+        public void AProductThatLeftTheShowcaseIsSentByItsProductAlone()
         {
             recovery.Resume();
             LoadShowcase();
             front.Pay(Mine(StorePlatform.Google, "old-token", "crystals_tier9"));
-            front.Pay(new StoreReceipt(StorePlatform.Apple, "unknown-product"));
+            Assert.AreEqual(2, api.Requests.Count);
+            Assert.AreEqual("{\"offer\":\"\",\"product\":\"crystals_tier9\",\"platform\":\"google\",\"token\":\"old-token\"}", Last.Body);
+            Last.Done(new HttpReply(200, GrantedJson));
+            Assert.AreEqual(0, recovery.Waiting);
+        }
+
+        [Test]
+        public void AReceiptWithoutAProductWaits()
+        {
+            recovery.Resume();
+            LoadShowcase();
+            front.Pay(new StoreReceipt(StorePlatform.Apple, "unknown-product", null, MyAccountToken));
             Assert.AreEqual(1, api.Requests.Count);
-            Assert.AreEqual(2, recovery.Waiting);
+            Assert.AreEqual(1, recovery.Waiting);
         }
 
         [Test]
@@ -228,7 +255,7 @@ namespace HypeDomino.Tests.EditMode
             Assert.IsTrue(recovery.Resume());
             LoadShowcase();
             Assert.AreEqual("/shop/complete", Last.PathAndQuery);
-            Assert.AreEqual("{\"offer\":\"offer.crystals_tier2\",\"platform\":\"google\",\"token\":\"restored-token\"}", Last.Body);
+            Assert.AreEqual("{\"offer\":\"offer.crystals_tier2\",\"product\":\"crystals_tier2\",\"platform\":\"google\",\"token\":\"restored-token\"}", Last.Body);
             Last.Done(new HttpReply(200, GrantedJson));
             Assert.AreEqual(0, recovery.Waiting);
         }
@@ -259,7 +286,7 @@ namespace HypeDomino.Tests.EditMode
 
             Last.Done(new HttpReply(409, "{\"error\":\"offer.unavailable\"}"));
             Assert.AreEqual("/shop/complete", Last.PathAndQuery);
-            Assert.AreEqual("{\"offer\":\"offer.crystals_tier2\",\"platform\":\"google\",\"token\":\"restored-token\"}", Last.Body);
+            Assert.AreEqual("{\"offer\":\"offer.crystals_tier2\",\"product\":\"crystals_tier2\",\"platform\":\"google\",\"token\":\"restored-token\"}", Last.Body);
             Last.Done(new HttpReply(200, GrantedJson));
             Assert.AreEqual(0, recovery.Waiting);
         }
@@ -293,7 +320,7 @@ namespace HypeDomino.Tests.EditMode
             Assert.IsTrue(recovery.Resume());
             LoadShowcase(ShowcaseJson.Replace(MyAccountToken, OtherAccountToken));
             Assert.AreEqual("/shop/complete", Last.PathAndQuery);
-            Assert.AreEqual("{\"offer\":\"offer.crystals_tier2\",\"platform\":\"google\",\"token\":\"their-token\"}", Last.Body);
+            Assert.AreEqual("{\"offer\":\"offer.crystals_tier2\",\"product\":\"crystals_tier2\",\"platform\":\"google\",\"token\":\"their-token\"}", Last.Body);
         }
 
         [Test]
@@ -321,7 +348,7 @@ namespace HypeDomino.Tests.EditMode
             LoadShowcase();
             Assert.AreEqual(sent + 2, api.Requests.Count);
             Assert.AreEqual("/shop/complete", Last.PathAndQuery);
-            Assert.AreEqual("{\"offer\":\"offer.starter\",\"platform\":\"google\",\"token\":\"starter-token\"}", Last.Body);
+            Assert.AreEqual("{\"offer\":\"offer.starter\",\"product\":\"offer_starter\",\"platform\":\"google\",\"token\":\"starter-token\"}", Last.Body);
             Last.Done(new HttpReply(200, GrantedJson));
             Assert.IsFalse(purchase.CanRetry);
         }
@@ -336,6 +363,76 @@ namespace HypeDomino.Tests.EditMode
             LoadShowcase(ShowcaseJson.Replace(MyAccountToken, OtherAccountToken));
             Assert.AreEqual(sent + 1, api.Requests.Count);
             Assert.IsTrue(purchase.CanRetry);
+        }
+
+        [Test]
+        public void ASignOutTakesAHeldCheckoutReceiptAwayFromTheCheckout()
+        {
+            BuyStarterAndPay();
+            recovery.SignedOut();
+            Assert.IsFalse(purchase.CanRetry);
+            Assert.IsNull(purchase.UnsettledOffer);
+            Assert.AreEqual(1, recovery.Waiting);
+            Assert.IsFalse(purchase.Retry(_ => { }));
+        }
+
+        [Test]
+        public void AReceiptHeldAtSignOutIsNotSentForTheNextAccount()
+        {
+            BuyStarterAndPay();
+            recovery.SignedOut();
+            var sent = api.Requests.Count;
+
+            Assert.IsTrue(recovery.Resume());
+            LoadShowcase(ShowcaseJson.Replace(MyAccountToken, OtherAccountToken));
+            Assert.AreEqual(sent + 1, api.Requests.Count);
+            Assert.AreEqual(1, recovery.Waiting);
+        }
+
+        [Test]
+        public void AReceiptHeldAtSignOutIsSentWhenItsAccountSignsInAgain()
+        {
+            BuyStarterAndPay();
+            recovery.SignedOut();
+
+            Assert.IsTrue(recovery.Resume());
+            LoadShowcase();
+            Assert.AreEqual("/shop/complete", Last.PathAndQuery);
+            Assert.AreEqual("{\"offer\":\"\",\"product\":\"offer_starter\",\"platform\":\"google\",\"token\":\"starter-token\"}", Last.Body);
+            Last.Done(new HttpReply(200, GrantedJson));
+            Assert.AreEqual(0, recovery.Waiting);
+        }
+
+        [Test]
+        public void ACompletionUnansweredAtSignOutIsHeldForItsAccount()
+        {
+            BuyStarterAndPay();
+            Assert.IsTrue(recovery.Resume());
+            LoadShowcase();
+            var inFlight = Last;
+            Assert.IsTrue(purchase.Busy);
+
+            recovery.SignedOut();
+            Assert.IsTrue(purchase.Busy);
+            inFlight.Done(new HttpReply(HttpReply.NoResponse, null));
+            Assert.IsFalse(purchase.CanRetry);
+            Assert.AreEqual(1, recovery.Waiting);
+
+            var sent = api.Requests.Count;
+            Assert.IsTrue(recovery.Resume());
+            LoadShowcase(ShowcaseJson.Replace(MyAccountToken, OtherAccountToken));
+            Assert.AreEqual(sent + 1, api.Requests.Count);
+        }
+
+        [Test]
+        public void AShowcaseAnsweredAfterSignOutIsIgnored()
+        {
+            front.Pay(Mine(StorePlatform.Google, "restored-token", Product));
+            var older = Last;
+            recovery.SignedOut();
+            older.Done(new HttpReply(200, ShowcaseJson));
+            Assert.AreEqual(1, api.Requests.Count);
+            Assert.AreEqual(1, recovery.Waiting);
         }
 
         [Test]

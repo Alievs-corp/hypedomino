@@ -279,6 +279,7 @@ type Catalog struct {
 	FirstPurchase *reward.Bundle `json:"firstPurchase,omitempty"`
 	Chests        ChestRules     `json:"chests,omitzero"`
 	index         map[string]Offer
+	sellers       map[string]string
 }
 
 func (c *Catalog) validateChests() error {
@@ -312,6 +313,7 @@ func Parse(raw []byte, config Config) (*Catalog, error) {
 	}
 	catalog.index = make(map[string]Offer, len(catalog.Offers))
 	sellers := make(map[string]string)
+	catalog.sellers = sellers
 	for _, offer := range catalog.Offers {
 		if err := offer.Validate(); err != nil {
 			return nil, err
@@ -394,6 +396,14 @@ func (c *Catalog) validateRotationOffers(rotation Rotation, section string) erro
 func (c *Catalog) Offer(id string) (Offer, bool) {
 	offer, ok := c.index[id]
 	return offer, ok
+}
+
+func (c *Catalog) Selling(productID string) (Offer, bool) {
+	id, ok := c.sellers[productID]
+	if !ok {
+		return Offer{}, false
+	}
+	return c.Offer(id)
 }
 
 func (c *Catalog) Rotation(period string, periodStart time.Time) (Rotation, bool) {
