@@ -27,7 +27,9 @@ func (clock) After(d time.Duration) <-chan time.Time { return time.After(d) }
 
 type fakes struct {
 	options  room.Options
+	opened   *room.Room
 	openErr  error
+	beginErr error
 	seated   map[string]rules.Seat
 	found    []string
 	requeued []string
@@ -36,6 +38,9 @@ type fakes struct {
 }
 
 func (f *fakes) Begin(ctx context.Context, m matchstore.Started) error {
+	if f.beginErr != nil {
+		return f.beginErr
+	}
 	f.begun = append(f.begun, m)
 	return nil
 }
@@ -50,7 +55,8 @@ func (f *fakes) Open(options room.Options) (*room.Room, error) {
 	if f.openErr != nil {
 		return nil, f.openErr
 	}
-	return room.New(options), nil
+	f.opened = room.New(options)
+	return f.opened, nil
 }
 
 func (f *fakes) Place(id, account string, r *room.Room, seat rules.Seat) error {
