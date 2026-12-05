@@ -33,6 +33,7 @@ namespace HypeDomino.Game
         public static MatchQueue Queue { get; private set; }
         public static MaintenanceScreen Maintenance { get; private set; }
         public static LoginScreen Login { get; private set; }
+        public static AppealForm Appeal { get; private set; }
         public static AccountDeletion Deletion { get; private set; }
         public static LobbyCommands Lobby { get; private set; }
         public static FriendRoom Room { get; private set; }
@@ -110,6 +111,8 @@ namespace HypeDomino.Game
             start = new NetStart(Auth, AppBoot.Flow, Dial, outcome => Debug.LogWarning($"Net resume outcome={outcome}"));
             Deletion = new AccountDeletion(http, identity);
             Login = new LoginScreen(Auth, Deletion, SignInOptions.Current, Dial);
+            Appeal = new AppealForm(new AppealSender(http));
+            Login.Changed += OfferAppeal;
             session.ErrorReceived += OnError;
             Maintenance = new MaintenanceScreen(Dial, () => Time.realtimeSinceStartupAsDouble);
             session.HelloReceived += Maintenance.Read;
@@ -194,6 +197,8 @@ namespace HypeDomino.Game
         {
             if (state == AppState.Login) Recovery.SignedOut();
         }
+
+        static void OfferAppeal() => Appeal.Offer(Login.Appeal);
 
         static void SyncLanguage(ServerHello hello)
         {
