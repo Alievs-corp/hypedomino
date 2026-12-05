@@ -17,8 +17,9 @@ import (
 )
 
 const (
-	UpholdAppealAction = "uphold_appeal"
-	LiftAppealAction   = "lift_appeal"
+	UpholdAppealAction     = "uphold_appeal"
+	LiftAppealAction       = "lift_appeal"
+	LiftPermanentBanAction = "lift_permanent_ban"
 )
 
 type appealsResponse struct {
@@ -37,6 +38,11 @@ type appealState struct {
 	Kind       sanction.Kind `json:"kind"`
 	State      string        `json:"state"`
 	Reversed   bool          `json:"reversed"`
+}
+
+type permanentBanLift struct {
+	State      string `json:"state"`
+	SanctionID int64  `json:"sanction_id"`
 }
 
 func (h *Handler) listAppeals(w http.ResponseWriter, r *http.Request, p principal) {
@@ -115,16 +121,29 @@ func (h *Handler) decideAppeal(decision, action string) authedHandler {
 				}
 			}
 			before := appealState{AccountID: accountID, SanctionID: appealed.ID, Kind: appealed.Kind, State: appeal.StateOpen}
-			return []audit.Entry{{
+			entries := []audit.Entry{{
 				Action: action, Object: audit.Object{Type: rbac.Queues, ID: r.PathValue("id")},
 				Before: marshal(before), After: marshal(state), Reason: note.Reason, Ref: note.Ref,
-			}}, nil
+			}}
+			if state.Reversed && appealed.Kind == sanction.PermanentBan {
+				entries = append(entries, liftedPermanentBan(accountID, appealed.ID, note))
+			}
+			return entries, nil
 		})
 		if err != nil {
 			h.refuse(w, err)
 			return
 		}
 		reply(w, http.StatusOK, state)
+	}
+}
+
+func liftedPermanentBan(accountID string, sanctionID int64, note changeNote) audit.Entry {
+	return audit.Entry{
+		Action: LiftPermanentBanAction, Object: audit.Object{Type: rbac.Players, ID: accountID},
+		Before: marshal(permanentBanLift{State: account.StateBanned, SanctionID: sanctionID}),
+		After:  marshal(permanentBanLift{State: account.StateActive, SanctionID: sanctionID}),
+		Reason: note.Reason, Ref: note.Ref,
 	}
 }
 
