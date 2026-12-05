@@ -4,6 +4,8 @@
 
 import type { GenEnum, GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2";
 import { enumDesc, fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
+import type { IntegrityProof } from "./hello_pb";
+import { file_hypedomino_v1_hello } from "./hello_pb";
 import type { Mode } from "./match_pb";
 import { file_hypedomino_v1_match } from "./match_pb";
 import type { Message } from "@bufbuild/protobuf";
@@ -12,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file hypedomino/v1/training.proto.
  */
 export const file_hypedomino_v1_training: GenFile = /*@__PURE__*/
-  fileDesc("ChxoeXBlZG9taW5vL3YxL3RyYWluaW5nLnByb3RvEg1oeXBlZG9taW5vLnYxImAKE1N0YXJ0VHJhaW5pbmdJbnRlbnQSIQoEbW9kZRgBIAEoDjITLmh5cGVkb21pbm8udjEuTW9kZRImCgVsZXZlbBgCIAEoDjIXLmh5cGVkb21pbm8udjEuQm90TGV2ZWwiiwEKDVRyYWluaW5nU3RhdGUSLwoHcmVmdXNhbBgBIAEoDjIeLmh5cGVkb21pbm8udjEuVHJhaW5pbmdSZWZ1c2FsEiEKBG1vZGUYAiABKA4yEy5oeXBlZG9taW5vLnYxLk1vZGUSJgoFbGV2ZWwYAyABKA4yFy5oeXBlZG9taW5vLnYxLkJvdExldmVsKmMKCEJvdExldmVsEhkKFUJPVF9MRVZFTF9VTlNQRUNJRklFRBAAEhIKDkJPVF9MRVZFTF9FQVNZEAESFAoQQk9UX0xFVkVMX01FRElVTRACEhIKDkJPVF9MRVZFTF9IQVJEEAMq2gEKD1RyYWluaW5nUmVmdXNhbBIgChxUUkFJTklOR19SRUZVU0FMX1VOU1BFQ0lGSUVEEAASIAocVFJBSU5JTkdfUkVGVVNBTF9VTkFWQUlMQUJMRRABEh0KGVRSQUlOSU5HX1JFRlVTQUxfSU5fTUFUQ0gQAhIdChlUUkFJTklOR19SRUZVU0FMX0lOX0xPQkJZEAMSIQodVFJBSU5JTkdfUkVGVVNBTF9JTlZBTElEX01PREUQBBIiCh5UUkFJTklOR19SRUZVU0FMX0lOVkFMSURfTEVWRUwQBULIAQoRY29tLmh5cGVkb21pbm8udjFCDVRyYWluaW5nUHJvdG9QAVpPZ2l0aHViLmNvbS9BbGlldnMtY29ycC9oeXBlZG9taW5vL3NlcnZlci9pbnRlcm5hbC9wYi9oeXBlZG9taW5vL3YxO2h5cGVkb21pbm92MaICA0hYWKoCDUh5cGVkb21pbm8uVjHKAg1IeXBlZG9taW5vXFYx4gIZSHlwZWRvbWlub1xWMVxHUEJNZXRhZGF0YeoCDkh5cGVkb21pbm86OlYxYgZwcm90bzM", [file_hypedomino_v1_match]);
+  fileDesc("ChxoeXBlZG9taW5vL3YxL3RyYWluaW5nLnByb3RvEg1oeXBlZG9taW5vLnYxIpIBChNTdGFydFRyYWluaW5nSW50ZW50EiEKBG1vZGUYASABKA4yEy5oeXBlZG9taW5vLnYxLk1vZGUSJgoFbGV2ZWwYAiABKA4yFy5oeXBlZG9taW5vLnYxLkJvdExldmVsEjAKCWludGVncml0eRgDIAEoCzIdLmh5cGVkb21pbm8udjEuSW50ZWdyaXR5UHJvb2YiiwEKDVRyYWluaW5nU3RhdGUSLwoHcmVmdXNhbBgBIAEoDjIeLmh5cGVkb21pbm8udjEuVHJhaW5pbmdSZWZ1c2FsEiEKBG1vZGUYAiABKA4yEy5oeXBlZG9taW5vLnYxLk1vZGUSJgoFbGV2ZWwYAyABKA4yFy5oeXBlZG9taW5vLnYxLkJvdExldmVsKmMKCEJvdExldmVsEhkKFUJPVF9MRVZFTF9VTlNQRUNJRklFRBAAEhIKDkJPVF9MRVZFTF9FQVNZEAESFAoQQk9UX0xFVkVMX01FRElVTRACEhIKDkJPVF9MRVZFTF9IQVJEEAMqgQIKD1RyYWluaW5nUmVmdXNhbBIgChxUUkFJTklOR19SRUZVU0FMX1VOU1BFQ0lGSUVEEAASIAocVFJBSU5JTkdfUkVGVVNBTF9VTkFWQUlMQUJMRRABEh0KGVRSQUlOSU5HX1JFRlVTQUxfSU5fTUFUQ0gQAhIdChlUUkFJTklOR19SRUZVU0FMX0lOX0xPQkJZEAMSIQodVFJBSU5JTkdfUkVGVVNBTF9JTlZBTElEX01PREUQBBIiCh5UUkFJTklOR19SRUZVU0FMX0lOVkFMSURfTEVWRUwQBRIlCiFUUkFJTklOR19SRUZVU0FMX0lOVEVHUklUWV9GQUlMRUQQBkLIAQoRY29tLmh5cGVkb21pbm8udjFCDVRyYWluaW5nUHJvdG9QAVpPZ2l0aHViLmNvbS9BbGlldnMtY29ycC9oeXBlZG9taW5vL3NlcnZlci9pbnRlcm5hbC9wYi9oeXBlZG9taW5vL3YxO2h5cGVkb21pbm92MaICA0hYWKoCDUh5cGVkb21pbm8uVjHKAg1IeXBlZG9taW5vXFYx4gIZSHlwZWRvbWlub1xWMVxHUEJNZXRhZGF0YeoCDkh5cGVkb21pbm86OlYxYgZwcm90bzM", [file_hypedomino_v1_hello, file_hypedomino_v1_match]);
 
 /**
  * @generated from message hypedomino.v1.StartTrainingIntent
@@ -27,6 +29,11 @@ export type StartTrainingIntent = Message<"hypedomino.v1.StartTrainingIntent"> &
    * @generated from field: hypedomino.v1.BotLevel level = 2;
    */
   level: BotLevel;
+
+  /**
+   * @generated from field: hypedomino.v1.IntegrityProof integrity = 3;
+   */
+  integrity?: IntegrityProof | undefined;
 };
 
 /**
@@ -127,6 +134,11 @@ export enum TrainingRefusal {
    * @generated from enum value: TRAINING_REFUSAL_INVALID_LEVEL = 5;
    */
   INVALID_LEVEL = 5,
+
+  /**
+   * @generated from enum value: TRAINING_REFUSAL_INTEGRITY_FAILED = 6;
+   */
+  INTEGRITY_FAILED = 6,
 }
 
 /**

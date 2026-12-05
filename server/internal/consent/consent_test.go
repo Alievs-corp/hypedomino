@@ -46,3 +46,19 @@ func TestOfReadsEachPurpose(t *testing.T) {
 		t.Fatalf("%+v read wrongly", choices)
 	}
 }
+
+func TestKnownRefusesAVersionThatIsNotAVersion(t *testing.T) {
+	for _, tc := range []struct {
+		first consent.FirstLaunch
+		want  bool
+	}{
+		{consent.FirstLaunch{}, true},
+		{consent.FirstLaunch{PolicyVersion: "2026-12", TermsVersion: "2026-11"}, true},
+		{consent.FirstLaunch{PolicyVersion: "2026 12"}, false},
+		{consent.FirstLaunch{TermsVersion: "-2026"}, false},
+	} {
+		if got := tc.first.Known(); got != tc.want {
+			t.Fatalf("%+v known %t, want %t", tc.first, got, tc.want)
+		}
+	}
+}

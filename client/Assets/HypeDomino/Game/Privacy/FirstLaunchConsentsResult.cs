@@ -18,6 +18,7 @@ namespace HypeDomino.Game.Privacy
         public List<FirstLaunchChoice> choices;
         public string policyVersion;
         public string appVersion;
+        public string source;
 
         public string ToJson() => JsonUtility.ToJson(this);
     }
@@ -27,6 +28,7 @@ namespace HypeDomino.Game.Privacy
     {
         public bool analytics;
         public bool diagnostics;
+        public string policyVersion;
 
         public static ConsentChoicesReply FromJson(string json) => JsonUtility.FromJson<ConsentChoicesReply>(json);
     }

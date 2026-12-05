@@ -116,7 +116,7 @@ namespace HypeDomino.Game.Screens
             return row;
         }
 
-        static SettingToggleRow Toggle(Transform list, ScreenHost host, string labelKey)
+        internal static SettingToggleRow Toggle(Transform list, ScreenHost host, string labelKey)
         {
             var toggle = PlainUi.Toggle(Setting(list, host, labelKey));
             var row = toggle.gameObject.AddComponent<SettingToggleRow>();

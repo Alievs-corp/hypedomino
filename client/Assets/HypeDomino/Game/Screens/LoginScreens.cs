@@ -15,6 +15,12 @@ namespace HypeDomino.Game.Screens
             var deletionPending = PlainUi.Column(column);
             var cancelDeletion = PlainUi.Button(deletionPending.transform, "ui.plain.login.cancel_deletion", host.Strings);
             screen.gameObject.AddComponent<LoginScreenView>().Configure(google, apple, message, deletionPending, cancelDeletion);
+            var appeal = PlainUi.Column(column);
+            PlainUi.Text(appeal.transform, TokenTextStyle.Body, "ui.plain.login.appeal_prompt", host.Strings);
+            var appealText = PlainUi.Input(appeal.transform);
+            var appealSend = PlainUi.Button(appeal.transform, "ui.plain.login.appeal_send", host.Strings);
+            var appealMessage = PlainUi.Text(appeal.transform, TokenTextStyle.Body);
+            screen.gameObject.AddComponent<AppealFormView>().Configure(appeal, appealText, appealSend, appealMessage);
             return screen;
         }
     }

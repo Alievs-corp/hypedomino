@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { badFields, clearsPolicyVersion, configFromFields, fieldsFromConfig, maxLinkLength, parseAges, validLink } from "./config.ts";
+import { badFields, clearsPolicyVersion, configFromFields, fieldsFromConfig, maxEditorialVersions, maxLinkLength, parseAges, parseVersionList, validLink } from "./config.ts";
 
 test("an empty field leaves its key out of the snapshot", () => {
   const fields = fieldsFromConfig({ PrivacyPolicyVersion: "2026-11-01", ConsentRecordRetentionYears: 5 });
-  assert.deepEqual(fields, { PrivacyPolicyVersion: "2026-11-01", TermsVersion: "", PrivacyPolicyUrl: "", TermsOfUseUrl: "", ConsentRecordRetentionYears: "5", MinAccountAgeByCountry: "" });
+  assert.deepEqual(fields, { PrivacyPolicyVersion: "2026-11-01", TermsVersion: "", PrivacyPolicyUrl: "", TermsOfUseUrl: "", ConsentRecordRetentionYears: "5", MinAccountAgeByCountry: "", PrivacyPolicyEditorialOf: "" });
   assert.deepEqual(configFromFields(fields), { PrivacyPolicyVersion: "2026-11-01", ConsentRecordRetentionYears: 5 });
   assert.deepEqual(configFromFields(fieldsFromConfig(null)), {});
 });
@@ -72,4 +72,18 @@ test("only clearing a published privacy policy version stops consent recording",
   assert.equal(clearsPolicyVersion(published, { PrivacyPolicyVersion: "2026-12-01" }), false);
   assert.equal(clearsPolicyVersion({ TermsVersion: "2026-10-01" }, {}), false);
   assert.equal(clearsPolicyVersion(null, {}), false);
+});
+
+test("the editorial versions are a comma separated list of versions", () => {
+  const config = { PrivacyPolicyVersion: "2026-12-01", PrivacyPolicyEditorialOf: ["2026-11-01", "2026-11-15"] };
+  const fields = fieldsFromConfig(config);
+  assert.equal(fields.PrivacyPolicyEditorialOf, "2026-11-01, 2026-11-15");
+  assert.deepEqual(configFromFields(fields), config);
+  assert.deepEqual(fieldsFromConfig({ PrivacyPolicyEditorialOf: [] }).PrivacyPolicyEditorialOf, "");
+  assert.deepEqual(parseVersionList("v1,v2"), ["v1", "v2"]);
+  assert.deepEqual(parseVersionList(Array(maxEditorialVersions).fill("v").join(",")), Array(maxEditorialVersions).fill("v"));
+  for (const text of ["v1,,v2", "v1, two words", ",v1", Array(maxEditorialVersions + 1).fill("v").join(",")]) {
+    assert.equal(parseVersionList(text), null, text);
+    assert.deepEqual(badFields({ ...fieldsFromConfig(null), PrivacyPolicyEditorialOf: text }), ["PrivacyPolicyEditorialOf"], text);
+  }
 });
