@@ -6,9 +6,12 @@ export type Track = "free" | "premium";
 
 export type Curve = { levels: number; xpBase: number; xpStep: number; xpMax: number };
 
+export type Products = { premium: string; premiumPlus: string };
+
 export type Season = {
   id: string;
   nameKey?: string;
+  products?: Products;
   start: string;
   end: string;
   curve: Curve;
@@ -190,6 +193,35 @@ export function rankedWindow(config: PassConfig, ranked: readonly Window[], now:
   return free ? { start: free.start, end: free.end } : null;
 }
 
+const productId = /^[a-z0-9_]+$/;
+
+export function withProducts(season: Season, products: Products): Season {
+  const { products: _previous, ...rest } = season;
+  const premium = products.premium.trim();
+  const premiumPlus = products.premiumPlus.trim();
+  return premium || premiumPlus ? { ...rest, products: { premium, premiumPlus } } : rest;
+}
+
+export function productsFrozen(published: Season | undefined, state: SeasonState): boolean {
+  return state !== "planned" && Boolean(published?.products);
+}
+
+function productsValid(products: Products | undefined): boolean {
+  if (!products) {
+    return false;
+  }
+  return productId.test(products.premium) && productId.test(products.premiumPlus) && products.premium !== products.premiumPlus;
+}
+
+function productList(season: Season): string[] {
+  return [season.products?.premium ?? "", season.products?.premiumPlus ?? ""].filter((product) => product !== "");
+}
+
+function productsTaken(config: PassConfig, season: Season): boolean {
+  const own = productList(season);
+  return config.seasons.some((other) => other.id !== season.id && productList(other).some((product) => own.includes(product)));
+}
+
 export function passTextKeys(config: PassConfig): string[] {
   return config.seasons.flatMap((season) => (season.nameKey?.trim() ? [season.nameKey.trim()] : []));
 }
@@ -198,6 +230,8 @@ export function seasonIssues(config: PassConfig, season: Season): MessageKey[] {
   const found: MessageKey[] = [];
   const { levels, xpBase, xpStep, xpMax } = season.curve;
   if (!season.nameKey?.trim()) found.push("pass.issue.name_key");
+  if (!productsValid(season.products)) found.push("pass.issue.products");
+  if (productsTaken(config, season)) found.push("pass.issue.product_taken");
   if (!(Date.parse(season.end) > Date.parse(season.start))) found.push("pass.issue.window");
   if (config.seasons.some((other) => other.id !== season.id && overlaps(other, season))) found.push("pass.issue.overlap");
   if (![levels, xpBase, xpStep, xpMax].every((value) => Number.isInteger(value) && value >= 1)) found.push("pass.issue.curve");

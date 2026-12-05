@@ -31,8 +31,6 @@ const (
 	KindPassLevels = "pass_levels"
 	KindChest      = "chest"
 
-	ProductPassPremiumPlus = "pass_premium_plus"
-
 	SectionFeatured = "featured"
 	SectionDaily    = "daily_rotation"
 	SectionWeekly   = "weekly_rotation"

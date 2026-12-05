@@ -45,6 +45,7 @@ type fakeAppStore struct {
 	key       *ecdsa.PublicKey
 	mu        sync.Mutex
 	purchases map[string]string
+	states    map[string]string
 	manual    map[string]map[string]string
 	failures  map[string][]int
 	posts     []map[string]any
@@ -64,7 +65,7 @@ func newFakeAppStore(t *testing.T) (*fakeAppStore, *Apple) {
 	if err := os.WriteFile(file, pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: der}), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	store := &fakeAppStore{t: t, key: &key.PublicKey, purchases: map[string]string{"crystals_tier1": "iap-1", "pass_premium": "iap-2"}, failures: map[string][]int{},
+	store := &fakeAppStore{t: t, key: &key.PublicKey, purchases: map[string]string{"crystals_tier1": "iap-1", "pass_premium": "iap-2"}, states: map[string]string{"crystals_tier1": "APPROVED", "pass_premium": "READY_TO_SUBMIT"}, failures: map[string][]int{},
 		manual: map[string]map[string]string{
 			"iap-1": {"USA": "USA-99", "AZE": "AZE-59", "RUS": "RUS-99"},
 			"iap-2": {"USA": "USA-499"},
@@ -180,7 +181,7 @@ func (s *fakeAppStore) findPurchase(w http.ResponseWriter, r *http.Request) {
 	product := r.URL.Query().Get("filter[productId]")
 	data := []map[string]any{}
 	if id, found := s.purchases[product]; found && r.PathValue("app") == testApp {
-		data = append(data, map[string]any{"type": "inAppPurchases", "id": id, "attributes": map[string]any{"productId": product, "name": product}})
+		data = append(data, map[string]any{"type": "inAppPurchases", "id": id, "attributes": map[string]any{"productId": product, "name": product, "state": s.states[product]}})
 	}
 	answer(w, data, nil)
 }
@@ -401,5 +402,24 @@ func TestAnAppStoreKeyMustBeAP256PrivateKey(t *testing.T) {
 	}
 	if _, err := NewApple(AppleConfig{IssuerID: testIssuer, KeyID: testKeyID, AppID: testApp}); err == nil {
 		t.Fatal("a missing key was accepted")
+	}
+}
+
+func TestAnAppStoreProductIsActiveOnlyWhenApproved(t *testing.T) {
+	store, apple := newFakeAppStore(t)
+	store.failures["GET /v1/apps/"+testApp+"/inAppPurchasesV2"] = []int{502, 502, 502, 502}
+	cases := []struct {
+		product string
+		status  string
+	}{
+		{"crystals_tier1", StatusError},
+		{"crystals_tier1", StatusActive},
+		{"pass_premium", StatusInactive},
+		{"offer_starter", StatusNotInStore},
+	}
+	for _, c := range cases {
+		if got := apple.Status(context.Background(), c.product); got.Status != c.status {
+			t.Fatalf("%s: %+v, want %s", c.product, got, c.status)
+		}
 	}
 }

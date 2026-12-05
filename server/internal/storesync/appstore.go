@@ -143,6 +143,7 @@ type resource struct {
 	ID         string `json:"id"`
 	Attributes struct {
 		ProductID     string  `json:"productId"`
+		State         string  `json:"state"`
 		CustomerPrice string  `json:"customerPrice"`
 		Currency      string  `json:"currency"`
 		EndDate       *string `json:"endDate"`
@@ -199,11 +200,23 @@ func (a *Apple) Sync(ctx context.Context, targets []storeprice.Target, write boo
 	return rows
 }
 
+func (a *Apple) Status(ctx context.Context, product string) ProductStatus {
+	found, err := a.purchase(ctx, product)
+	switch {
+	case err != nil:
+		return ProductStatus{Status: StatusError, Detail: err.Error()}
+	case found.ID == "":
+		return ProductStatus{Status: StatusNotInStore, Detail: "in-app purchase not found"}
+	}
+	return stateStatus(found.Attributes.State, appleActive)
+}
+
 func (a *Apple) syncProduct(ctx context.Context, product string, targets []storeprice.Target, write bool) []Row {
-	purchase, err := a.purchase(ctx, product)
+	found, err := a.purchase(ctx, product)
 	if err != nil {
 		return rowsFor(targets, StatusError, err.Error())
 	}
+	purchase := found.ID
 	if purchase == "" {
 		return rowsFor(targets, StatusNotInStore, "in-app purchase not found")
 	}
@@ -267,18 +280,18 @@ func appleRow(target storeprice.Target, current map[string]applePoint, wanted eq
 	return row
 }
 
-func (a *Apple) purchase(ctx context.Context, product string) (string, error) {
+func (a *Apple) purchase(ctx context.Context, product string) (resource, error) {
 	query := url.Values{"filter[productId]": {product}, "limit": {"200"}}
 	found, _, err := a.list(ctx, a.endpoint+"/v1/apps/"+url.PathEscape(a.app)+"/inAppPurchasesV2?"+query.Encode())
 	if err != nil {
-		return "", err
+		return resource{}, err
 	}
 	for _, item := range found {
 		if item.Attributes.ProductID == product {
-			return item.ID, nil
+			return item, nil
 		}
 	}
-	return "", nil
+	return resource{}, nil
 }
 
 func (a *Apple) schedule(ctx context.Context, purchase string) (schedule, error) {

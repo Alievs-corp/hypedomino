@@ -23,6 +23,13 @@ const (
 	StatusWritten    = "written"
 	StatusFailed     = "failed"
 
+	StatusActive        = "active"
+	StatusInactive      = "inactive"
+	StatusNotConfigured = "not_configured"
+
+	googleActive = "active"
+	appleActive  = "APPROVED"
+
 	DefaultPause = 500 * time.Millisecond
 	attempts     = 4
 	maxBody      = 4 << 20
@@ -52,8 +59,14 @@ type Report struct {
 	Counts     map[string]int `json:"counts"`
 }
 
+type ProductStatus struct {
+	Status string `json:"status"`
+	Detail string `json:"detail,omitempty"`
+}
+
 type Syncer interface {
 	Sync(ctx context.Context, targets []storeprice.Target, write bool) []Row
+	Status(ctx context.Context, product string) ProductStatus
 }
 
 type Stores struct {
@@ -77,6 +90,28 @@ func (s Stores) Run(ctx context.Context, targets []storeprice.Target, write bool
 		reports = append(reports, report)
 	}
 	return reports
+}
+
+func (s Stores) ProductStatus(ctx context.Context, products []string) map[string]map[string]ProductStatus {
+	statuses := make(map[string]map[string]ProductStatus, len(products))
+	for _, product := range products {
+		statuses[product] = map[string]ProductStatus{GooglePlay: statusIn(ctx, s.GooglePlay, product), AppStore: statusIn(ctx, s.AppStore, product)}
+	}
+	return statuses
+}
+
+func statusIn(ctx context.Context, syncer Syncer, product string) ProductStatus {
+	if syncer == nil {
+		return ProductStatus{Status: StatusNotConfigured}
+	}
+	return syncer.Status(ctx, product)
+}
+
+func stateStatus(state, active string) ProductStatus {
+	if state == active {
+		return ProductStatus{Status: StatusActive}
+	}
+	return ProductStatus{Status: StatusInactive, Detail: "store state " + state}
 }
 
 func withoutRussia(targets []storeprice.Target) []storeprice.Target {

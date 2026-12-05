@@ -4,12 +4,17 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"os"
 	"slices"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/Alievs-corp/hypedomino/server/internal/adminapi"
+	"github.com/Alievs-corp/hypedomino/server/internal/pass"
 	"github.com/Alievs-corp/hypedomino/server/internal/rbac"
+	"github.com/Alievs-corp/hypedomino/server/internal/snapshot"
+	"github.com/Alievs-corp/hypedomino/server/internal/storesync"
 )
 
 const gatePath = "/admin/content-gate/reports"
@@ -178,5 +183,35 @@ func TestTheContentGateReadsTheLaunchRolesOfPromoTemplates(t *testing.T) {
 	want := []string{"the welcome template grants exactly one cosmetic", "no template has the creator role", "no template has the compensation role"}
 	if check["result"] != "fail" || !slices.Equal(details, want) {
 		t.Fatalf("templates %v", check)
+	}
+}
+
+func TestTheContentGateReadsTheStoreStatusOfTheLaunchSeasonProducts(t *testing.T) {
+	play := &fakeStore{pushed: map[string]bool{}, active: map[string]bool{"pass_premium": true}}
+	a := newAPIWith(t, func(config *adminapi.Config) { config.Stores = storesync.Stores{GooglePlay: play} })
+	raw, err := os.ReadFile("../../../docs/pass/examples/pass.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := snapshot.Publish(context.Background(), a.pool, pass.Domain, raw); err != nil {
+		t.Fatal(err)
+	}
+	status, body := a.call("POST", gatePath, a.signIn("ayla"), launchAt)
+	expect(t, status, body, http.StatusCreated, "")
+	var details []string
+	for _, failure := range gateCheck(t, body["report"].(map[string]any), "CG-10")["failures"].([]any) {
+		if found := failure.(map[string]any); found["rule"] == "PS-4" {
+			details = append(details, found["object"].(string)+" "+found["detail"].(string))
+		}
+	}
+	want := []string{
+		`pass_premium the shop domain is not published`,
+		`pass_premium app_store storeStatus "not_configured"`,
+		`pass_premium_plus the shop domain is not published`,
+		`pass_premium_plus google_play storeStatus "not_in_store"`,
+		`pass_premium_plus app_store storeStatus "not_configured"`,
+	}
+	if !slices.Equal(details, want) {
+		t.Fatalf("PS-4 failures %q", details)
 	}
 }

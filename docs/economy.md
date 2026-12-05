@@ -257,7 +257,9 @@ Products `crystals_tier1` to `crystals_tier5`. USD prices `CrystalPackUsd` (0.99
 
 - `pass_premium`, `PassPremiumUsd` (4.99): unlocks the premium track of the current pass season.
 - `pass_premium_plus`, `PassPremiumPlusUsd` (9.99): the premium track plus `PassPremiumPlusLevels` (20) levels.
-- The server binds the product to the pass season active at the store's purchase time. A second premium purchase in the same season is rejected before the store flow starts (#125). Premium rewards of levels already reached unlock at once (`docs/pass-missions-medals.md` 2.5).
+- Each pass season lists its own two store products in `products` (`premium` and `premiumPlus`, `docs/admin.md` 5.7; owner decision 2026-12-05 on #852, item 11). Season 1 sells `pass_premium` and `pass_premium_plus`; a later season names its own pair, created in both store consoles first and sold by its own `pass` offers (`docs/admin.md` 5.6), since a product id is bound to one season only. A new pair is added to the regional price table by pull request, as 7.4 requires for every new real-money product.
+- The server binds a purchase to the season whose `products` lists the purchased product, never by purchase time: the grant, a refund and a refund reversal all find the season that way, and `premiumPlus` is the product that adds the levels. A purchase of a product no season lists is not granted (409 `pass.no_season`). A pass offer whose product is not one of the active season's products is not offered. A second premium purchase in the same season is rejected before the store flow starts (#125). Premium rewards of levels already reached unlock at once (`docs/pass-missions-medals.md` 2.5).
+- Implemented in `server/internal/pass` (`Season.Products`, `Snapshot.Selling`), `server/internal/purchase` (`grantPass`, `revokePass`) and `server/internal/shop` (#1030).
 
 ### 7.3 Starter and first-purchase offers
 
