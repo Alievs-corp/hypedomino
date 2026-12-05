@@ -246,3 +246,22 @@ func TestPlayPricesAreShownAsDecimalAmounts(t *testing.T) {
 		}
 	}
 }
+
+func TestAPlayProductIsActiveOnlyWithTheActiveStatus(t *testing.T) {
+	play, google := newFakePlay(t)
+	play.failures["get offer_starter"] = []int{502, 502, 502, 502}
+	cases := []struct {
+		product string
+		status  string
+	}{
+		{"crystals_tier1", StatusActive},
+		{"pass_premium", StatusInactive},
+		{"pass_premium_plus", StatusNotInStore},
+		{"offer_starter", StatusError},
+	}
+	for _, c := range cases {
+		if got := google.Status(context.Background(), c.product); got.Status != c.status {
+			t.Fatalf("%s: %+v, want %s", c.product, got, c.status)
+		}
+	}
+}

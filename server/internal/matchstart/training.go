@@ -59,18 +59,18 @@ func (t *Trainer) start(ctx context.Context, account, session string, mode rules
 	seed := t.random.Uint64()
 	begun := started(match, roster, seed, t.clock.Now())
 	begun.Kind = matchstore.KindTraining
-	if err := t.archive.Begin(ctx, begun); err != nil {
-		return err
-	}
 	options := room.Options{Kind: room.KindTraining, MatchID: begun.ID, Mode: mode, Config: rules.DefaultConfig(), Bot: bot.DefaultConfig(), BotLevel: level, Seed: seed, Clock: t.clock, Roster: roster, ReconnectGrace: t.grace}
 	chooseTable(&options, t.tables)
 	r, err := t.rooms.Open(options)
 	if err != nil {
-		t.finish(matchstore.FinishedFrom(begun, replay.Record{}, t.clock.Now()))
+		return err
+	}
+	player := match.Seats[0].Seat
+	if err := t.archive.Begin(ctx, begun); err != nil {
+		r.Leave(player)
 		return err
 	}
 	go t.archived(r, begun)
-	player := match.Seats[0].Seat
 	if err := t.seats.Place(session, account, r, player); err != nil {
 		r.Leave(player)
 		return err

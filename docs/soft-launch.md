@@ -85,14 +85,14 @@ Mitigate first with the fastest step that stops the harm, in this order (`docs/l
 
 | KPI | Definition | Where | Population | State |
 |---|---|---|---|---|
-| Completed matches per day | Ended, not cancelled matches per economy day of their end and mode | Admin `/analytics/kpis` (`GET /admin/analytics/kpis`) | All players | Computed |
+| Completed matches per day | Ended, not cancelled matches other than training per economy day of their end and mode | Admin `/analytics/kpis` (`GET /admin/analytics/kpis`) | All players | Computed |
 | New players per day and week | Size of the daily and weekly cohort: accounts with their first `app_open`, under any of their analytics ids, in that economy day or week (`docs/analytics.md` 5) | Same | Players with `analytics` consent | Computed |
 | D1 retention | Share of a daily or weekly cohort with an `app_open` on day 1 | Same | Players with `analytics` consent | Computed |
 | D7 retention | Same, on day 7 | Same | Players with `analytics` consent | Computed |
 | Funnel per weekly cohort | Install, login, first finished match (ranked, casual or friend room, never cancelled or training) and purchase per weekly cohort, each step within the funnel window (default 7 days) of the account's first `app_open`, with the share of the step before (`docs/analytics.md` 5, GN-14) | Same | Players with `analytics` consent | Computed |
 | Daily active accounts | Accounts with at least one authenticated request, a session refresh included, in that economy day (`docs/analytics.md` 5) | Admin `/analytics/kpis` (`GET /admin/analytics/kpis`) | All players | Computed |
 | Matches per active player per day | Completed matches divided by daily active accounts, per mode and in total | Same | All players | Computed |
-| ARPDAU | Revenue per daily active account | Not computed | All players | Waits on the revenue price source decision (#852, #147): purchase records keep no price or currency (`docs/analytics.md` section 3) |
+| ARPDAU | Revenue per daily active account, per currency without conversion, from the store price on the verified receipt, net of refunds | Admin `/analytics/kpis` (`GET /admin/analytics/kpis`) | All players | Computed (#1027, `docs/analytics.md` 5); purchases recorded before the price was read are not counted |
 | Crash-free sessions and users | Sessions or users without a fatal error, per platform and app version | Sentry release health (#182) | Players with `diagnostics` consent | Needs owner input OI-6 |
 | Android vitals | Crash rate and ANR rate | Play Console | Devices sharing usage data with Google | Available at T-0 |
 | Move round-trip p99 | `move_roundtrip_seconds` | Server `/metrics` (#28) | All matches | Computed; dashboards need OI-7 |
@@ -129,7 +129,7 @@ Set by the owner from the first two weeks of soft launch data (`docs/live-ops-90
 | D1 retention, weekly cohort | `<SL-4a>` | `<SL-5a>` |
 | D7 retention, weekly cohort | `<SL-4b>` | `<SL-5b>` |
 | Completed matches per day and per active player | `<SL-4c>` | `<SL-5c>` |
-| ARPDAU, once the price source is decided | `<SL-4d>` | `<SL-5d>` |
+| ARPDAU | `<SL-4d>` | `<SL-5d>` |
 
 ### 5.4 Decision rules
 
@@ -167,7 +167,7 @@ The analyst prepares it once per economy week (Monday 00:00 UTC to Monday 00:00 
 | Week | Economy week, phase (section 3), soft launch countries, builds in use and their share |
 | Gates | G-1 to G-7 with value, threshold and state, week over week |
 | Engagement | New players per week, D1 and D7 per weekly cohort with cohort sizes, the funnel per weekly cohort (install, login, first match, purchase with step-to-step shares), daily active accounts, completed matches per day and mode and per active account |
-| Revenue | ARPDAU once computable; until then "waits on #852" |
+| Revenue | Revenue and ARPDAU per currency, week over week |
 | Economy | Sink ratio, median balance, account daily earn alerts |
 | Stability detail | Top crash groups, vitals, incidents of the week |
 | Feedback | Ticket themes, store review themes |
@@ -180,7 +180,6 @@ The analyst prepares it once per economy week (Monday 00:00 UTC to Monday 00:00 
 
 | Item | Needed for | Owner of the work |
 |---|---|---|
-| Revenue price source | ARPDAU | Owner decision on #852 (#147), then #147 |
 | Match completion metric | G-4 | #28, #50 |
 | Crash reporting account | G-1 | Owner input OI-6 |
 | Dashboards, alert thresholds | G-3, step 5 | Owner inputs OI-7, OI-8 |

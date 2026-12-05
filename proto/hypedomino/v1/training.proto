@@ -2,6 +2,7 @@ syntax = "proto3";
 
 package hypedomino.v1;
 
+import "hypedomino/v1/hello.proto";
 import "hypedomino/v1/match.proto";
 
 enum BotLevel {
@@ -18,11 +19,13 @@ enum TrainingRefusal {
   TRAINING_REFUSAL_IN_LOBBY = 3;
   TRAINING_REFUSAL_INVALID_MODE = 4;
   TRAINING_REFUSAL_INVALID_LEVEL = 5;
+  TRAINING_REFUSAL_INTEGRITY_FAILED = 6;
 }
 
 message StartTrainingIntent {
   Mode mode = 1;
   BotLevel level = 2;
+  IntegrityProof integrity = 3;
 }
 
 message TrainingState {

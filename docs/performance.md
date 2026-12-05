@@ -227,7 +227,7 @@ Not affected and why:
 
 ### 6.3 Network
 
-- One WebSocket per session carries the queue and the match; a reconnect resumes the same seat (`proto/README.md`). Frames above `HD_COMPRESSION_THRESHOLD` (256 bytes) are compressed. Client frames are capped by `MaxFrameBytes` (1 KiB) and the hello by `MaxHelloBytes` (8 KiB).
+- One WebSocket per session carries the queue and the match; a reconnect resumes the same seat (`proto/README.md`). Frames above `HD_COMPRESSION_THRESHOLD` (256 bytes) are compressed. Client frames are capped by `MaxFrameBytes` (1 KiB) and the hello, `JoinQueueIntent` and `StartTrainingIntent` by `MaxHelloBytes` (8 KiB).
 - `MatchView` is the whole visible state of a seat. The roster and table never change in a match and go only in the first view of a connection: with a full roster they were about 75% of the bytes (2v2 seed 1: 201,785 bytes per seat before, 37,797 after). Measured after the change, before compression: 1v1 30,824 to 45,050 bytes per seat, 2v2 28,788 to 37,797. A finer delta of the play state is not needed for the budget.
 - Weak network (3G) behavior is a device run with the client and is not covered here.
 - The client's `ClientWebSocket` does not offer permessage-deflate, so no frame is compressed today whatever the threshold; the load bot does not offer it either, so the load runs match the client.

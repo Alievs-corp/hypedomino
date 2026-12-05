@@ -2,6 +2,7 @@ import { adminApi } from "@/admin/api";
 import { canView } from "@/admin/navigation";
 import { currentAdmin } from "@/admin/session";
 import {
+  fromMicros,
   funnelSteps,
   kpisCsv,
   kpisCsvFileName,
@@ -13,12 +14,14 @@ import {
   reportFunnelDays,
   reportWeeks,
   retentionPercent,
+  revenueOn,
   totalMatches,
   type ActiveDay,
   type Cohort,
   type Funnel,
   type KpiReport,
   type Retention,
+  type RevenueDay,
 } from "@/analytics/kpis";
 import { serverTranslator } from "@/i18n/server";
 import type { Translate } from "@/i18n/translate";
@@ -69,6 +72,7 @@ export default async function KpisPage({ searchParams }: { searchParams: Promise
       <Funnels t={t} report={report} />
       <Matches t={t} report={report} />
       <ActiveAccounts t={t} report={report} />
+      <Revenue t={t} report={report} />
       <Cohorts t={t} title={t("kpis.daily_cohorts")} cohorts={report.dailyCohorts} />
       <a
         href={`data:text/csv;charset=utf-8,${encodeURIComponent(kpisCsv(report))}`}
@@ -101,6 +105,8 @@ function Cards({ t, report }: { t: Translate; report: KpiReport }) {
       <Card title={t("kpis.card.installs")} value={lastCohort ? t.number(lastCohort.size) : "–"} detail={lastCohort?.start ?? ""} />
       <RetentionCard t={t} title={t("kpis.card.d1")} retention={latestRetention(report.dailyCohorts, "d1")} />
       <RetentionCard t={t} title={t("kpis.card.d7")} retention={latestRetention(report.dailyCohorts, "d7")} />
+      <Card title={t("kpis.card.revenue")} value={perCurrency(t, revenueOn(report.revenue, lastActive?.day), (entry) => entry.amountMicros)} detail={lastActive?.day ?? ""} />
+      <Card title={t("kpis.card.arpdau")} value={perCurrency(t, revenueOn(report.revenue, lastActive?.day), (entry) => entry.arpdauMicros)} detail={lastActive?.day ?? ""} />
     </section>
   );
 }
@@ -264,6 +270,48 @@ function ActiveAccounts({ t, report }: { t: Translate; report: KpiReport }) {
       </table>
     </section>
   );
+}
+
+function Revenue({ t, report }: { t: Translate; report: KpiReport }) {
+  return (
+    <section className="flex flex-col gap-2">
+      <h2 className="text-lg font-semibold">{t("kpis.revenue")}</h2>
+      <p className="text-sm text-text-secondary">{t("kpis.revenue_explain")}</p>
+      <table className="w-full text-left text-sm">
+        <thead className="text-text-muted">
+          <tr>
+            <th className="py-2">{t("analytics.day")}</th>
+            <th className="py-2">{t("kpis.revenue.currency")}</th>
+            <th className="py-2">{t("kpis.revenue.purchases")}</th>
+            <th className="py-2">{t("kpis.revenue.amount")}</th>
+            <th className="py-2">ARPDAU</th>
+          </tr>
+        </thead>
+        <tbody>
+          {report.revenue.map((entry) => (
+            <tr key={`${entry.day}-${entry.currency}`}>
+              <td className="py-1 font-mono">{entry.day}</td>
+              <td className="py-1 font-mono">{entry.currency}</td>
+              <td className="py-1">{t.number(entry.purchases)}</td>
+              <td className="py-1">{money(t, entry.amountMicros)}</td>
+              <td className="py-1">{money(t, entry.arpdauMicros)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
+function perCurrency(t: Translate, revenue: RevenueDay[], micros: (entry: RevenueDay) => number | null): string {
+  if (revenue.length === 0) {
+    return "–";
+  }
+  return revenue.map((entry) => `${money(t, micros(entry))} ${entry.currency}`).join(" · ");
+}
+
+function money(t: Translate, micros: number | null): string {
+  return micros === null ? "–" : t.number(fromMicros(micros));
 }
 
 function perAccount(t: Translate, active: ActiveDay | undefined, mode: string): string {

@@ -89,7 +89,7 @@ The pass season whose window contains `launchAt`.
 | PS-1 | Published in the active `progression` domain; PV-1 to PV-10 pass when run again | `docs/pass-missions-medals.md` 9.1 |
 | PS-2 | Window equals the window of ranked season 1 (3.5) | `docs/pass-missions-medals.md` 2.1, OQ-2 |
 | PS-3 | Every level 1 to `PassLevels` has a premium bundle; every cosmetic on either track is ready (3.1) | `docs/pass-missions-medals.md` 2.4 |
-| PS-4 | `pass_premium` and `pass_premium_plus` are bound to the season and their `storeStatus` is active in both stores | `docs/admin.md` 5.6, 5.7 |
+| PS-4 | The season's `products` name its `premium` and `premiumPlus` store products; each is sold by a `pass` offer of the published shop and its `storeStatus` is `active` in both Google Play and the App Store | `docs/admin.md` 5.6, 5.7, `docs/economy.md` 7.2 |
 | PS-5 | `nameKey` set and in four languages | `docs/admin.md` 5.7 |
 
 ### 3.5 Ranked season 1
@@ -141,6 +141,7 @@ Admin screen A-41 (`docs/admin.md` section 10). Computed by the admin API from p
 | Promo templates | Promo code records (not snapshot content, `docs/admin.md` 3.1) at run time |
 | Promo campaigns | The campaign ids of every promo code and template at run time, for V-15 of `promo` sources |
 | `PromoCoinsApprovalThreshold` | The admin API's promo config (`HD_PROMO_COINS_APPROVAL_THRESHOLD`), for PT-1 |
+| Store status | `storeStatus` of the launch pass season's two products, read from both store APIs at run time with the store push credentials (`docs/admin.md` 5.6), for PS-4. A store without credentials answers `not_configured`, which fails PS-4 |
 | Thresholds | Section 5 keys of the active snapshot and their repo defaults |
 
 ### 4.2 Checks
@@ -186,9 +187,8 @@ Rules whose data the server does not hold yet. The report lists them under each 
 | CR-5 (animation part) | Only the static slot has an upload with server checks (`docs/admin.md` 5.2); animation and table layer files have none, so only the static upload is checked | Same as CR-4 | Owner acceptance of the `anim` and `layer/<name>` format of ADR 0012 and the atlas and frame limits O-5 and O-6 of `docs/asset-workflow.md`, then those upload slots and their checks |
 | CR-2 (V-15 of `event` sources) | Live events are not modelled, so an `event` source is not resolved to a published event. Listed only on the checks that count or grant an item with an `event` source; every other source type is resolved (3.1) | CG-2 to CG-8, and bundles granting such an item | The live event object of `docs/admin.md` 5.13 built (#146): its config domain, its publish rules and what "published" means for an event |
 | MR-3 (event part) | Live events are not modelled, so an event mission's event is not checked for being published; the mission itself is checked to be `live` | CG-7, CG-8, and bundles granting medals | Same as the row above |
-| PS-4 | Store products carry no season binding and no store status | CG-10 | A decision whether the season binding is a stored field of the pass season (`products`, `docs/admin.md` 5.7) or the purchase-time binding of `docs/economy.md` 7.2, which needs no data; and a store product record with `storeStatus` read from both stores (`docs/admin.md` 5.6): which store API call and which store states count as active |
 
-Without `HD_PROMO_KEY` the admin API cannot read promo templates, so CG-12 fails with PT-1.
+Without `HD_PROMO_KEY` the admin API cannot read promo templates, so CG-12 fails with PT-1. Without the Google Play or App Store credentials of the store push (`HD_PLAY_*`, `HD_ASC_*`) the admin API cannot read `storeStatus`, so CG-10 fails with PS-4.
 
 ## 5. Config
 
@@ -212,6 +212,7 @@ Used here and defined elsewhere: `DailyMissionSlots`, `WeeklyMissionSlots`, `Dai
 - Built in #198. `contentgate.Run` re-runs the publish validators of `docs/admin.md` 3.3 on the published snapshots rather than a second copy of the rules: `cosmetics.ParseManifest` and `cosmetics.ValidateManifest` per item, `medal.Parse`, `mission.Parse`, `pass.Parse`, `rating.Parse`, `shop.Parse` and the `CheckSources` of missions, pass, ranking and shop. It reads the static uploads that passed their checks (#135), the active string bundles of the `localization` domain, the ranked seasons, the promo templates and the campaign ids of every promo code and template. It builds on #134 (roles, audit), #136 and #137 (catalogue), #140, #141, #142, #143, #145.
 - Its tests: for each CG check a seeded production-like catalogue that fails it by one missing condition, and one complete catalogue that fails no check (`server/internal/contentgate`); a lowered threshold gives `red`; a publish after a run makes the run stale; run, view, history, export, audit and the role matrix through the admin API (`server/internal/adminapi`).
 - Made checkable in #198 after the first report: the medal `culturalReview` field (MR-6, `docs/admin.md` 5.9), the pass season `nameKey` (PS-5, `docs/admin.md` 5.7), the promo template launch `role` (PT-1, `docs/admin.md` 5.11, migration `00062`) and V-15 from each source `ref` to its record (CR-2), with table-driven tests per check in `server/internal/contentgate` and per validator in `server/internal/medal`, `server/internal/pass`, `server/internal/promo` and `server/internal/adminapi`.
+- Made checkable in #1030 (owner decision 2026-12-05 on #852, item 11): PS-4 reads the season's stored `products` (`docs/admin.md` 5.7), the `pass` offers of the published shop and the `storeStatus` of both stores (`server/internal/storesync`), with table-driven tests in `server/internal/contentgate`, `server/internal/storesync` and `server/internal/adminapi`.
 - #198 is closed when a `green` production report (or a waived `red` one) is linked at GN-3.
 
 ## 7. Owner decisions

@@ -2,6 +2,7 @@ package storesync
 
 import (
 	"context"
+	"reflect"
 	"regexp"
 	"strings"
 	"testing"
@@ -10,8 +11,13 @@ import (
 )
 
 type recordingSyncer struct {
-	seen  []storeprice.Target
-	write bool
+	seen     []storeprice.Target
+	write    bool
+	statuses map[string]ProductStatus
+}
+
+func (r *recordingSyncer) Status(_ context.Context, product string) ProductStatus {
+	return r.statuses[product]
 }
 
 func (r *recordingSyncer) Sync(_ context.Context, targets []storeprice.Target, write bool) []Row {
@@ -89,5 +95,17 @@ func TestEveryDefaultCountryMapsToItsISOAlpha3Code(t *testing.T) {
 		if got, _ := Territory(country); got != territory {
 			t.Errorf("%s: %s, want %s", country, got, territory)
 		}
+	}
+}
+
+func TestProductStatusIsReadFromEachStoreAndAStoreWithoutCredentialsIsNotConfigured(t *testing.T) {
+	play := &recordingSyncer{statuses: map[string]ProductStatus{"pass_premium": {Status: StatusActive}}}
+	statuses := Stores{GooglePlay: play}.ProductStatus(context.Background(), []string{"pass_premium", "pass_premium_plus"})
+	want := map[string]map[string]ProductStatus{
+		"pass_premium":      {GooglePlay: {Status: StatusActive}, AppStore: {Status: StatusNotConfigured}},
+		"pass_premium_plus": {GooglePlay: {}, AppStore: {Status: StatusNotConfigured}},
+	}
+	if !reflect.DeepEqual(statuses, want) {
+		t.Fatalf("statuses %+v", statuses)
 	}
 }

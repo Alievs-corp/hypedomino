@@ -81,7 +81,7 @@ func transaction(environment string) map[string]any {
 	return map[string]any{
 		"transactionId": "2000000123", "originalTransactionId": "2000000100", "bundleId": "com.example.hypedomino",
 		"productId": "offer_starter", "purchaseDate": testNow.UnixMilli(), "environment": environment,
-		"appAccountToken": "0000000A-0000-4000-8000-00000000000B", "type": "Consumable",
+		"appAccountToken": "0000000A-0000-4000-8000-00000000000B", "type": "Consumable", "price": 1990, "currency": "USD",
 	}
 }
 
@@ -101,12 +101,17 @@ func TestAppleTransactionsVerifyAgainstTheChain(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := Receipt{Platform: PlatformApple, TransactionID: "2000000123", OrderID: "2000000100", ProductID: "offer_starter", AccountToken: "0000000a-0000-4000-8000-00000000000b", State: StatePurchased, Environment: EnvironmentProduction, PurchasedAt: testNow}
+	want := Receipt{Platform: PlatformApple, TransactionID: "2000000123", OrderID: "2000000100", ProductID: "offer_starter", AccountToken: "0000000a-0000-4000-8000-00000000000b", State: StatePurchased, Environment: EnvironmentProduction, PurchasedAt: testNow, Price: Price{Micros: 1990000, Currency: "USD"}}
 	if receipt != want {
 		t.Fatalf("receipt %+v", receipt)
 	}
 	if err := apple.Finish(context.Background(), receipt); err != nil {
 		t.Fatal(err)
+	}
+	unpriced := transaction("Production")
+	delete(unpriced, "price")
+	if receipt, err := apple.Verify(context.Background(), "", chain.sign(t, "ES256", unpriced)); err != nil || receipt.Price != (Price{}) {
+		t.Fatalf("transaction without a price %+v %v", receipt, err)
 	}
 	revoked := transaction("Production")
 	revoked["revocationDate"] = testNow.Add(time.Hour).UnixMilli()

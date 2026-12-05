@@ -13,7 +13,7 @@ func TestKpisCoverWholeEconomyWeeksUpToToday(t *testing.T) {
 	analyst := a.signIn("orxan")
 
 	status, body := a.call("GET", "/admin/analytics/kpis", analyst, nil)
-	if status != http.StatusOK || body["from"] != "2026-10-05" || body["to"] != "2026-11-01" || len(body["dailyCohorts"].([]any)) != 27 || len(body["weeklyCohorts"].([]any)) != 4 || len(body["matches"].([]any)) != 54 {
+	if status != http.StatusOK || body["from"] != "2026-10-05" || body["to"] != "2026-11-01" || len(body["dailyCohorts"].([]any)) != 27 || len(body["weeklyCohorts"].([]any)) != 4 || len(body["matches"].([]any)) != 54 || len(body["revenue"].([]any)) != 0 {
 		t.Fatalf("default kpis %d %v", status, body)
 	}
 	status, body = a.call("GET", "/admin/analytics/kpis?weeks=1", analyst, nil)

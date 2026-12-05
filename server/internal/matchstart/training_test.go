@@ -68,13 +68,31 @@ func TestATrainingStartSeatsThePlayerAgainstBotsOfTheChosenLevel(t *testing.T) {
 	}
 }
 
-func TestATrainingRoomThatCannotOpenIsArchivedCancelled(t *testing.T) {
+func TestATrainingRoomThatCannotOpenWritesNoMatch(t *testing.T) {
 	f := &fakes{seated: map[string]rules.Seat{}, openErr: errors.New("draining")}
 	if err := trainer(f, f).Start(context.Background(), "a", "sa", rules.Mode1v1, bot.Easy); err == nil {
 		t.Fatal("a room that cannot open started")
 	}
-	if len(f.seated) != 0 || len(f.begun) != 1 || len(f.finished) != 1 || !f.finished[0].Cancelled || len(f.finished[0].Outbox) != 0 {
+	if len(f.seated) != 0 || len(f.begun) != 0 || len(f.finished) != 0 {
 		t.Fatalf("seated %v begun %+v finished %+v", f.seated, f.begun, f.finished)
+	}
+}
+
+func TestATrainingMatchThatCannotBeWrittenClosesItsRoom(t *testing.T) {
+	f := &fakes{seated: map[string]rules.Seat{}, beginErr: errors.New("database down")}
+	if err := trainer(f, f).Start(context.Background(), "a", "sa", rules.Mode2v2, bot.Medium); err == nil {
+		t.Fatal("an unwritten training match started")
+	}
+	if len(f.seated) != 0 || len(f.finished) != 0 {
+		t.Fatalf("seated %v finished %+v", f.seated, f.finished)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	go f.opened.Run(ctx)
+	select {
+	case <-f.opened.Finished():
+	case <-time.After(5 * time.Second):
+		t.Fatal("the room of an unwritten training match kept running")
 	}
 }
 

@@ -13,6 +13,7 @@ import (
 
 	"github.com/Alievs-corp/hypedomino/server/internal/analytics"
 	"github.com/Alievs-corp/hypedomino/server/internal/cosmetics"
+	"github.com/Alievs-corp/hypedomino/server/internal/pass"
 	"github.com/Alievs-corp/hypedomino/server/internal/reward"
 	"github.com/Alievs-corp/hypedomino/server/internal/risk"
 	"github.com/Alievs-corp/hypedomino/server/internal/shop"
@@ -171,11 +172,13 @@ func (s *Store) Complete(ctx context.Context, account, offerID string, platform 
 		result.Finished = s.finish(ctx, validator, receipt)
 		return result, tx.Commit(ctx)
 	}
-	if !found {
+	if found {
+		err = s.notePrice(ctx, tx, existing.ID, receipt.Price)
+	} else {
 		existing, err = s.insert(ctx, tx, account, offer, receipt, now)
-		if err != nil {
-			return Result{}, err
-		}
+	}
+	if err != nil {
+		return Result{}, err
 	}
 	if receipt.State == StatePending {
 		return Result{Platform: platform, TransactionID: receipt.TransactionID, Offer: offer.ID, State: RecordPending}, tx.Commit(ctx)
@@ -222,9 +225,19 @@ func (s *Store) lookup(ctx context.Context, tx pgx.Tx, platform Platform, transa
 }
 
 func (s *Store) insert(ctx context.Context, tx pgx.Tx, account string, offer shop.Offer, receipt Receipt, now time.Time) (record, error) {
-	return scanRecord(tx.QueryRow(ctx, `insert into purchases (platform, transaction_id, order_id, account_id, offer_id, product_id, environment, state, purchased_at, created_at)
-		values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) returning `+recordColumns,
-		receipt.Platform, receipt.TransactionID, receipt.OrderID, account, offer.ID, offer.ProductID, receipt.Environment, RecordPending, receipt.PurchasedAt, now))
+	micros, currency := receipt.Price.stored()
+	return scanRecord(tx.QueryRow(ctx, `insert into purchases (platform, transaction_id, order_id, account_id, offer_id, product_id, environment, state, purchased_at, created_at, price_micros, currency)
+		values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) returning `+recordColumns,
+		receipt.Platform, receipt.TransactionID, receipt.OrderID, account, offer.ID, offer.ProductID, receipt.Environment, RecordPending, receipt.PurchasedAt, now, micros, currency))
+}
+
+func (s *Store) notePrice(ctx context.Context, tx pgx.Tx, id int64, price Price) error {
+	micros, currency := price.stored()
+	if currency == nil {
+		return nil
+	}
+	_, err := tx.Exec(ctx, `update purchases set price_micros = $2, currency = $3 where id = $1 and currency is null`, id, micros, currency)
+	return err
 }
 
 func (s *Store) grant(ctx context.Context, tx pgx.Tx, r record, catalog *shop.Catalog, version int64, offer shop.Offer, now time.Time) (Result, error) {
@@ -371,6 +384,9 @@ func (s *Store) settle(ctx context.Context, tx pgx.Tx, platform Platform, r reco
 	case StatePending:
 		return false, nil
 	}
+	if err := s.notePrice(ctx, tx, r.ID, receipt.Price); err != nil {
+		return false, err
+	}
 	catalog, version, offer, err := s.offer(r.Offer)
 	if err != nil {
 		return false, err
@@ -452,7 +468,7 @@ func (s *Store) evidence(ctx context.Context, account string, receipt Receipt, n
 }
 
 type Pass interface {
-	ActiveSeason(at time.Time) (string, bool)
+	SeasonSelling(product string) (pass.Season, bool)
 	UnlockPremiumIn(ctx context.Context, tx pgx.Tx, account, season, ref string, now time.Time) (int, error)
 	AddPremiumPlusIn(ctx context.Context, tx pgx.Tx, account, season, key string, now time.Time) (int64, error)
 	RevokePremiumIn(ctx context.Context, tx pgx.Tx, account, season, ref, revokeKey string, now time.Time) error
@@ -480,18 +496,18 @@ func (s *Store) grantGoods(ctx context.Context, tx pgx.Tx, r record, version int
 }
 
 func (s *Store) grantPass(ctx context.Context, tx pgx.Tx, r record, offer shop.Offer, now time.Time) error {
-	season, ok := s.pass.ActiveSeason(r.PurchasedAt)
+	season, ok := s.pass.SeasonSelling(r.Product)
 	if !ok {
 		return ErrNoPassSeason
 	}
 	key := purchaseKey(r)
-	if _, err := s.pass.UnlockPremiumIn(ctx, tx, r.Account, season, key, now); err != nil {
+	if _, err := s.pass.UnlockPremiumIn(ctx, tx, r.Account, season.ID, key, now); err != nil {
 		return err
 	}
-	if offer.ProductID != shop.ProductPassPremiumPlus {
+	if !season.Products.Plus(r.Product) {
 		return nil
 	}
-	crystals, err := s.pass.AddPremiumPlusIn(ctx, tx, r.Account, season, key, now)
+	crystals, err := s.pass.AddPremiumPlusIn(ctx, tx, r.Account, season.ID, key, now)
 	if err != nil || crystals == 0 {
 		return err
 	}
@@ -513,14 +529,14 @@ func (s *Store) revokePass(ctx context.Context, tx pgx.Tx, r record, revokeKey s
 	if !ok || offer.Kind != shop.KindPass {
 		return nil
 	}
-	season, ok := s.pass.ActiveSeason(r.PurchasedAt)
+	season, ok := s.pass.SeasonSelling(r.Product)
 	if !ok {
 		return nil
 	}
-	if err := s.pass.RevokePremiumIn(ctx, tx, r.Account, season, purchaseKey(r), revokeKey, now); err != nil {
+	if err := s.pass.RevokePremiumIn(ctx, tx, r.Account, season.ID, purchaseKey(r), revokeKey, now); err != nil {
 		return err
 	}
-	if offer.ProductID != shop.ProductPassPremiumPlus {
+	if !season.Products.Plus(r.Product) {
 		return nil
 	}
 	_, err := s.engine.RevokeIn(ctx, tx, r.Account, purchaseKey(r)+":levels", wallet.RefundRevoke, revokeKey+":levels", now)

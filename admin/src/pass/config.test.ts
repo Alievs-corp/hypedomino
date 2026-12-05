@@ -11,6 +11,7 @@ import {
   nextSeasonId,
   passChanges,
   passTextKeys,
+  productsFrozen,
   rankedWindow,
   removeSeason,
   replaceSeason,
@@ -20,6 +21,7 @@ import {
   trackTotal,
   withCurve,
   withLevel,
+  withProducts,
   xpTable,
   xpToNext,
   type PassConfig,
@@ -31,6 +33,7 @@ const curve = { levels: 4, xpBase: 300, xpStep: 50, xpMax: 340 };
 const season: Season = {
   id: "season_1",
   nameKey: "pass.season_1.name",
+  products: { premium: "pass_premium", premiumPlus: "pass_premium_plus" },
   start: "2026-12-01T00:00:00Z",
   end: "2027-03-01T00:00:00Z",
   curve,
@@ -72,15 +75,17 @@ test("a clone takes the next id, the curve and the currencies, renames bundles, 
   assert.equal(clone.free["3"], undefined);
   assert.equal(addSeason(config, clone).seasons.length, 2);
   assert.equal(clone.nameKey, "");
-  assert.deepEqual(seasonIssues(addSeason(config, clone), clone), ["pass.issue.name_key"]);
-  assert.deepEqual(seasonIssues(addSeason(config, clone), { ...clone, nameKey: "pass.season_2.name" }), []);
+  assert.equal(clone.products, undefined);
+  assert.deepEqual(seasonIssues(addSeason(config, clone), clone), ["pass.issue.name_key", "pass.issue.products"]);
+  const ready = withProducts({ ...clone, nameKey: "pass.season_2.name" }, { premium: "pass_premium_s2", premiumPlus: "pass_premium_plus_s2" });
+  assert.deepEqual(seasonIssues(addSeason(config, ready), ready), []);
 });
 
 test("a new season gets an empty premium bundle per level, and the curve keeps tracks within its levels", () => {
   const fresh = newSeason(config, "2027-03-01T00:00:00Z", "2027-06-01T00:00:00Z", { levels: 3, xpBase: 100, xpStep: 10, xpMax: 200 });
   assert.deepEqual(Object.keys(fresh.premium), ["1", "2", "3"]);
   assert.deepEqual(fresh.premium["2"], { id: "bundle.pass_season_2_premium_2", revision: 1, crystals: 0 });
-  assert.deepEqual(seasonIssues(addSeason(config, fresh), { ...fresh, nameKey: "pass.season_2.name" }), ["pass.issue.premium_empty"]);
+  assert.deepEqual(seasonIssues(addSeason(config, fresh), { ...fresh, nameKey: "pass.season_2.name" }), ["pass.issue.products", "pass.issue.premium_empty"]);
   const shorter = withCurve(season, { ...curve, levels: 2 });
   assert.deepEqual(Object.keys(shorter.premium), ["1", "2"]);
   assert.deepEqual(Object.keys(shorter.free), ["1"]);
@@ -104,7 +109,7 @@ test("issues name what the server would refuse", () => {
   assert.deepEqual(seasonIssues(config, season), []);
   const broken: Season = { ...withLevel(season, "free", 2, { amount: 80 }, season), end: season.start, curve: { levels: 2, xpBase: 0, xpStep: 1, xpMax: 1 } };
   assert.deepEqual(seasonIssues(config, broken), ["pass.issue.window", "pass.issue.curve", "pass.issue.levels", "pass.issue.free_budget"]);
-  const overlapping = { ...season, id: "season_2", start: "2027-02-01T00:00:00Z", end: "2027-04-01T00:00:00Z" };
+  const overlapping = { ...season, id: "season_2", start: "2027-02-01T00:00:00Z", end: "2027-04-01T00:00:00Z", products: { premium: "pass_premium_s2", premiumPlus: "pass_premium_plus_s2" } };
   assert.deepEqual(seasonIssues(addSeason(config, overlapping), overlapping), ["pass.issue.overlap"]);
   assert.deepEqual(seasonIssues(config, withLevel(season, "premium", 2, { amount: 20 }, season)), ["pass.issue.premium_budget"]);
   assert.deepEqual(settingIssues(config), []);
@@ -173,4 +178,29 @@ test("every season needs a name key, and the named keys are checked for an appro
   }
   const unnamed = { ...season, id: "season_2", nameKey: "" };
   assert.deepEqual(passTextKeys({ ...config, seasons: [season, unnamed, { ...season, id: "season_3", nameKey: " pass.season_3.name " }] }), ["pass.season_1.name", "pass.season_3.name"]);
+});
+
+test("every season names two different store products that no other season binds", () => {
+  const cases: { products: { premium: string; premiumPlus: string } | undefined; issues: string[] }[] = [
+    { products: { premium: "pass_premium", premiumPlus: "pass_premium_plus" }, issues: [] },
+    { products: undefined, issues: ["pass.issue.products"] },
+    { products: { premium: "pass_premium", premiumPlus: "" }, issues: ["pass.issue.products"] },
+    { products: { premium: "Pass Premium", premiumPlus: "pass_premium_plus" }, issues: ["pass.issue.products"] },
+    { products: { premium: "pass_premium", premiumPlus: "pass_premium" }, issues: ["pass.issue.products"] },
+  ];
+  for (const { products, issues } of cases) {
+    const bound = { ...season, products };
+    assert.deepEqual(seasonIssues(replaceSeason(config, bound), bound), issues);
+  }
+  const later = { ...season, id: "season_2", start: "2027-03-01T00:00:00Z", end: "2027-06-01T00:00:00Z", products: { premium: "pass_premium_s2", premiumPlus: "pass_premium_plus" } };
+  assert.deepEqual(seasonIssues(addSeason(config, later), later), ["pass.issue.product_taken"]);
+});
+
+test("product ids are trimmed, cleared products leave the season, and products set before the start are kept", () => {
+  assert.deepEqual(withProducts(season, { premium: " pass_premium_s2 ", premiumPlus: "pass_premium_plus_s2" }).products, { premium: "pass_premium_s2", premiumPlus: "pass_premium_plus_s2" });
+  assert.equal("products" in withProducts(season, { premium: " ", premiumPlus: "" }), false);
+  assert.equal(productsFrozen(season, "planned"), false);
+  assert.equal(productsFrozen(season, "running"), true);
+  assert.equal(productsFrozen({ ...season, products: undefined }, "running"), false);
+  assert.equal(productsFrozen(undefined, "running"), false);
 });
