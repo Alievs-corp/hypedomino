@@ -50,4 +50,8 @@ func TestTheStoreKeepsOneRowPerAccountAndDayAndPurgesOldDays(t *testing.T) {
 	if err := pool.QueryRow(ctx, `select day::text from activity_days where account_id = $1`, ayla).Scan(&kept); err != nil || kept != "2026-11-28" {
 		t.Fatalf("kept %q %v", kept, err)
 	}
+	var aggregated string
+	if err := pool.QueryRow(ctx, `select string_agg(day::text || '/' || accounts, ',' order by day) from activity_daily`).Scan(&aggregated); err != nil || aggregated != "2026-11-27/1" {
+		t.Fatalf("daily counts kept %q %v", aggregated, err)
+	}
 }

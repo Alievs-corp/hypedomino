@@ -137,6 +137,10 @@ func TestRunErasesDueAccountsLogsThemAndPrunesOldEntries(t *testing.T) {
 	if err := pool.QueryRow(ctx, `select string_agg(day::text, ',') from activity_days`).Scan(&keptDay); err != nil || keptDay != "2025-10-15" {
 		t.Fatalf("activity days kept after the run: %q %v", keptDay, err)
 	}
+	var aggregates string
+	if err := pool.QueryRow(ctx, `select (select string_agg(day::text || '/' || name || '/' || events, ',') from analytics_daily) || ';' || (select string_agg(day::text || '/' || accounts, ',') from activity_daily)`).Scan(&aggregates); err != nil || aggregates != "2025-10-15/app_open/1;2025-10-14/1" {
+		t.Fatalf("aggregates after the run: %q %v", aggregates, err)
+	}
 	var keptNetwork []byte
 	if err := pool.QueryRow(ctx, `select network_hash from sign_in_networks`).Scan(&keptNetwork); err != nil || !bytes.Equal(keptNetwork, []byte{1}) {
 		t.Fatalf("network hashes kept after the run: %v %v", keptNetwork, err)

@@ -107,10 +107,10 @@ func TestPurgeRawDropsServerEventsAndTheirSourcesBeforeTheCutoff(t *testing.T) {
 	if _, err := matchstore.NewRelay(matchstore.New(pool), store, matchstore.TopicAnalytics, 0, nil).Once(ctx); err != nil {
 		t.Fatal(err)
 	}
-	if deleted, err := store.PurgeRaw(ctx, now); err != nil || deleted != 0 {
+	if _, deleted, err := store.PurgeRaw(ctx, now); err != nil || deleted != 0 {
 		t.Fatalf("purge at the match end deleted %d, %v", deleted, err)
 	}
-	if deleted, err := store.PurgeRaw(ctx, now.Add(time.Second)); err != nil || deleted != 2 {
+	if _, deleted, err := store.PurgeRaw(ctx, now.Add(time.Second)); err != nil || deleted != 2 {
 		t.Fatalf("purge after the match end deleted %d, %v", deleted, err)
 	}
 	var sources int
