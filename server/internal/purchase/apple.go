@@ -68,6 +68,8 @@ type appleTransaction struct {
 	RevocationDate        int64  `json:"revocationDate"`
 	Environment           string `json:"environment"`
 	AppAccountToken       string `json:"appAccountToken"`
+	Price                 *int64 `json:"price"`
+	Currency              string `json:"currency"`
 }
 
 func (a *Apple) Verify(_ context.Context, _ string, token string) (Receipt, error) {
@@ -99,7 +101,15 @@ func (a *Apple) Verify(_ context.Context, _ string, token string) (Receipt, erro
 		State:         state,
 		Environment:   environment,
 		PurchasedAt:   time.UnixMilli(tx.PurchaseDate).UTC(),
+		Price:         applePrice(tx),
 	}, nil
+}
+
+func applePrice(tx appleTransaction) Price {
+	if tx.Price == nil {
+		return Price{}
+	}
+	return newPrice(*tx.Price*1000, tx.Currency)
 }
 
 func (a *Apple) Finish(context.Context, Receipt) error {

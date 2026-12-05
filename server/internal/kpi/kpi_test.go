@@ -242,3 +242,40 @@ func TestTheFunnelCountsAccountsThatReachEveryStepWithinTheWindowFromTheirFirstA
 		t.Fatalf("one day funnel %d %+v, want %+v", report.FunnelDays, report.WeeklyFunnels, want)
 	}
 }
+
+func (f fixture) purchase(transaction, environment, state string, purchased time.Time, micros any, currency any) {
+	f.t.Helper()
+	f.exec(`with account as (insert into accounts default values returning id)
+		insert into purchases (platform, transaction_id, account_id, offer_id, product_id, environment, state, purchased_at, price_micros, currency)
+		select 'google', $1, id, 'offer.crystals_tier1', 'crystals_tier1', $2, $3, $4, $5, $6 from account`, transaction, environment, state, purchased, micros, currency)
+}
+
+func TestRevenueSumsGrantedProductionPurchasesPerCurrencyNetOfRefunds(t *testing.T) {
+	_, pool := dbtest.Fresh(t)
+	f := fixture{t, pool}
+	now := at("2026-11-21", 10)
+	f.purchase("tok-1", "production", "granted", at("2026-11-19", 9), 1990000, "EUR")
+	f.purchase("tok-2", "production", "granted", at("2026-11-19", 23), 1990000, "EUR")
+	f.purchase("tok-3", "production", "granted", at("2026-11-19", 12), 59990000, "TRY")
+	f.purchase("tok-4", "production", "refunded", at("2026-11-19", 13), 1990000, "EUR")
+	f.purchase("tok-5", "production", "pending", at("2026-11-19", 14), 1990000, "EUR")
+	f.purchase("tok-6", "sandbox", "granted", at("2026-11-19", 15), 1990000, "EUR")
+	f.purchase("tok-7", "production", "granted", at("2026-11-19", 16), nil, nil)
+	f.purchase("tok-8", "production", "granted", at("2026-11-20", 8), 4990000, "EUR")
+	f.purchase("tok-9", "production", "granted", at("2026-11-21", 1), 4990000, "EUR")
+	f.exec(`insert into activity_days (day, account_id) select '2026-11-19'::date, id from accounts limit 4`)
+
+	report, err := kpi.Build(context.Background(), pool, now, 1, kpi.DefaultFunnelDays)
+	if err != nil {
+		t.Fatal(err)
+	}
+	eur, try := int64(995000), int64(14997500)
+	want := []kpi.RevenueDay{
+		{Day: "2026-11-19", Currency: "EUR", Purchases: 2, AmountMicros: 3980000, ArpdauMicros: &eur},
+		{Day: "2026-11-19", Currency: "TRY", Purchases: 1, AmountMicros: 59990000, ArpdauMicros: &try},
+		{Day: "2026-11-20", Currency: "EUR", Purchases: 1, AmountMicros: 4990000},
+	}
+	if !reflect.DeepEqual(report.Revenue, want) {
+		t.Fatalf("revenue %+v, want %+v", report.Revenue, want)
+	}
+}

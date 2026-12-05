@@ -3,6 +3,7 @@ package purchase
 import (
 	"context"
 	"errors"
+	"regexp"
 	"time"
 )
 
@@ -37,6 +38,28 @@ type Receipt struct {
 	State         State
 	Environment   Environment
 	PurchasedAt   time.Time
+	Price         Price
+}
+
+type Price struct {
+	Micros   int64
+	Currency string
+}
+
+var currencyCode = regexp.MustCompile(`^[A-Z]{3}$`)
+
+func newPrice(micros int64, currency string) Price {
+	if micros < 0 || !currencyCode.MatchString(currency) {
+		return Price{}
+	}
+	return Price{Micros: micros, Currency: currency}
+}
+
+func (p Price) stored() (*int64, *string) {
+	if p.Currency == "" {
+		return nil, nil
+	}
+	return &p.Micros, &p.Currency
 }
 
 type Validator interface {
