@@ -41,6 +41,7 @@ const (
 	FlagPromoCodes   = "promo_codes.enabled"
 	FlagPass         = "pass.enabled"
 	FlagTutorial     = "tutorial.enabled"
+	FlagTraining     = "training.enabled"
 	PlatformHeader   = "X-HD-Platform"
 	AppVersionHeader = "X-HD-App-Version"
 )
@@ -54,6 +55,7 @@ var flags = []Flag{
 	{Name: FlagPromoCodes, Default: on},
 	{Name: FlagPass, Default: on},
 	{Name: FlagTutorial, Default: on},
+	{Name: FlagTraining, Default: on},
 }
 
 func Flags() []Flag {

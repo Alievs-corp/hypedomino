@@ -8,6 +8,7 @@ namespace HypeDomino.Core.Config
         public const string PromoCodes = "promo_codes.enabled";
         public const string Pass = "pass.enabled";
         public const string Tutorial = "tutorial.enabled";
+        public const string Training = "training.enabled";
 
         public static bool IsOn(this FeatureFlags flags, string key) => flags == null || flags.IsEnabled(key, true);
     }

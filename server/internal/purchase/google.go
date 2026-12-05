@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"math"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -62,15 +63,13 @@ func NewGoogle(config GoogleConfig) (*Google, error) {
 }
 
 type productPurchase struct {
-	PurchaseState        int         `json:"purchaseState"`
-	OrderID              string      `json:"orderId"`
-	PurchaseTimeMillis   string      `json:"purchaseTimeMillis"`
-	ObfuscatedAccountID  string      `json:"obfuscatedExternalAccountId"`
-	PurchaseType         *int        `json:"purchaseType"`
-	ProductID            string      `json:"productId"`
-	AcknowledgementState int         `json:"acknowledgementState"`
-	PriceAmountMicros    json.Number `json:"priceAmountMicros"`
-	PriceCurrencyCode    string      `json:"priceCurrencyCode"`
+	PurchaseState        int    `json:"purchaseState"`
+	OrderID              string `json:"orderId"`
+	PurchaseTimeMillis   string `json:"purchaseTimeMillis"`
+	ObfuscatedAccountID  string `json:"obfuscatedExternalAccountId"`
+	PurchaseType         *int   `json:"purchaseType"`
+	ProductID            string `json:"productId"`
+	AcknowledgementState int    `json:"acknowledgementState"`
 }
 
 func (g *Google) Verify(ctx context.Context, productID, token string) (Receipt, error) {
@@ -115,16 +114,48 @@ func (g *Google) Verify(ctx context.Context, productID, token string) (Receipt, 
 		State:         state,
 		Environment:   environment,
 		PurchasedAt:   time.UnixMilli(millis).UTC(),
-		Price:         googlePrice(purchase),
+		Price:         g.orderPrice(ctx, state, purchase.OrderID),
 	}, nil
 }
 
-func googlePrice(purchase productPurchase) Price {
-	micros, err := purchase.PriceAmountMicros.Int64()
-	if err != nil {
+type playMoney struct {
+	CurrencyCode string `json:"currencyCode"`
+	Units        string `json:"units"`
+	Nanos        int64  `json:"nanos"`
+}
+
+type playOrder struct {
+	Total playMoney `json:"total"`
+}
+
+func (g *Google) orderPrice(ctx context.Context, state State, orderID string) Price {
+	if state != StatePurchased || orderID == "" {
 		return Price{}
 	}
-	return newPrice(micros, purchase.PriceCurrencyCode)
+	status, body, err := g.call(ctx, http.MethodGet, g.orderURL(orderID), nil)
+	if err != nil || status != http.StatusOK {
+		return Price{}
+	}
+	var order playOrder
+	if err := json.Unmarshal(body, &order); err != nil {
+		return Price{}
+	}
+	return moneyPrice(order.Total)
+}
+
+func moneyPrice(money playMoney) Price {
+	units := int64(0)
+	if money.Units != "" {
+		parsed, err := strconv.ParseInt(money.Units, 10, 64)
+		if err != nil {
+			return Price{}
+		}
+		units = parsed
+	}
+	if units < 0 || units > math.MaxInt64/1_000_000-1 || money.Nanos < 0 || money.Nanos > 999_999_999 {
+		return Price{}
+	}
+	return newPrice(units*1_000_000+money.Nanos/1_000, money.CurrencyCode)
 }
 
 func (g *Google) Finish(ctx context.Context, receipt Receipt) error {
@@ -140,6 +171,10 @@ func (g *Google) Finish(ctx context.Context, receipt Receipt) error {
 
 func (g *Google) purchaseURL(productID, token string) string {
 	return g.endpoint + "/androidpublisher/v3/applications/" + url.PathEscape(g.pkg) + "/purchases/products/" + url.PathEscape(productID) + "/tokens/" + url.PathEscape(token)
+}
+
+func (g *Google) orderURL(orderID string) string {
+	return g.endpoint + "/androidpublisher/v3/applications/" + url.PathEscape(g.pkg) + "/orders/" + url.PathEscape(orderID)
 }
 
 func (g *Google) call(ctx context.Context, method, target string, body io.Reader) (int, []byte, error) {

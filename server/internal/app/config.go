@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Alievs-corp/hypedomino/server/internal/applinks"
 	"github.com/Alievs-corp/hypedomino/server/internal/bottoken"
 	"github.com/Alievs-corp/hypedomino/server/internal/cluster"
 	"github.com/Alievs-corp/hypedomino/server/internal/cosmetics"
@@ -97,6 +98,7 @@ type Config struct {
 	RateLimit       ratelimit.Config
 	SentryDSN       string
 	SentryEnv       string
+	AppLinks        applinks.Config
 }
 
 func DefaultConfig() Config {
@@ -410,6 +412,7 @@ func ConfigFromEnv(lookup Lookup) (Config, error) {
 		r.errs = append(r.errs, errors.New("HD_APP_ATTEST_TEAM_ID: needs HD_APP_ATTEST_ROOT_CA and HD_APPLE_BUNDLE_ID"))
 	}
 	r.integrity(&config)
+	r.appLinks(&config.AppLinks)
 	r.text("HD_PROMO_KEY", &config.PromoKey)
 	r.integer("HD_PROMO_CODE_LENGTH", &config.Promo.CodeLength)
 	r.integer("HD_PROMO_MAX_VALIDITY_DAYS", &config.Promo.MaxValidityDays)
@@ -582,4 +585,14 @@ func (r *envReader) networkHashKey(config *Config) {
 		r.errs = append(r.errs, fmt.Errorf("HD_NETWORK_HASH_KEY: %w", err))
 	}
 	config.NetworkHashKey = key
+}
+
+func (r *envReader) appLinks(config *applinks.Config) {
+	r.text("HD_APP_LINKS_ANDROID_PACKAGE", &config.AndroidPackage)
+	r.list("HD_APP_LINKS_ANDROID_CERT_SHA256", &config.AndroidCertDigests)
+	r.text("HD_APP_LINKS_APPLE_TEAM_ID", &config.AppleTeamID)
+	r.text("HD_APP_LINKS_APPLE_BUNDLE_ID", &config.AppleBundleID)
+	if err := config.Validate(); err != nil {
+		r.errs = append(r.errs, fmt.Errorf("HD_APP_LINKS_*: %w", err))
+	}
 }
