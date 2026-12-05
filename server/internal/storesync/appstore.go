@@ -208,7 +208,7 @@ func (a *Apple) Status(ctx context.Context, product string) ProductStatus {
 	case found.ID == "":
 		return ProductStatus{Status: StatusNotInStore, Detail: "in-app purchase not found"}
 	}
-	return stateStatus(found.Attributes.State, appleActive)
+	return stateStatus(found.Attributes.State, appleActive...)
 }
 
 func (a *Apple) syncProduct(ctx context.Context, product string, targets []storeprice.Target, write bool) []Row {

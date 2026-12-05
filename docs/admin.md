@@ -289,7 +289,7 @@ A/B variants (owner decision O-14): a variant may change only the offer's `nameK
 | `crystals` | For crystal packs, entry of `CrystalPackCrystals` |
 | `usdReference` | The store base price point, held as `referenceUsd` in `store_prices` (below); the price itself is set only in the store consoles |
 | `offer` | The one offer that sells it |
-| `storeStatus` | Server: product found and active in each store, read live from the store APIs with the credentials of the store push below: Google Play `inappproducts.get`, active when `status` is `active`; App Store Connect `inAppPurchasesV2` of the app filtered by product id, active when `state` is `APPROVED`. Each store answers `active`, `inactive` (with the store state), `not_in_store`, `error` or `not_configured` (no credentials). Read for the products of the launch pass season by the content gate (PS-4, `docs/launch-content-gate.md`) |
+| `storeStatus` | Server: product found and active in each store, read live from the store APIs with the credentials of the store push below: Google Play `inappproducts.get`, active when `status` is `active`; App Store Connect `inAppPurchasesV2` of the app filtered by product id, active when `state` is `APPROVED`, `WAITING_FOR_REVIEW` or `IN_REVIEW` (owner decision of 2026-12-05 on #852, #1044), any other state such as `READY_TO_SUBMIT` is `inactive`. Each store answers `active`, `inactive` (with the store state), `not_in_store`, `error` or `not_configured` (no credentials). Read for the products of the launch pass season by the content gate (PS-4, `docs/launch-content-gate.md`) |
 
 Store prices (`/store-prices`, the `store_prices` domain, `docs/economy.md` 7.4) are edited under the store products permissions:
 

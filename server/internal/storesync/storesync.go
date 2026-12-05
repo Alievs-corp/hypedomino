@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"slices"
 	"time"
 
 	"github.com/Alievs-corp/hypedomino/server/internal/storeprice"
@@ -28,7 +29,6 @@ const (
 	StatusNotConfigured = "not_configured"
 
 	googleActive = "active"
-	appleActive  = "APPROVED"
 
 	DefaultPause = 500 * time.Millisecond
 	attempts     = 4
@@ -36,6 +36,8 @@ const (
 )
 
 var ErrStore = errors.New("storesync: store request failed")
+
+var appleActive = []string{"APPROVED", "WAITING_FOR_REVIEW", "IN_REVIEW"}
 
 type Price struct {
 	Currency string `json:"currency"`
@@ -107,8 +109,8 @@ func statusIn(ctx context.Context, syncer Syncer, product string) ProductStatus 
 	return syncer.Status(ctx, product)
 }
 
-func stateStatus(state, active string) ProductStatus {
-	if state == active {
+func stateStatus(state string, active ...string) ProductStatus {
+	if slices.Contains(active, state) {
 		return ProductStatus{Status: StatusActive}
 	}
 	return ProductStatus{Status: StatusInactive, Detail: "store state " + state}
