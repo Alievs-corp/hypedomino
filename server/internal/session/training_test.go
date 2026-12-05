@@ -182,3 +182,36 @@ func TestAnInvalidTrainingStartIsRefusedBeforeTheIntegrityCheck(t *testing.T) {
 		t.Fatalf("an invalid start was checked: %v", checks.started)
 	}
 }
+
+func TestTheTrainingFlagClosesTrainingStartsForTheConnectionsPlatformAndVersion(t *testing.T) {
+	tab, trainer, queue := trainingTable(t)
+	var asked []string
+	var mu sync.Mutex
+	tab.manager.FollowFlags(func(name string, platform pb.Platform, appVersion string) bool {
+		mu.Lock()
+		defer mu.Unlock()
+		asked = append(asked, name+"/"+platform.String()+"/"+appVersion)
+		return platform != pb.Platform_PLATFORM_IOS
+	})
+	ios := tab.connectWith(&pb.ClientHello{AppVersion: "1.2.0", Platform: pb.Platform_PLATFORM_IOS, SessionToken: tab.manager.Create("ana")}, true)
+	androidToken := tab.manager.Create("ben")
+	android := tab.connectWith(&pb.ClientHello{AppVersion: "1.2.0", Platform: pb.Platform_PLATFORM_ANDROID, SessionToken: androidToken}, true)
+	ios.write(startTraining(pb.Mode_MODE_2V2, pb.BotLevel_BOT_LEVEL_HARD))
+	if state := ios.trainingState(); state.GetRefusal() != pb.TrainingRefusal_TRAINING_REFUSAL_CLOSED || state.GetMode() != pb.Mode_MODE_2V2 || state.GetLevel() != pb.BotLevel_BOT_LEVEL_HARD {
+		t.Fatalf("a training start with the flag off answered %v", state)
+	}
+	android.write(startTraining(pb.Mode_MODE_1V1, pb.BotLevel_BOT_LEVEL_EASY))
+	if view := android.view(); view.GetState() != pb.MatchState_MATCH_STATE_LOADING {
+		t.Fatalf("a training start outside the flag's audience answered %v", view)
+	}
+	if got := trainer.calls(); !slices.Equal(got, []string{"ben/" + androidToken + "/1v1/easy"}) {
+		t.Fatalf("training starts %v", got)
+	}
+	queue.mu.Lock()
+	defer queue.mu.Unlock()
+	mu.Lock()
+	defer mu.Unlock()
+	if !slices.Equal(queue.left, []string{"ben"}) || !slices.Equal(asked, []string{"training.enabled/PLATFORM_IOS/1.2.0", "training.enabled/PLATFORM_ANDROID/1.2.0"}) {
+		t.Fatalf("queue left %v asked %v", queue.left, asked)
+	}
+}

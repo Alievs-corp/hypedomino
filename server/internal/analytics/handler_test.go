@@ -209,3 +209,28 @@ func TestIngestRefusesAnOversizedBody(t *testing.T) {
 		t.Fatalf("stored from an oversized body: %s", got)
 	}
 }
+
+func TestIngestStoresThePlatformAndAppVersionOfTheClientWithEachEvent(t *testing.T) {
+	w := newWorld(t)
+	ayla := w.player()
+	for _, client := range []struct{ platform, appVersion string }{{"android", "1.4.0"}, {"", ""}} {
+		request := httptest.NewRequest("POST", "/analytics/events", strings.NewReader(batch(id, `{"name":"app_open","clientTimeMs":1}`, `{"name":"nickname_set","clientTimeMs":2}`)))
+		request.Header.Set("Authorization", "Bearer access:"+ayla)
+		if client.platform != "" {
+			request.Header.Set("X-HD-Platform", client.platform)
+			request.Header.Set("X-HD-App-Version", client.appVersion)
+		}
+		recorder := httptest.NewRecorder()
+		w.handler.ServeHTTP(recorder, request)
+		if recorder.Code != http.StatusOK {
+			t.Fatalf("%+v: %d %s", client, recorder.Code, recorder.Body.String())
+		}
+	}
+	var got string
+	if err := w.pool.QueryRow(context.Background(), `select string_agg(name || '/' || platform || '/' || app_version, ',' order by id) from analytics_events`).Scan(&got); err != nil {
+		t.Fatal(err)
+	}
+	if want := "app_open/android/1.4.0,nickname_set/android/1.4.0,app_open//,nickname_set//"; got != want {
+		t.Fatalf("stored %s, want %s", got, want)
+	}
+}

@@ -32,7 +32,10 @@ func (s *Store) Record(ctx context.Context, visits []Visit) error {
 }
 
 func (s *Store) Purge(ctx context.Context, before time.Time) (int64, error) {
-	tag, err := s.pool.Exec(ctx, `delete from activity_days where day < $1::date`, date(before))
+	tag, err := s.pool.Exec(ctx, `with counted as (
+		insert into activity_daily (day, accounts) select day, count(*) from activity_days where day < $1::date group by day on conflict (day) do nothing
+	)
+	delete from activity_days where day < $1::date`, date(before))
 	return tag.RowsAffected(), err
 }
 

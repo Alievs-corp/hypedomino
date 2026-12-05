@@ -83,6 +83,7 @@ const (
 	TrainingRefusal_TRAINING_REFUSAL_INVALID_MODE     TrainingRefusal = 4
 	TrainingRefusal_TRAINING_REFUSAL_INVALID_LEVEL    TrainingRefusal = 5
 	TrainingRefusal_TRAINING_REFUSAL_INTEGRITY_FAILED TrainingRefusal = 6
+	TrainingRefusal_TRAINING_REFUSAL_CLOSED           TrainingRefusal = 7
 )
 
 // Enum value maps for TrainingRefusal.
@@ -95,6 +96,7 @@ var (
 		4: "TRAINING_REFUSAL_INVALID_MODE",
 		5: "TRAINING_REFUSAL_INVALID_LEVEL",
 		6: "TRAINING_REFUSAL_INTEGRITY_FAILED",
+		7: "TRAINING_REFUSAL_CLOSED",
 	}
 	TrainingRefusal_value = map[string]int32{
 		"TRAINING_REFUSAL_UNSPECIFIED":      0,
@@ -104,6 +106,7 @@ var (
 		"TRAINING_REFUSAL_INVALID_MODE":     4,
 		"TRAINING_REFUSAL_INVALID_LEVEL":    5,
 		"TRAINING_REFUSAL_INTEGRITY_FAILED": 6,
+		"TRAINING_REFUSAL_CLOSED":           7,
 	}
 )
 
@@ -271,7 +274,7 @@ const file_hypedomino_v1_training_proto_rawDesc = "" +
 	"\x15BOT_LEVEL_UNSPECIFIED\x10\x00\x12\x12\n" +
 	"\x0eBOT_LEVEL_EASY\x10\x01\x12\x14\n" +
 	"\x10BOT_LEVEL_MEDIUM\x10\x02\x12\x12\n" +
-	"\x0eBOT_LEVEL_HARD\x10\x03*\x81\x02\n" +
+	"\x0eBOT_LEVEL_HARD\x10\x03*\x9e\x02\n" +
 	"\x0fTrainingRefusal\x12 \n" +
 	"\x1cTRAINING_REFUSAL_UNSPECIFIED\x10\x00\x12 \n" +
 	"\x1cTRAINING_REFUSAL_UNAVAILABLE\x10\x01\x12\x1d\n" +
@@ -279,7 +282,8 @@ const file_hypedomino_v1_training_proto_rawDesc = "" +
 	"\x19TRAINING_REFUSAL_IN_LOBBY\x10\x03\x12!\n" +
 	"\x1dTRAINING_REFUSAL_INVALID_MODE\x10\x04\x12\"\n" +
 	"\x1eTRAINING_REFUSAL_INVALID_LEVEL\x10\x05\x12%\n" +
-	"!TRAINING_REFUSAL_INTEGRITY_FAILED\x10\x06B\xc8\x01\n" +
+	"!TRAINING_REFUSAL_INTEGRITY_FAILED\x10\x06\x12\x1b\n" +
+	"\x17TRAINING_REFUSAL_CLOSED\x10\aB\xc8\x01\n" +
 	"\x11com.hypedomino.v1B\rTrainingProtoP\x01ZOgithub.com/Alievs-corp/hypedomino/server/internal/pb/hypedomino/v1;hypedominov1\xa2\x02\x03HXX\xaa\x02\rHypedomino.V1\xca\x02\rHypedomino\\V1\xe2\x02\x19Hypedomino\\V1\\GPBMetadata\xea\x02\x0eHypedomino::V1b\x06proto3"
 
 var (
