@@ -52,14 +52,15 @@ type ActiveDay struct {
 }
 
 type Report struct {
-	From           string      `json:"from"`
-	To             string      `json:"to"`
-	Matches        []MatchDay  `json:"matches"`
-	ActiveAccounts []ActiveDay `json:"activeAccounts"`
-	DailyCohorts   []Cohort    `json:"dailyCohorts"`
-	WeeklyCohorts  []Cohort    `json:"weeklyCohorts"`
-	FunnelDays     int         `json:"funnelDays"`
-	WeeklyFunnels  []Funnel    `json:"weeklyFunnels"`
+	From           string       `json:"from"`
+	To             string       `json:"to"`
+	Matches        []MatchDay   `json:"matches"`
+	ActiveAccounts []ActiveDay  `json:"activeAccounts"`
+	DailyCohorts   []Cohort     `json:"dailyCohorts"`
+	WeeklyCohorts  []Cohort     `json:"weeklyCohorts"`
+	FunnelDays     int          `json:"funnelDays"`
+	WeeklyFunnels  []Funnel     `json:"weeklyFunnels"`
+	Revenue        []RevenueDay `json:"revenue"`
 }
 
 func Build(ctx context.Context, db Querier, now time.Time, weeks, funnelDays int) (Report, error) {
@@ -82,6 +83,11 @@ func Build(ctx context.Context, db Querier, now time.Time, weeks, funnelDays int
 		return report, err
 	}
 	report.ActiveAccounts = ActiveDays(matches, accounts, from, today)
+	revenue, err := revenueSums(ctx, db, from, today)
+	if err != nil {
+		return report, err
+	}
+	report.Revenue = RevenueDays(revenue, accounts)
 	counts, err := cohortCounts(ctx, db, from, today)
 	if err != nil {
 		return report, err
@@ -207,6 +213,44 @@ func activeAccounts(ctx context.Context, db Querier, from, today time.Time) (map
 		return nil
 	})
 	return accounts, err
+}
+
+type RevenueDay struct {
+	Day          string `json:"day"`
+	Currency     string `json:"currency"`
+	Purchases    int64  `json:"purchases"`
+	AmountMicros int64  `json:"amountMicros"`
+	ArpdauMicros *int64 `json:"arpdauMicros"`
+}
+
+func RevenueDays(sums []RevenueDay, accounts map[string]int64) []RevenueDay {
+	days := make([]RevenueDay, 0, len(sums))
+	for _, sum := range sums {
+		if active := accounts[sum.Day]; active > 0 {
+			arpdau := int64(math.Round(float64(sum.AmountMicros) / float64(active)))
+			sum.ArpdauMicros = &arpdau
+		}
+		days = append(days, sum)
+	}
+	return days
+}
+
+func revenueSums(ctx context.Context, db Querier, from, today time.Time) ([]RevenueDay, error) {
+	rows, err := db.Query(ctx, `select (purchased_at at time zone 'UTC')::date, currency, count(*), sum(price_micros)::bigint from purchases
+		where state = 'granted' and environment = 'production' and currency is not null and purchased_at >= $1 and purchased_at < $2
+		group by 1, 2 order by 1, 2`, from, today)
+	if err != nil {
+		return nil, err
+	}
+	sums := []RevenueDay{}
+	var purchased time.Time
+	var sum RevenueDay
+	_, err = pgx.ForEachRow(rows, []any{&purchased, &sum.Currency, &sum.Purchases, &sum.AmountMicros}, func() error {
+		sum.Day = date(purchased)
+		sums = append(sums, sum)
+		return nil
+	})
+	return sums, err
 }
 
 func cohortCounts(ctx context.Context, db Querier, from, today time.Time) (map[string]CohortCount, error) {

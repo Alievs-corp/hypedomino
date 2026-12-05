@@ -62,7 +62,7 @@ func has(names []string, want string) bool {
 	return false
 }
 
-const head = 72
+const head = 73
 
 func TestUpFromEmptyToHeadDownToZeroAndUpAgain(t *testing.T) {
 	url := dbtest.Empty(t)

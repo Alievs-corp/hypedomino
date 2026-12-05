@@ -171,11 +171,13 @@ func (s *Store) Complete(ctx context.Context, account, offerID string, platform 
 		result.Finished = s.finish(ctx, validator, receipt)
 		return result, tx.Commit(ctx)
 	}
-	if !found {
+	if found {
+		err = s.notePrice(ctx, tx, existing.ID, receipt.Price)
+	} else {
 		existing, err = s.insert(ctx, tx, account, offer, receipt, now)
-		if err != nil {
-			return Result{}, err
-		}
+	}
+	if err != nil {
+		return Result{}, err
 	}
 	if receipt.State == StatePending {
 		return Result{Platform: platform, TransactionID: receipt.TransactionID, Offer: offer.ID, State: RecordPending}, tx.Commit(ctx)
@@ -222,9 +224,19 @@ func (s *Store) lookup(ctx context.Context, tx pgx.Tx, platform Platform, transa
 }
 
 func (s *Store) insert(ctx context.Context, tx pgx.Tx, account string, offer shop.Offer, receipt Receipt, now time.Time) (record, error) {
-	return scanRecord(tx.QueryRow(ctx, `insert into purchases (platform, transaction_id, order_id, account_id, offer_id, product_id, environment, state, purchased_at, created_at)
-		values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) returning `+recordColumns,
-		receipt.Platform, receipt.TransactionID, receipt.OrderID, account, offer.ID, offer.ProductID, receipt.Environment, RecordPending, receipt.PurchasedAt, now))
+	micros, currency := receipt.Price.stored()
+	return scanRecord(tx.QueryRow(ctx, `insert into purchases (platform, transaction_id, order_id, account_id, offer_id, product_id, environment, state, purchased_at, created_at, price_micros, currency)
+		values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) returning `+recordColumns,
+		receipt.Platform, receipt.TransactionID, receipt.OrderID, account, offer.ID, offer.ProductID, receipt.Environment, RecordPending, receipt.PurchasedAt, now, micros, currency))
+}
+
+func (s *Store) notePrice(ctx context.Context, tx pgx.Tx, id int64, price Price) error {
+	micros, currency := price.stored()
+	if currency == nil {
+		return nil
+	}
+	_, err := tx.Exec(ctx, `update purchases set price_micros = $2, currency = $3 where id = $1 and currency is null`, id, micros, currency)
+	return err
 }
 
 func (s *Store) grant(ctx context.Context, tx pgx.Tx, r record, catalog *shop.Catalog, version int64, offer shop.Offer, now time.Time) (Result, error) {
@@ -370,6 +382,9 @@ func (s *Store) settle(ctx context.Context, tx pgx.Tx, platform Platform, r reco
 		return true, err
 	case StatePending:
 		return false, nil
+	}
+	if err := s.notePrice(ctx, tx, r.ID, receipt.Price); err != nil {
+		return false, err
 	}
 	catalog, version, offer, err := s.offer(r.Offer)
 	if err != nil {
