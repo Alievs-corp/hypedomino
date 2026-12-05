@@ -110,10 +110,10 @@ func TestTheLiveopsFlagsAreListedPublishedNextToTheKeysAndShownInTheHistory(t *t
 
 	status, body := a.call("GET", path, liveOps, nil)
 	flags := body["flags"].([]any)
-	if status != http.StatusOK || len(flags) != 6 {
+	if status != http.StatusOK || len(flags) != 7 {
 		t.Fatalf("flags %d %v", status, body)
 	}
-	for index, key := range []string{"shop.enabled", "ranked.enabled", "friend_rooms.enabled", "promo_codes.enabled", "pass.enabled", "tutorial.enabled"} {
+	for index, key := range []string{"shop.enabled", "ranked.enabled", "friend_rooms.enabled", "promo_codes.enabled", "pass.enabled", "tutorial.enabled", "training.enabled"} {
 		flag := flags[index].(map[string]any)
 		if flag["key"] != key || flag["type"] != "boolean" || flag["default"] != true || flag["value"] != true || flag["set"] != false || len(flag["platforms"].([]any)) != 0 {
 			t.Fatalf("flag %d %v, want %s on by default", index, flag, key)

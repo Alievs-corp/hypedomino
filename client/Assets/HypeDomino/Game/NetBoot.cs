@@ -97,7 +97,7 @@ namespace HypeDomino.Game
             MatchBoot.Start(AppBoot.Flow, Connection);
             Queue = new MatchQueue();
             Queue.Follow(session, AppBoot.Flow);
-            Training = new TrainingStart(Integrity.Request);
+            Training = new TrainingStart(Integrity.Request, ContentBoot.Flags);
             Lobby = new LobbyCommands(ContentBoot.Flags);
             Room = new FriendRoom();
             session.LobbyStateReceived += state => Room.Read(state, Auth.AccountId);

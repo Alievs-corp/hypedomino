@@ -6,6 +6,7 @@ using HypeDomino.Game;
 using HypeDomino.Game.FriendLobby;
 using HypeDomino.Game.Lobby;
 using HypeDomino.Game.Shop;
+using HypeDomino.Game.Training;
 using HypeDomino.Game.Tutorial;
 using HypeDomino.Net;
 using HypeDomino.Net.Api;
@@ -51,6 +52,17 @@ namespace HypeDomino.Tests.EditMode
                 incoming.Enqueue(new FrameWriter(Session.MaxSentFrameBytes).Write(new FrameHeader(Session.ProtocolVersion, 0, 0, Nonce), payload, message).ToArray());
         }
 
+        sealed class BotGame : ITrainingGame
+        {
+            public int Starts;
+
+            public bool TryStart()
+            {
+                Starts++;
+                return true;
+            }
+        }
+
         FeatureFlags flags;
         readonly List<GameObject> created = new();
 
@@ -86,11 +98,11 @@ namespace HypeDomino.Tests.EditMode
         }
 
         [Test]
-        public void TheSixKillSwitchKeysAreTheServerSchemaKeys()
+        public void TheSevenKillSwitchKeysAreTheServerSchemaKeys()
         {
             CollectionAssert.AreEqual(
-                new[] { "shop.enabled", "ranked.enabled", "friend_rooms.enabled", "promo_codes.enabled", "pass.enabled", "tutorial.enabled" },
-                new[] { FeatureFlagKeys.Shop, FeatureFlagKeys.Ranked, FeatureFlagKeys.FriendRooms, FeatureFlagKeys.PromoCodes, FeatureFlagKeys.Pass, FeatureFlagKeys.Tutorial });
+                new[] { "shop.enabled", "ranked.enabled", "friend_rooms.enabled", "promo_codes.enabled", "pass.enabled", "tutorial.enabled", "training.enabled" },
+                new[] { FeatureFlagKeys.Shop, FeatureFlagKeys.Ranked, FeatureFlagKeys.FriendRooms, FeatureFlagKeys.PromoCodes, FeatureFlagKeys.Pass, FeatureFlagKeys.Tutorial, FeatureFlagKeys.Training });
         }
 
         [Test]
@@ -301,6 +313,66 @@ namespace HypeDomino.Tests.EditMode
                 else PlayerPrefs.SetInt(TutorialProgressStore.FinishedKey, kept);
                 PlayerPrefs.Save();
             }
+        }
+
+        [Test]
+        public void TrainingIsNotStartedWhileItIsOff()
+        {
+            var transport = new FakeTransport();
+            var session = AcceptedSession(transport);
+            var purposes = new List<IntegrityPurpose>();
+            var start = new TrainingStart((purpose, done) =>
+            {
+                purposes.Add(purpose);
+                done(null);
+            }, flags);
+            Turn(FeatureFlagKeys.Training, false);
+
+            Assert.IsFalse(start.Offered);
+            Assert.IsFalse(start.TryStart(session, Mode._1V1, BotLevel.Easy));
+            Assert.IsEmpty(purposes);
+            Assert.IsEmpty(transport.Sent);
+
+            Turn(FeatureFlagKeys.Training, true);
+
+            Assert.IsTrue(start.TryStart(session, Mode._1V1, BotLevel.Easy));
+            Assert.AreEqual(new[] { IntegrityPurpose.CasualMatch }, purposes);
+            Assert.AreEqual(1, transport.Sent.Count);
+        }
+
+        [Test]
+        public void ATrainingProofInFlightIsDroppedWhenTrainingTurnsOff()
+        {
+            var transport = new FakeTransport();
+            var session = AcceptedSession(transport);
+            var answers = new List<Action<IntegrityProof>>();
+            var start = new TrainingStart((_, done) => answers.Add(done), flags);
+            Assert.IsTrue(start.TryStart(session, Mode._2V2, BotLevel.Hard));
+
+            Turn(FeatureFlagKeys.Training, false);
+            answers[0](new IntegrityProof { PlayIntegrityToken = "token" });
+
+            Assert.IsFalse(start.ProvingDevice);
+            Assert.IsEmpty(transport.Sent);
+        }
+
+        [Test]
+        public void TheTrainingCardIsNotOfferedWhileTrainingIsOff()
+        {
+            var queue = new MatchQueue();
+            var game = new BotGame();
+            var training = new LobbyTraining(queue, new LobbyPlay(queue, (_, _) => { }, flags), game, flags);
+            Turn(FeatureFlagKeys.Training, false);
+
+            Assert.IsFalse(training.Offered);
+            Assert.IsFalse(training.Start());
+            Assert.AreEqual(0, game.Starts);
+
+            Turn(FeatureFlagKeys.Training, true);
+
+            Assert.IsTrue(training.Offered);
+            Assert.IsTrue(training.Start());
+            Assert.AreEqual(1, game.Starts);
         }
 
         [Test]
