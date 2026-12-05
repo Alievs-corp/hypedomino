@@ -62,13 +62,15 @@ func NewGoogle(config GoogleConfig) (*Google, error) {
 }
 
 type productPurchase struct {
-	PurchaseState        int    `json:"purchaseState"`
-	OrderID              string `json:"orderId"`
-	PurchaseTimeMillis   string `json:"purchaseTimeMillis"`
-	ObfuscatedAccountID  string `json:"obfuscatedExternalAccountId"`
-	PurchaseType         *int   `json:"purchaseType"`
-	ProductID            string `json:"productId"`
-	AcknowledgementState int    `json:"acknowledgementState"`
+	PurchaseState        int         `json:"purchaseState"`
+	OrderID              string      `json:"orderId"`
+	PurchaseTimeMillis   string      `json:"purchaseTimeMillis"`
+	ObfuscatedAccountID  string      `json:"obfuscatedExternalAccountId"`
+	PurchaseType         *int        `json:"purchaseType"`
+	ProductID            string      `json:"productId"`
+	AcknowledgementState int         `json:"acknowledgementState"`
+	PriceAmountMicros    json.Number `json:"priceAmountMicros"`
+	PriceCurrencyCode    string      `json:"priceCurrencyCode"`
 }
 
 func (g *Google) Verify(ctx context.Context, productID, token string) (Receipt, error) {
@@ -113,7 +115,16 @@ func (g *Google) Verify(ctx context.Context, productID, token string) (Receipt, 
 		State:         state,
 		Environment:   environment,
 		PurchasedAt:   time.UnixMilli(millis).UTC(),
+		Price:         googlePrice(purchase),
 	}, nil
+}
+
+func googlePrice(purchase productPurchase) Price {
+	micros, err := purchase.PriceAmountMicros.Int64()
+	if err != nil {
+		return Price{}
+	}
+	return newPrice(micros, purchase.PriceCurrencyCode)
 }
 
 func (g *Google) Finish(ctx context.Context, receipt Receipt) error {

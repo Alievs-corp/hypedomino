@@ -15,7 +15,18 @@ export type KpiReport = {
   weeklyCohorts: Cohort[];
   funnelDays: number;
   weeklyFunnels: Funnel[];
+  revenue: RevenueDay[];
 };
+
+export type RevenueDay = { day: string; currency: string; purchases: number; amountMicros: number; arpdauMicros: number | null };
+
+export function fromMicros(micros: number): number {
+  return micros / 1_000_000;
+}
+
+export function revenueOn(revenue: readonly RevenueDay[], day: string | undefined): RevenueDay[] {
+  return revenue.filter((entry) => entry.day === day);
+}
 
 export type Funnel = { start: string; installs: number; logins: number; firstMatches: number; purchases: number; final: boolean };
 
@@ -93,6 +104,7 @@ export function kpisCsv(report: KpiReport): string {
     ...report.dailyCohorts.flatMap((cohort) => cohortLines("daily_cohort", cohort)),
     ...report.weeklyCohorts.flatMap((cohort) => cohortLines("weekly_cohort", cohort)),
     ...report.weeklyFunnels.flatMap((funnel) => funnelLines(report.funnelDays, funnel)),
+    ...report.revenue.flatMap(revenueLines),
   ];
   return [csvHeader, ...lines.map((fields) => fields.join(","))].join("\n") + "\n";
 }
@@ -112,6 +124,15 @@ function activeLines(active: ActiveDay): string[][] {
       String(perAccount),
     ]),
   ];
+}
+
+function revenueLines(entry: RevenueDay): string[][] {
+  const metrics: [string, number | null][] = [
+    ["purchases", entry.purchases],
+    ["amount", fromMicros(entry.amountMicros)],
+    ["arpdau", entry.arpdauMicros === null ? null : fromMicros(entry.arpdauMicros)],
+  ];
+  return metrics.map(([metric, value]) => ["revenue", entry.day, entry.currency, metric, value === null ? "" : String(value)]);
 }
 
 function cohortLines(table: string, cohort: Cohort): string[][] {

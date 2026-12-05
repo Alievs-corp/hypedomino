@@ -1,6 +1,19 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { funnelSteps, kpisCsv, kpisCsvFileName, latestRetention, matchModes, matchRows, reportFunnelDays, reportWeeks, retentionPercent, type KpiReport } from "./kpis.ts";
+import {
+  fromMicros,
+  funnelSteps,
+  kpisCsv,
+  kpisCsvFileName,
+  latestRetention,
+  matchModes,
+  matchRows,
+  reportFunnelDays,
+  reportWeeks,
+  retentionPercent,
+  revenueOn,
+  type KpiReport,
+} from "./kpis.ts";
 
 const report: KpiReport = {
   from: "2026-11-09",
@@ -22,6 +35,10 @@ const report: KpiReport = {
   weeklyCohorts: [{ start: "2026-11-09", size: 3, d1: null, d7: null }],
   funnelDays: 7,
   weeklyFunnels: [{ start: "2026-11-09", installs: 3, logins: 2, firstMatches: 0, purchases: 0, final: false }],
+  revenue: [
+    { day: "2026-11-09", currency: "EUR", purchases: 2, amountMicros: 3980000, arpdauMicros: 1326667 },
+    { day: "2026-11-10", currency: "TRY", purchases: 1, amountMicros: 59990000, arpdauMicros: null },
+  ],
 };
 
 test("only a whole number of weeks from 1 to 13 is asked for, otherwise 4", () => {
@@ -74,7 +91,15 @@ test("the latest retention is the newest cohort whose return day has ended", () 
   assert.equal(latestRetention(report.dailyCohorts, "d7"), null);
 });
 
-test("the CSV lists the completed matches, the active accounts with matches per account, every cohort with its counts and shares and every weekly funnel", () => {
+test("revenue is read per day and currency from micros", () => {
+  assert.equal(fromMicros(1990000), 1.99);
+  assert.equal(fromMicros(0), 0);
+  assert.deepEqual(revenueOn(report.revenue, "2026-11-10"), [report.revenue[1]]);
+  assert.deepEqual(revenueOn(report.revenue, "2026-11-11"), []);
+  assert.deepEqual(revenueOn(report.revenue, undefined), []);
+});
+
+test("the CSV lists the completed matches, the active accounts with matches per account, every cohort with its counts and shares, every weekly funnel and the revenue per day and currency", () => {
   assert.equal(kpisCsvFileName(report), "kpis-2026-11-09-2026-11-11.csv");
   assert.equal(
     kpisCsv(report),
@@ -113,6 +138,12 @@ test("the CSV lists the completed matches, the active accounts with matches per 
       "weekly_funnel,2026-11-09,,first_match_percent,0",
       "weekly_funnel,2026-11-09,,purchase,0",
       "weekly_funnel,2026-11-09,,purchase_percent,",
+      "revenue,2026-11-09,EUR,purchases,2",
+      "revenue,2026-11-09,EUR,amount,3.98",
+      "revenue,2026-11-09,EUR,arpdau,1.326667",
+      "revenue,2026-11-10,TRY,purchases,1",
+      "revenue,2026-11-10,TRY,amount,59.99",
+      "revenue,2026-11-10,TRY,arpdau,",
     ].join("\n") + "\n",
   );
 });

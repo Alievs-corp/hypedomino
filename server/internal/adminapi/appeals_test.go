@@ -224,6 +224,18 @@ func TestUpholdingKeepsTheSanctionAndLiftingReversesIt(t *testing.T) {
 				lifts[0]["before"].(map[string]any)["state"] != appeal.StateOpen || lifts[0]["after"].(map[string]any)["reversed"] != true {
 				t.Fatalf("audit %v %v", upholds, lifts)
 			}
+			playerLifts := a.entries(root, "object_type=players&action="+adminapi.LiftPermanentBanAction)
+			if c.kind != sanction.PermanentBan {
+				if len(playerLifts) != 0 {
+					t.Fatalf("a %s lift wrote a permanent ban lift %v", c.kind, playerLifts)
+				}
+				return
+			}
+			if len(playerLifts) != 1 || playerLifts[0]["object_id"] != lifted || playerLifts[0]["reason"] != "false positive" ||
+				playerLifts[0]["before"].(map[string]any)["state"] != account.StateBanned || playerLifts[0]["after"].(map[string]any)["state"] != account.StateActive ||
+				playerLifts[0]["after"].(map[string]any)["sanction_id"] != float64(liftedSanction) {
+				t.Fatalf("permanent ban lift audit %v", playerLifts)
+			}
 		})
 	}
 }
