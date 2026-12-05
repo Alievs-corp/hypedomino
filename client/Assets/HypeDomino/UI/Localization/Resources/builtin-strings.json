@@ -224,6 +224,8 @@
     { "key": "ui.plain.login.google", "en": "Sign in with Google", "az": "Google ilə daxil ol" },
     { "key": "ui.plain.login.apple", "en": "Sign in with Apple", "az": "Apple ilə daxil ol" },
     { "key": "ui.plain.login.cancel_deletion", "en": "Cancel deletion", "az": "Silinməni ləğv et" },
+    { "key": "ui.plain.login.appeal_prompt", "en": "Think this is a mistake? Tell us why", "az": "Bunun səhv olduğunu düşünürsən? Səbəbini yaz" },
+    { "key": "ui.plain.login.appeal_send", "en": "Send appeal", "az": "Apel göndər" },
     { "key": "ui.plain.lobby.retry", "en": "Retry", "az": "Yenidən cəhd et" },
     { "key": "ui.plain.lobby.ranked_solo", "en": "Ranked 1v1", "az": "Reytinq 1v1" },
     { "key": "ui.plain.lobby.ranked_teams", "en": "Ranked 2v2", "az": "Reytinq 2v2" },

@@ -62,6 +62,8 @@ func (c *connection) startTraining(intent *pb.StartTrainingIntent) pb.TrainingRe
 		return pb.TrainingRefusal_TRAINING_REFUSAL_INVALID_MODE
 	case !levelOK:
 		return pb.TrainingRefusal_TRAINING_REFUSAL_INVALID_LEVEL
+	case !c.trainingIntegrity(intent):
+		return pb.TrainingRefusal_TRAINING_REFUSAL_INTEGRITY_FAILED
 	}
 	ctx := context.Background()
 	if c.manager.queue != nil {
@@ -71,4 +73,12 @@ func (c *connection) startTraining(intent *pb.StartTrainingIntent) pb.TrainingRe
 		return pb.TrainingRefusal_TRAINING_REFUSAL_UNAVAILABLE
 	}
 	return pb.TrainingRefusal_TRAINING_REFUSAL_UNSPECIFIED
+}
+
+func (c *connection) trainingIntegrity(intent *pb.StartTrainingIntent) bool {
+	if c.manager.checker == nil {
+		return true
+	}
+	refusal := c.manager.checker.MatchStart(context.Background(), c.session.account, c.session.token, pb.QueueKind_QUEUE_KIND_CASUAL, intent.GetIntegrity())
+	return refusal == pb.QueueRefusal_QUEUE_REFUSAL_UNSPECIFIED
 }

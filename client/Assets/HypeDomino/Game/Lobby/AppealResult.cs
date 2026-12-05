@@ -62,6 +62,7 @@ namespace HypeDomino.Game.Lobby
         public int Status { get; }
         public string Error { get; }
         public bool Filed => Outcome == ApiOutcome.Ok;
+        public bool Settles => Filed || (Outcome == ApiOutcome.Rejected && Error is "appeal_open" or "appeal_rejected" or "sanction_ended" or "not_appealable");
         public string MessageKey => AppealKeys.Of(Outcome, Error);
 
         public static AppealResult Of(HttpReply reply)

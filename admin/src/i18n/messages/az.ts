@@ -409,7 +409,7 @@ export const az: Messages = {
   "analytics.export_csv": "CSV ixracı",
   "nav.kpis": "KPI-lar",
   "kpis.title": "KPI-lar və kohortlar",
-  "kpis.explain": "İqtisadi gün (server UTC) üzrə aqreqatlar, heç vaxt id yoxdur. Tamamlanmış matçlar ləğv olunmadan bitən hər matçı sayır, bütün oyunçular üzrə. Kohortlar hesabları sayır, yalnız analytics razılığı olan oyunçuları, bütün analytics id-ləri birlikdə: hesab ilk app_open gününün kohortuna düşür və ertəsi gün və ya yeddi gün sonra app_open olarsa D1 və ya D7-də qalmış sayılır. Pay həmin gün bitəndən sonra görünür.",
+  "kpis.explain": "İqtisadi gün (server UTC) üzrə aqreqatlar, heç vaxt id yoxdur. Tamamlanmış matçlar ləğv olunmadan bitən hər matçı sayır, bütün oyunçular üzrə; məşq matçları sayılmır. Kohortlar hesabları sayır, yalnız analytics razılığı olan oyunçuları, bütün analytics id-ləri birlikdə: hesab ilk app_open gününün kohortuna düşür və ertəsi gün və ya yeddi gün sonra app_open olarsa D1 və ya D7-də qalmış sayılır. Pay həmin gün bitəndən sonra görünür.",
   "kpis.load_failed": "KPI-ları yükləmək olmadı.",
   "kpis.weeks": "İqtisadi həftələr",
   "kpis.show": "Göstər",

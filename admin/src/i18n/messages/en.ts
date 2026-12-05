@@ -414,7 +414,7 @@ export const en = {
   "analytics.export_csv": "Export CSV",
   "nav.kpis": "KPIs",
   "kpis.title": "KPIs and cohorts",
-  "kpis.explain": "Aggregates per economy day (server UTC), never an id. Completed matches count every match that ended without being cancelled, of all players. Cohorts count accounts, only players with analytics consent, with all their analytics ids together: an account joins the cohort of the day of its first app_open, and it is retained on D1 or D7 with an app_open on the day after or seven days after. A share appears once that day has ended.",
+  "kpis.explain": "Aggregates per economy day (server UTC), never an id. Completed matches count every match that ended without being cancelled, of all players, except training matches. Cohorts count accounts, only players with analytics consent, with all their analytics ids together: an account joins the cohort of the day of its first app_open, and it is retained on D1 or D7 with an app_open on the day after or seven days after. A share appears once that day has ended.",
   "kpis.load_failed": "The KPIs could not be loaded.",
   "kpis.weeks": "Economy weeks",
   "kpis.show": "Show",

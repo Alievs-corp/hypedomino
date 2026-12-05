@@ -42,7 +42,7 @@ namespace HypeDomino.Tests.PlayMode
         const string PolicyUrl = "https://policy.test/privacy";
         const string TermsUrl = "https://policy.test/terms";
         const int NavButtons = 9;
-        const int LoginButtons = 3;
+        const int LoginButtons = 5;
         const int SettingsLabels = 25;
         const int RankingLabels = 4;
         const int RoomEntryButtons = 2;
