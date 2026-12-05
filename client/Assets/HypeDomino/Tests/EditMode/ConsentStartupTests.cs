@@ -5,6 +5,7 @@ using HypeDomino.Core.Diagnostics;
 using HypeDomino.Game.Privacy;
 using HypeDomino.Net.Api;
 using HypeDomino.Net.Auth;
+using Hypedomino.V1;
 using NUnit.Framework;
 
 namespace HypeDomino.Tests.EditMode
@@ -179,7 +180,7 @@ namespace HypeDomino.Tests.EditMode
             Assert.AreEqual(1, api.Requests.Count);
             Assert.AreEqual("POST", Last.Method);
             Assert.AreEqual("/consents/first-launch", Last.PathAndQuery);
-            Assert.AreEqual("{\"choices\":[{\"purpose\":\"diagnostics\",\"granted\":true},{\"purpose\":\"analytics\",\"granted\":true}],\"policyVersion\":\"2026-11-01\",\"appVersion\":\"0.4.2\"}", Last.Body);
+            Assert.AreEqual("{\"choices\":[{\"purpose\":\"diagnostics\",\"granted\":true},{\"purpose\":\"analytics\",\"granted\":true}],\"policyVersion\":\"2026-11-01\",\"appVersion\":\"0.4.2\",\"source\":\"first_launch\"}", Last.Body);
             Assert.IsFalse(analytics.Consented);
             Assert.IsFalse(diagnostics.Consented);
 
@@ -447,6 +448,73 @@ namespace HypeDomino.Tests.EditMode
 
             Assert.AreEqual("analytics-2", SentAnalyticsId());
             CollectionAssert.AreEqual(new[] { "analytics-2:app_open" }, analyticsSender.Events);
+        }
+
+        static PolicyVersions Announced(string policy, params string[] editorialOf)
+        {
+            var announced = new PrivacyVersions { PrivacyPolicyVersion = policy };
+            announced.PrivacyPolicyEditorialOf.Add(editorialOf);
+            var versions = new PolicyVersions();
+            versions.Read(new ServerHello { Status = HelloStatus.Accepted, PrivacyVersions = announced });
+            return versions;
+        }
+
+        static string Record(string accepted) => "{\"analytics\":true,\"diagnostics\":false,\"policyVersion\":\"" + accepted + "\",\"termsVersion\":\"\"}";
+
+        [Test]
+        public void AMaterialChangeAsksForConsentOnceTheServerRecordIsRead()
+        {
+            var prompts = new PolicyPrompts(startup, Announced("2026-12-01", "2026-11-15"));
+            var shown = new List<PolicyPrompt>();
+            prompts.Prompted += shown.Add;
+            prompts.Check();
+            Assert.AreEqual(PolicyPrompt.None, prompts.Pending);
+
+            startup.SignedIn("acc-1");
+            Last.Done(new HttpReply(200, Record(PolicyVersion)));
+
+            Assert.AreEqual(PolicyVersion, startup.AcceptedPolicy);
+            CollectionAssert.AreEqual(new[] { PolicyPrompt.Consent }, shown);
+            prompts.Check();
+            Assert.AreEqual(1, shown.Count);
+        }
+
+        [Test]
+        public void TheAcceptedVersionPromptsNothing()
+        {
+            var prompts = new PolicyPrompts(startup, Announced(PolicyVersion));
+            var shown = new List<PolicyPrompt>();
+            prompts.Prompted += shown.Add;
+
+            startup.SignedIn("acc-1");
+            Last.Done(new HttpReply(200, Record(PolicyVersion)));
+
+            Assert.AreEqual(PolicyPrompt.None, prompts.Pending);
+            Assert.IsEmpty(shown);
+        }
+
+        [Test]
+        public void AnEditorialChangeShowsTheNoticeOnceAndRecordsItsAcceptance()
+        {
+            policyVersion = "2026-12-01";
+            var prompts = new PolicyPrompts(startup, Announced(policyVersion, PolicyVersion));
+            var shown = new List<PolicyPrompt>();
+            prompts.Prompted += shown.Add;
+            startup.SignedIn("acc-1");
+            Last.Done(new HttpReply(200, Record(PolicyVersion)));
+            CollectionAssert.AreEqual(new[] { PolicyPrompt.Notice }, shown);
+
+            var notice = new FirstLaunchConsents(() => policyVersion, AppVersion, FirstLaunchConsents.SignInSource);
+            notice.AcceptNotice();
+            startup.Hold(notice);
+            Assert.IsTrue(startup.WriteHeld());
+            Assert.AreEqual("{\"choices\":[],\"policyVersion\":\"2026-12-01\",\"appVersion\":\"0.4.2\",\"source\":\"sign_in\"}", Last.Body);
+
+            Last.Done(new HttpReply(200, Json(true, false)));
+            Assert.AreEqual("2026-12-01", startup.AcceptedPolicy);
+            Assert.AreEqual(PolicyPrompt.None, prompts.Pending);
+            Assert.AreEqual(1, shown.Count);
+            Assert.IsFalse(startup.WriteHeld());
         }
     }
 }

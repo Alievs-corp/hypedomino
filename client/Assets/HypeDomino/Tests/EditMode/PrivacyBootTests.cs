@@ -145,7 +145,7 @@ namespace HypeDomino.Tests.EditMode
             Assert.AreEqual("2026-10-01", versions.Terms);
             Assert.AreEqual("POST", Last.Method);
             Assert.AreEqual(FirstLaunchConsents.Path, Last.PathAndQuery);
-            Assert.AreEqual("{\"choices\":[{\"purpose\":\"promotional_push\",\"granted\":true},{\"purpose\":\"diagnostics\",\"granted\":false}],\"policyVersion\":\"2026-11-01\",\"appVersion\":\"0.4.2\"}", Last.Body);
+            Assert.AreEqual("{\"choices\":[{\"purpose\":\"promotional_push\",\"granted\":true},{\"purpose\":\"diagnostics\",\"granted\":false}],\"policyVersion\":\"2026-11-01\",\"appVersion\":\"0.4.2\",\"source\":\"first_launch\"}", Last.Body);
         }
 
         [Test]
@@ -175,10 +175,10 @@ namespace HypeDomino.Tests.EditMode
             versions.Read(Hello(HelloStatus.Accepted, Announced("2026-12-01", "2026-10-01")));
 
             Assert.IsTrue(privacy.SetAnalytics(true, _ => { }));
-            Assert.AreEqual("{\"analytics\":true,\"diagnostics\":false,\"policyVersion\":\"2026-12-01\",\"appVersion\":\"0.4.2\"}", Last.Body);
+            Assert.AreEqual("{\"analytics\":true,\"diagnostics\":false,\"policyVersion\":\"2026-12-01\",\"appVersion\":\"0.4.2\",\"source\":\"first_launch\"}", Last.Body);
             Last.Done(new HttpReply(200, "{\"analytics\":true,\"diagnostics\":false}"));
             Assert.IsTrue(push.SetPromotional(true, _ => { }));
-            Assert.AreEqual("{\"gameplay\":true,\"promotional\":true,\"policyVersion\":\"2026-12-01\",\"appVersion\":\"0.4.2\"}", Last.Body);
+            Assert.AreEqual("{\"gameplay\":true,\"promotional\":true,\"policyVersion\":\"2026-12-01\",\"appVersion\":\"0.4.2\",\"source\":\"first_launch\"}", Last.Body);
         }
     }
 }

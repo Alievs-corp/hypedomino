@@ -239,6 +239,8 @@ namespace HypeDomino.Tests.PlayMode
         public void ThePrivacyNoticeHasItsScreenViewId()
         {
             Assert.AreEqual("privacy_notice", host.ScreenIdOf(host.PrivacyNotice));
+            Assert.AreEqual("policy_consent", host.ScreenIdOf(host.PolicyConsent));
+            Assert.AreEqual("policy_update", host.ScreenIdOf(host.PolicyUpdate));
         }
 
         [Test]
@@ -769,6 +771,28 @@ namespace HypeDomino.Tests.PlayMode
             Assert.IsFalse(screen.IsShown);
             Assert.AreEqual(3, screen.GetComponentsInChildren<Button>(true).Length);
             AssertEveryLabelShowsItsString(screen, FirstLaunchScreens.NoticeKey, FirstLaunchScreens.PolicyKey, FirstLaunchScreens.TermsKey, FirstLaunchScreens.ContinueKey);
+        }
+
+        [Test]
+        public void ThePolicyConsentScreenBuildsHiddenWithThreeOffRowsAndEveryLabelShowsItsString()
+        {
+            var screen = host.PolicyConsent;
+
+            Assert.IsNotNull(screen.GetComponent<FirstLaunchConsentView>());
+            Assert.IsFalse(screen.IsShown);
+            Assert.AreEqual(3, screen.GetComponentsInChildren<Toggle>(true).Length);
+            Assert.AreEqual(1, screen.GetComponentsInChildren<Button>(true).Length);
+            AssertEveryLabelShowsItsString(screen, FirstLaunchScreens.ChoicesKey, SettingsScreens.AnalyticsKey, SettingsScreens.DiagnosticsKey, SettingsScreens.PromotionalPushKey, FirstLaunchScreens.ContinueKey);
+        }
+
+        [Test]
+        public void ThePolicyUpdateScreenIsANoticeWithItsOwnMessage()
+        {
+            var screen = host.PolicyUpdate;
+
+            Assert.IsNotNull(screen.GetComponent<PrivacyNoticeView>());
+            Assert.IsFalse(screen.IsShown);
+            AssertEveryLabelShowsItsString(screen, FirstLaunchScreens.UpdatedKey, FirstLaunchScreens.PolicyKey, FirstLaunchScreens.TermsKey, FirstLaunchScreens.ContinueKey);
         }
 
         [Test]

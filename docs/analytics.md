@@ -44,6 +44,8 @@ Where the client tracks them (`Game/Analytics/AppAnalytics`, `Game/Profile/Nickn
   | `update_required` | Update required notice (app state `UpdateRequired`) |
   | `maintenance` | Maintenance notice (app state `Maintenance`) |
   | `privacy_notice` | First-launch privacy notice |
+  | `policy_consent` | Consent step shown again after sign-in for a new privacy policy version (`docs/privacy.md` 6.1) |
+  | `policy_update` | One-time notice of an editorial privacy policy change (`docs/privacy.md` 6.1) |
   | `match_result` | Match result, opened over the finished match |
   | `pass` | Pass |
   | `promo` | Promo code |

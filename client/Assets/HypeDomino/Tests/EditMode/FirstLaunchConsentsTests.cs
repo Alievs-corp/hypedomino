@@ -76,7 +76,7 @@ namespace HypeDomino.Tests.EditMode
         }
 
         const string AnalyticsOnThenDiagnosticsOnThenAnalyticsOff =
-            "{\"choices\":[{\"purpose\":\"analytics\",\"granted\":true},{\"purpose\":\"diagnostics\",\"granted\":true},{\"purpose\":\"analytics\",\"granted\":false}],\"policyVersion\":\"2026-11-01\",\"appVersion\":\"0.4.2\"}";
+            "{\"choices\":[{\"purpose\":\"analytics\",\"granted\":true},{\"purpose\":\"diagnostics\",\"granted\":true},{\"purpose\":\"analytics\",\"granted\":false}],\"policyVersion\":\"2026-11-01\",\"appVersion\":\"0.4.2\",\"source\":\"first_launch\"}";
 
         void ChooseThree()
         {
@@ -115,7 +115,7 @@ namespace HypeDomino.Tests.EditMode
             consents.Choose(ConsentPurpose.PromotionalPush, true);
             consents.Choose(ConsentPurpose.Analytics, false);
             Assert.IsTrue(consents.Write(client, results.Add));
-            Assert.AreEqual("{\"choices\":[{\"purpose\":\"promotional_push\",\"granted\":true},{\"purpose\":\"analytics\",\"granted\":false}],\"policyVersion\":\"2026-11-01\",\"appVersion\":\"0.4.2\"}", api.Requests[0].Body);
+            Assert.AreEqual("{\"choices\":[{\"purpose\":\"promotional_push\",\"granted\":true},{\"purpose\":\"analytics\",\"granted\":false}],\"policyVersion\":\"2026-11-01\",\"appVersion\":\"0.4.2\",\"source\":\"first_launch\"}", api.Requests[0].Body);
         }
 
         [TestCase(ConsentPurpose.Analytics, "analytics")]
@@ -172,7 +172,53 @@ namespace HypeDomino.Tests.EditMode
             api.Requests[0].Done(new HttpReply(200, "{\"analytics\":true,\"diagnostics\":false}"));
             Assert.AreEqual(1, consents.Held);
             Assert.IsTrue(consents.Write(client, results.Add));
-            Assert.AreEqual("{\"choices\":[{\"purpose\":\"diagnostics\",\"granted\":true}],\"policyVersion\":\"2026-11-01\",\"appVersion\":\"0.4.2\"}", api.Requests[1].Body);
+            Assert.AreEqual("{\"choices\":[{\"purpose\":\"diagnostics\",\"granted\":true}],\"policyVersion\":\"2026-11-01\",\"appVersion\":\"0.4.2\",\"source\":\"first_launch\"}", api.Requests[1].Body);
+        }
+
+        [Test]
+        public void AnAcceptedNoticeIsSentWithoutChoicesAndRecordsThePolicyVersion()
+        {
+            var signIn = new FirstLaunchConsents(() => policyVersion, AppVersion, FirstLaunchConsents.SignInSource);
+            Assert.IsFalse(signIn.Pending);
+            signIn.AcceptNotice();
+            Assert.IsTrue(signIn.Pending);
+            Assert.AreEqual(0, signIn.Held);
+            Assert.IsTrue(signIn.Write(client, results.Add));
+            Assert.AreEqual("{\"choices\":[],\"policyVersion\":\"2026-11-01\",\"appVersion\":\"0.4.2\",\"source\":\"sign_in\"}", api.Requests[0].Body);
+            Assert.AreEqual(string.Empty, signIn.WrittenPolicy);
+
+            api.Requests[0].Done(new HttpReply(200, "{\"analytics\":true,\"diagnostics\":false}"));
+            Assert.IsFalse(signIn.Pending);
+            Assert.AreEqual(PolicyVersion, signIn.WrittenPolicy);
+            Assert.IsFalse(signIn.Write(client, results.Add));
+        }
+
+        [Test]
+        public void AFailedNoticeWriteKeepsTheAcceptance()
+        {
+            consents.AcceptNotice();
+            consents.Write(client, results.Add);
+            api.Requests[0].Done(new HttpReply(HttpReply.NoResponse, null));
+            Assert.IsTrue(consents.Pending);
+            Assert.AreEqual(string.Empty, consents.WrittenPolicy);
+        }
+
+        [Test]
+        public void RefusingTheUnchosenPurposesSendsEveryPurpose()
+        {
+            consents.Choose(ConsentPurpose.Diagnostics, true);
+            consents.RefuseUnchosen();
+            Assert.AreEqual(3, consents.Held);
+            consents.RefuseUnchosen();
+            Assert.AreEqual(3, consents.Held);
+            Assert.IsTrue(consents.Write(client, results.Add));
+            Assert.AreEqual("{\"choices\":[{\"purpose\":\"diagnostics\",\"granted\":true},{\"purpose\":\"analytics\",\"granted\":false},{\"purpose\":\"promotional_push\",\"granted\":false}],\"policyVersion\":\"2026-11-01\",\"appVersion\":\"0.4.2\",\"source\":\"first_launch\"}", api.Requests[0].Body);
+        }
+
+        [Test]
+        public void TheSourceIsTheFirstLaunchOrASignIn()
+        {
+            Assert.Throws<ArgumentException>(() => new FirstLaunchConsents(() => PolicyVersion, AppVersion, "settings"));
         }
 
         [TestCase(400, "{\"error\":\"consent.malformed\"}", FirstLaunchConsentsOutcome.Failed)]
