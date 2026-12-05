@@ -73,14 +73,14 @@ func (s *Store) Record(ctx context.Context, account string) (Record, error) {
 	}
 	record := Record{Choices: choices}
 	err = tx.QueryRow(ctx, `select
-		coalesce((select policy_version from consent_records where account_id = $1 and purpose <> 'terms' order by recorded_at desc, id desc limit 1), ''),
-		coalesce((select policy_version from consent_records where account_id = $1 and purpose = 'terms' order by recorded_at desc, id desc limit 1), '')`,
-		account).Scan(&record.PolicyVersion, &record.TermsVersion)
+		coalesce((select policy_version from consent_records where account_id = $1 and purpose = $2 order by recorded_at desc, id desc limit 1), ''),
+		coalesce((select policy_version from consent_records where account_id = $1 and purpose = $3 order by recorded_at desc, id desc limit 1), '')`,
+		account, string(PrivacyPolicy), string(Terms)).Scan(&record.PolicyVersion, &record.TermsVersion)
 	return record, err
 }
 
 func (s *Store) SaveFirstLaunch(ctx context.Context, account string, first FirstLaunch, now time.Time) (Choices, error) {
-	if len(first.Choices) == 0 && first.TermsVersion == "" {
+	if len(first.Choices) == 0 && first.TermsVersion == "" && first.PolicyVersion == "" {
 		return s.Choices(ctx, account)
 	}
 	if first.AppVersion == "" || (len(first.Choices) > 0 && first.PolicyVersion == "") {
@@ -94,7 +94,10 @@ func (s *Store) SaveFirstLaunch(ctx context.Context, account string, first First
 	if _, err := tx.Exec(ctx, `select 1 from accounts where id = $1 for no key update`, account); err != nil {
 		return Choices{}, err
 	}
-	if err := acceptTerms(ctx, tx, account, first, now); err != nil {
+	if err := accept(ctx, tx, account, Terms, first.TermsVersion, first, now); err != nil {
+		return Choices{}, err
+	}
+	if err := accept(ctx, tx, account, PrivacyPolicy, first.PolicyVersion, first, now); err != nil {
 		return Choices{}, err
 	}
 	if err := recordFirstChoices(ctx, tx, account, first, now); err != nil {
@@ -107,14 +110,14 @@ func (s *Store) SaveFirstLaunch(ctx context.Context, account string, first First
 	return choices, tx.Commit(ctx)
 }
 
-func acceptTerms(ctx context.Context, tx pgx.Tx, account string, first FirstLaunch, now time.Time) error {
-	if first.TermsVersion == "" {
+func accept(ctx context.Context, tx pgx.Tx, account string, purpose Purpose, version string, first FirstLaunch, now time.Time) error {
+	if version == "" {
 		return nil
 	}
 	_, err := tx.Exec(ctx, `insert into consent_records (account_id, purpose, granted, policy_version, source, app_version, recorded_at)
-		select $1::uuid, 'terms', true, $2::text, $3::text, $4::text, $5::timestamptz
-		where (select policy_version from consent_records where account_id = $1 and purpose = 'terms' order by recorded_at desc, id desc limit 1) is distinct from $2`,
-		account, first.TermsVersion, first.RecordSource(), first.AppVersion, now)
+		select $1::uuid, $2::text, true, $3::text, $4::text, $5::text, $6::timestamptz
+		where (select policy_version from consent_records where account_id = $1 and purpose = $2 order by recorded_at desc, id desc limit 1) is distinct from $3`,
+		account, string(purpose), version, first.RecordSource(), first.AppVersion, now)
 	return err
 }
 
@@ -123,7 +126,7 @@ func recordFirstChoices(ctx context.Context, tx pgx.Tx, account string, first Fi
 		return nil
 	}
 	var recorded bool
-	if err := tx.QueryRow(ctx, `select exists (select 1 from consent_records where account_id = $1 and purpose <> 'terms' and policy_version = $2)`, account, first.PolicyVersion).Scan(&recorded); err != nil {
+	if err := tx.QueryRow(ctx, `select exists (select 1 from consent_records where account_id = $1 and purpose not in ('terms', 'privacy_policy') and policy_version = $2)`, account, first.PolicyVersion).Scan(&recorded); err != nil {
 		return err
 	}
 	if recorded {

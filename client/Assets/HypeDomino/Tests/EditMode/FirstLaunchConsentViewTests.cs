@@ -157,7 +157,7 @@ namespace HypeDomino.Tests.EditMode
             Assert.IsTrue(startup.SignedIn("acc-1"));
 
             Assert.AreEqual(FirstLaunchConsents.Path, Last.PathAndQuery);
-            Assert.AreEqual("{\"choices\":[{\"purpose\":\"diagnostics\",\"granted\":true},{\"purpose\":\"analytics\",\"granted\":true}],\"policyVersion\":\"2026-11-01\",\"appVersion\":\"0.4.2\"}", Last.Body);
+            Assert.AreEqual("{\"choices\":[{\"purpose\":\"diagnostics\",\"granted\":true},{\"purpose\":\"analytics\",\"granted\":true}],\"policyVersion\":\"2026-11-01\",\"appVersion\":\"0.4.2\",\"source\":\"first_launch\"}", Last.Body);
         }
 
         [Test]
@@ -171,7 +171,7 @@ namespace HypeDomino.Tests.EditMode
             startup.SignedIn("acc-1");
 
             Assert.AreEqual(FirstLaunchConsents.Path, Last.PathAndQuery);
-            Assert.AreEqual("{\"choices\":[{\"purpose\":\"promotional_push\",\"granted\":true},{\"purpose\":\"analytics\",\"granted\":true}],\"policyVersion\":\"2026-11-01\",\"appVersion\":\"0.4.2\"}", Last.Body);
+            Assert.AreEqual("{\"choices\":[{\"purpose\":\"promotional_push\",\"granted\":true},{\"purpose\":\"analytics\",\"granted\":true}],\"policyVersion\":\"2026-11-01\",\"appVersion\":\"0.4.2\",\"source\":\"first_launch\"}", Last.Body);
         }
 
         [Test]
@@ -185,7 +185,7 @@ namespace HypeDomino.Tests.EditMode
             startup.SignedIn("acc-1");
 
             Assert.AreEqual(2, choices.Held);
-            Assert.AreEqual("{\"choices\":[{\"purpose\":\"analytics\",\"granted\":true},{\"purpose\":\"analytics\",\"granted\":false}],\"policyVersion\":\"2026-11-01\",\"appVersion\":\"0.4.2\"}", Last.Body);
+            Assert.AreEqual("{\"choices\":[{\"purpose\":\"analytics\",\"granted\":true},{\"purpose\":\"analytics\",\"granted\":false}],\"policyVersion\":\"2026-11-01\",\"appVersion\":\"0.4.2\",\"source\":\"first_launch\"}", Last.Body);
         }
 
         [Test]
