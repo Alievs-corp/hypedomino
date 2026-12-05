@@ -153,13 +153,13 @@ func TestFirstLaunchRecordsEachNewTermsVersionTheAccountAccepts(t *testing.T) {
 	w.expectFirstLaunch(ayla, `{"termsVersion":"2026-11","appVersion":"1.5.1"}`, http.StatusOK, analysed)
 	w.expect("GET", ayla, "", http.StatusOK, record(analysed, "2026-11", "2026-11"))
 
-	want := "terms/true/2026-11/first_launch/1.4.0,analytics/true/2026-11/first_launch/1.4.1,terms/true/2026-12/first_launch/1.5.0,terms/true/2026-11/first_launch/1.5.1"
+	want := "terms/true/2026-11/first_launch/1.4.0,privacy_policy/true/2026-11/first_launch/1.4.1,analytics/true/2026-11/first_launch/1.4.1,terms/true/2026-12/first_launch/1.5.0,terms/true/2026-11/first_launch/1.5.1"
 	if got := w.records(ayla); got != want {
 		t.Fatalf("records %s, want %s", got, want)
 	}
 
 	w.expectFirstLaunch(kamal, `{"choices":[{"purpose":"diagnostics","granted":true}],"policyVersion":"2026-11","termsVersion":"2026-11","appVersion":"1.4.0"}`, http.StatusOK, diagnosed)
-	if got := w.records(kamal); got != "terms/true/2026-11/first_launch/1.4.0,diagnostics/true/2026-11/first_launch/1.4.0" {
+	if got := w.records(kamal); got != "terms/true/2026-11/first_launch/1.4.0,privacy_policy/true/2026-11/first_launch/1.4.0,diagnostics/true/2026-11/first_launch/1.4.0" {
 		t.Fatalf("terms and choices records %s", got)
 	}
 	granted, err := w.store.Granted(context.Background(), kamal, consent.Diagnostics)
@@ -178,7 +178,28 @@ func TestAskingAgainAfterSignInRecordsTheSignInSource(t *testing.T) {
 	w.expectFirstLaunch(ayla, `{"choices":[{"purpose":"analytics","granted":true}],"policyVersion":"2026-12","appVersion":"1.5.0","source":"sign_in"}`, http.StatusOK, analysed)
 	w.expect("GET", ayla, "", http.StatusOK, record(analysed, "2026-12", "2026-12"))
 
-	want := "terms/true/2026-11/first_launch/1.4.0,analytics/false/2026-11/first_launch/1.4.0,terms/true/2026-12/sign_in/1.5.0,analytics/true/2026-12/sign_in/1.5.0"
+	want := "terms/true/2026-11/first_launch/1.4.0,privacy_policy/true/2026-11/first_launch/1.4.0,analytics/false/2026-11/first_launch/1.4.0,terms/true/2026-12/sign_in/1.5.0,privacy_policy/true/2026-12/sign_in/1.5.0,analytics/true/2026-12/sign_in/1.5.0"
+	if got := w.records(ayla); got != want {
+		t.Fatalf("records %s, want %s", got, want)
+	}
+}
+
+func TestFirstLaunchRecordsEachPolicyVersionTheAccountAccepts(t *testing.T) {
+	w := newWorld(t)
+	ayla := w.player()
+
+	w.expectFirstLaunch(ayla, `{"policyVersion":"2026-11"}`, http.StatusBadRequest, "map[error:consent.context_required]")
+	w.expectFirstLaunch(ayla, `{"policyVersion":"2026 11","appVersion":"1.4.0"}`, http.StatusBadRequest, "map[error:consent.malformed]")
+	w.expect("PUT", ayla, `{"analytics":true,"policyVersion":"2026-11","appVersion":"1.4.0"}`, http.StatusOK, analysed)
+	w.expect("GET", ayla, "", http.StatusOK, record(analysed, "", ""))
+
+	w.expectFirstLaunch(ayla, `{"choices":[],"policyVersion":"2026-11","appVersion":"1.4.0","source":"sign_in"}`, http.StatusOK, analysed)
+	w.expect("GET", ayla, "", http.StatusOK, record(analysed, "2026-11", ""))
+	w.expectFirstLaunch(ayla, `{"policyVersion":"2026-11","appVersion":"1.4.1","source":"sign_in"}`, http.StatusOK, analysed)
+	w.expectFirstLaunch(ayla, `{"policyVersion":"2026-12","appVersion":"1.5.0","source":"sign_in"}`, http.StatusOK, analysed)
+	w.expect("GET", ayla, "", http.StatusOK, record(analysed, "2026-12", ""))
+
+	want := "analytics/true/2026-11/settings/1.4.0,privacy_policy/true/2026-11/sign_in/1.4.0,privacy_policy/true/2026-12/sign_in/1.5.0"
 	if got := w.records(ayla); got != want {
 		t.Fatalf("records %s, want %s", got, want)
 	}
@@ -217,9 +238,9 @@ func TestConsentsStartOffAndRecordEveryChange(t *testing.T) {
 	w.expect("PUT", ayla, `{"analytics":true,"policyVersion":"2026-11","appVersion":"1.4.0"}`, http.StatusOK, analysed)
 	w.expect("PUT", ayla, `{"diagnostics":true,"policyVersion":"2026-11","appVersion":"1.4.1"}`, http.StatusOK, both)
 	w.expect("PUT", ayla, `{"analytics":true}`, http.StatusOK, both)
-	w.expect("GET", ayla, "", http.StatusOK, record(both, "2026-11", ""))
+	w.expect("GET", ayla, "", http.StatusOK, record(both, "", ""))
 	w.expect("PUT", ayla, `{"analytics":false,"diagnostics":false,"policyVersion":"2026-12","appVersion":"1.5.0"}`, http.StatusOK, neither)
-	w.expect("GET", ayla, "", http.StatusOK, record(neither, "2026-12", ""))
+	w.expect("GET", ayla, "", http.StatusOK, record(neither, "", ""))
 
 	want := "analytics/true/2026-11/settings/1.4.0,diagnostics/true/2026-11/settings/1.4.1,analytics/false/2026-12/settings/1.5.0,diagnostics/false/2026-12/settings/1.5.0"
 	if got := w.records(ayla); got != want {
@@ -236,7 +257,7 @@ func TestConsentsBelongToTheirAccountAndIgnoreOtherPurposes(t *testing.T) {
 	}
 
 	w.expect("PUT", ayla, `{"analytics":true,"policyVersion":"2026-11","appVersion":"1.4.0"}`, http.StatusOK, analysed)
-	w.expect("GET", kamal, "", http.StatusOK, record(neither, "2026-11", ""))
+	w.expect("GET", kamal, "", http.StatusOK, record(neither, "", ""))
 
 	for _, check := range []struct {
 		account string
@@ -270,7 +291,7 @@ func TestFirstLaunchChoicesAreWrittenInTheOrderTheyWereMade(t *testing.T) {
 	w.expectFirstLaunch(ayla, `{"choices":[{"purpose":"analytics","granted":true},{"purpose":"diagnostics","granted":true},{"purpose":"analytics","granted":false}],"policyVersion":"2026-11","appVersion":"1.4.0"}`, http.StatusOK, diagnosed)
 	w.expect("GET", ayla, "", http.StatusOK, record(diagnosed, "2026-11", ""))
 
-	want := "analytics/true/2026-11/first_launch/1.4.0,diagnostics/true/2026-11/first_launch/1.4.0,analytics/false/2026-11/first_launch/1.4.0"
+	want := "privacy_policy/true/2026-11/first_launch/1.4.0,analytics/true/2026-11/first_launch/1.4.0,diagnostics/true/2026-11/first_launch/1.4.0,analytics/false/2026-11/first_launch/1.4.0"
 	if got := w.records(ayla); got != want {
 		t.Fatalf("records %s, want %s", got, want)
 	}
@@ -284,7 +305,7 @@ func TestFirstLaunchKeepsTheRecordTheAccountHasForThatPolicy(t *testing.T) {
 	w.expectFirstLaunch(ayla, `{"choices":[{"purpose":"analytics","granted":true}],"policyVersion":"2026-11","appVersion":"1.4.1"}`, http.StatusOK, neither)
 	w.expectFirstLaunch(ayla, `{"choices":[{"purpose":"analytics","granted":true}],"policyVersion":"2026-12","appVersion":"1.5.0"}`, http.StatusOK, analysed)
 
-	want := "analytics/false/2026-11/first_launch/1.4.0,analytics/true/2026-12/first_launch/1.5.0"
+	want := "privacy_policy/true/2026-11/first_launch/1.4.0,analytics/false/2026-11/first_launch/1.4.0,privacy_policy/true/2026-12/first_launch/1.5.0,analytics/true/2026-12/first_launch/1.5.0"
 	if got := w.records(ayla); got != want {
 		t.Fatalf("records %s, want %s", got, want)
 	}
@@ -294,7 +315,7 @@ func TestFirstLaunchKeepsTheRecordTheAccountHasForThatPolicy(t *testing.T) {
 		t.Fatal(err)
 	}
 	w.expectFirstLaunch(kamal, `{"choices":[{"purpose":"diagnostics","granted":true}],"policyVersion":"2026-11","appVersion":"1.4.0"}`, http.StatusOK, neither)
-	if got := w.records(kamal); got != "promotional_push/true/2026-11/settings/1.4.0" {
+	if got := w.records(kamal); got != "promotional_push/true/2026-11/settings/1.4.0,privacy_policy/true/2026-11/first_launch/1.4.0" {
 		t.Fatalf("first launch wrote over the account's record: %s", got)
 	}
 }
@@ -320,33 +341,33 @@ func TestFirstLaunchWritesThePromotionalPushChoiceToTheRecordAndTheSetting(t *te
 		{
 			name:     "granted with no setting yet keeps gameplay on",
 			body:     `{"choices":[{"purpose":"promotional_push","granted":true},{"purpose":"analytics","granted":true}],"policyVersion":"2026-11","appVersion":"1.4.0"}`,
-			records:  "promotional_push/true/2026-11/first_launch/1.4.0,analytics/true/2026-11/first_launch/1.4.0",
+			records:  "privacy_policy/true/2026-11/first_launch/1.4.0,promotional_push/true/2026-11/first_launch/1.4.0,analytics/true/2026-11/first_launch/1.4.0",
 			settings: "gameplay:true promotional:true",
 		},
 		{
 			name:     "the last choice wins",
 			body:     `{"choices":[{"purpose":"promotional_push","granted":true},{"purpose":"promotional_push","granted":false}],"policyVersion":"2026-11","appVersion":"1.4.0"}`,
-			records:  "promotional_push/true/2026-11/first_launch/1.4.0,promotional_push/false/2026-11/first_launch/1.4.0",
+			records:  "privacy_policy/true/2026-11/first_launch/1.4.0,promotional_push/true/2026-11/first_launch/1.4.0,promotional_push/false/2026-11/first_launch/1.4.0",
 			settings: "gameplay:true promotional:false",
 		},
 		{
 			name:     "an existing gameplay choice is kept",
 			existing: `insert into push_settings (account_id, gameplay, promotional, updated_at) values ($1, false, false, $2)`,
 			body:     `{"choices":[{"purpose":"promotional_push","granted":true}],"policyVersion":"2026-11","appVersion":"1.4.0"}`,
-			records:  "promotional_push/true/2026-11/first_launch/1.4.0",
+			records:  "privacy_policy/true/2026-11/first_launch/1.4.0,promotional_push/true/2026-11/first_launch/1.4.0",
 			settings: "gameplay:false promotional:true",
 		},
 		{
 			name:     "no promotional choice leaves the setting alone",
 			body:     `{"choices":[{"purpose":"diagnostics","granted":true}],"policyVersion":"2026-11","appVersion":"1.4.0"}`,
-			records:  "diagnostics/true/2026-11/first_launch/1.4.0",
+			records:  "privacy_policy/true/2026-11/first_launch/1.4.0,diagnostics/true/2026-11/first_launch/1.4.0",
 			settings: "no rows in result set",
 		},
 		{
 			name:     "a record for the policy keeps the setting",
 			existing: `insert into consent_records (account_id, purpose, granted, policy_version, source, app_version, recorded_at) values ($1, 'analytics', false, '2026-11', 'settings', '1.4.0', $2)`,
 			body:     `{"choices":[{"purpose":"promotional_push","granted":true}],"policyVersion":"2026-11","appVersion":"1.4.0"}`,
-			records:  "analytics/false/2026-11/settings/1.4.0",
+			records:  "analytics/false/2026-11/settings/1.4.0,privacy_policy/true/2026-11/first_launch/1.4.0",
 			settings: "no rows in result set",
 		},
 	}

@@ -34,6 +34,8 @@ namespace HypeDomino.Game
             screens[AppState.UpdateRequired] = NoticeScreens.UpdateRequired(this);
             screens[AppState.Maintenance] = NoticeScreens.Maintenance(this);
             PrivacyNotice = FirstLaunchScreens.PrivacyNotice(this);
+            PolicyConsent = FirstLaunchScreens.PolicyConsent(this);
+            PolicyUpdate = FirstLaunchScreens.PolicyUpdate(this);
             Result = MatchResultScreens.Result(this);
             Promo = PromoScreens.Promo(this);
             Nav("ui.plain.nav.pass", PassScreens.Pass(this), FeatureFlagKeys.Pass);
@@ -60,6 +62,10 @@ namespace HypeDomino.Game
         public ScreenView Promo { get; }
 
         public ScreenView PrivacyNotice { get; }
+
+        public ScreenView PolicyConsent { get; }
+
+        public ScreenView PolicyUpdate { get; }
 
         public ScreenView Result { get; }
 
