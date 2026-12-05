@@ -25,6 +25,7 @@ namespace HypeDomino.Game.Shop
         string offer;
         string product;
         StoreReceipt receipt;
+        bool signedOut;
 
         public ShopPurchase(ApiClient api, IStoreBilling billing, Action<IntegrityPurpose, Action<IntegrityProof>> requestProof, AnalyticsQueue analytics = null, Func<bool> shopOpen = null)
         {
@@ -40,6 +41,7 @@ namespace HypeDomino.Game.Shop
         }
 
         public event Action Settled;
+        public event Action<StoreReceipt> Released;
 
         public bool Busy { get; private set; }
         public string UnsettledOffer => receipt == null ? null : offer;
@@ -68,11 +70,21 @@ namespace HypeDomino.Game.Shop
 
         public bool Recover(string offer, StoreReceipt receipt, Action<ShopPurchaseResult> done)
         {
-            if (Busy || this.receipt != null || string.IsNullOrEmpty(offer) || receipt == null || string.IsNullOrEmpty(receipt.Token)) return false;
+            if (Busy || this.receipt != null || receipt == null || string.IsNullOrEmpty(receipt.Token) || (string.IsNullOrEmpty(offer) && string.IsNullOrEmpty(receipt.ProductId))) return false;
             this.offer = offer;
             product = receipt.ProductId;
             this.receipt = receipt;
             return Retry(done);
+        }
+
+        public void SignOut()
+        {
+            if (Busy)
+            {
+                signedOut = true;
+                return;
+            }
+            Release();
         }
 
         public bool Retry(Action<ShopPurchaseResult> done)
@@ -86,6 +98,7 @@ namespace HypeDomino.Game.Shop
 
         void Begun(ApiReply reply)
         {
+            if (SettledSignedOut(ShopPurchaseStep.Begin)) return;
             if (reply.Outcome != ApiOutcome.Ok)
             {
                 Settle(ShopPurchaseResult.FromBegin(reply));
@@ -116,18 +129,20 @@ namespace HypeDomino.Game.Shop
                 return;
             }
             receipt = result.Receipt;
+            if (SettledSignedOut(ShopPurchaseStep.Complete)) return;
             requestProof(IntegrityPurpose.Purchase, proved);
         }
 
         void Proved(IntegrityProof proof)
         {
-            var body = JsonUtility.ToJson(new ShopCompleteRequest { offer = offer, platform = receipt.PlatformWireName, token = receipt.Token });
+            if (SettledSignedOut(ShopPurchaseStep.Complete)) return;
+            var body = JsonUtility.ToJson(new ShopCompleteRequest { offer = offer, product = product, platform = receipt.PlatformWireName, token = receipt.Token });
             api.Post(CompletePath, body, IntegrityHeaders.Of(proof), completed);
         }
 
         void Completed(ApiReply reply)
         {
-            var result = ShopPurchaseResult.FromComplete(reply);
+            var result = ShopPurchaseResult.FromComplete(reply, receipt.Platform);
             if (!result.KeepsReceipt)
             {
                 var settled = receipt;
@@ -140,10 +155,28 @@ namespace HypeDomino.Game.Shop
         void Settle(ShopPurchaseResult result)
         {
             Busy = false;
+            if (signedOut) Release();
             var notify = done;
             done = null;
             notify?.Invoke(result);
             Settled?.Invoke();
+        }
+
+        bool SettledSignedOut(ShopPurchaseStep step)
+        {
+            if (!signedOut) return false;
+            Settle(new ShopPurchaseResult(ShopPurchaseOutcome.SignInRequired, step));
+            return true;
+        }
+
+        void Release()
+        {
+            signedOut = false;
+            var held = receipt;
+            receipt = null;
+            offer = null;
+            product = null;
+            if (held != null) Released?.Invoke(held);
         }
     }
 }

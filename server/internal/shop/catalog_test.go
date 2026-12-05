@@ -175,6 +175,14 @@ func TestEachStoreProductIsSoldByOneOffer(t *testing.T) {
 	if _, ok := catalog.Offer("offer.pack2"); !ok {
 		t.Fatal("second pack missing")
 	}
+	if seller, ok := catalog.Selling("crystals_tier2"); !ok || seller.ID != "offer.pack2" {
+		t.Fatalf("seller of crystals_tier2 %+v", seller)
+	}
+	for _, product := range []string{"crystals_tier9", ""} {
+		if seller, ok := catalog.Selling(product); ok {
+			t.Fatalf("product %q sold by %s", product, seller.ID)
+		}
+	}
 	if _, err := Parse([]byte(twoDaily), DefaultConfig()); err != nil {
 		t.Fatalf("offers without a store product never clash: %v", err)
 	}

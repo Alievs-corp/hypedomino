@@ -183,6 +183,24 @@ func TestRedTeamReceiptsGrantOnlyWhatTheStoreSold(t *testing.T) {
 		h.unchanged(t, a, before, "a swapped product")
 	})
 
+	t.Run("a receipt named by its product alone", func(t *testing.T) {
+		a := h.attacker(t)
+		h.play.sell("product-token-1", "crystals_tier1", a.account, false)
+		before := h.economy(t, a)
+		swapped := map[string]any{"product": "crystals_tier5", "platform": "google", "token": "product-token-1"}
+		if r := h.post(t, a, "/shop/complete", swapped); r.status != http.StatusConflict || r.code() != "receipt.product" {
+			t.Fatalf("a receipt named by a dearer product answered %d %v", r.status, r.body)
+		}
+		h.unchanged(t, a, before, "a receipt named by a dearer product")
+		owned := map[string]any{"product": "crystals_tier1", "platform": "google", "token": "product-token-1"}
+		if r := h.post(t, a, "/shop/complete", owned); r.status != http.StatusOK || r.body["offer"] != "offer.crystals_tier1" {
+			t.Fatalf("a receipt named by its own product answered %d %v", r.status, r.body)
+		}
+		if got := h.purchaseGrants(t, a); got != 1 {
+			t.Fatalf("a receipt named by its product granted %d purchases, want 1", got)
+		}
+	})
+
 	t.Run("a test purchase in production", func(t *testing.T) {
 		a := h.attacker(t)
 		h.play.sell("test-token-1", "crystals_tier5", a.account, true)
