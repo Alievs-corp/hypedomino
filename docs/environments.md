@@ -155,6 +155,10 @@ Today no code on `main` reads an environment variable. The server variables belo
 | `HD_APP_ATTEST_DEVELOPMENT` | No | server | `false` (`true` in dev) | `false` | No | from #205 |
 | `HD_PLAY_CERT_DIGESTS` | Production | server | empty (Play Integrity off) | SHA-256 of the release signing certificates, base64url, comma separated | No | from #205 |
 | `HD_PLAY_INTEGRITY_MAX_AGE` | No | server | `2m` | `2m` | No | from #205 |
+| `HD_APP_LINKS_ANDROID_PACKAGE` | With the digests | server | empty (`/.well-known/assetlinks.json` answers 404) | `com.example.hypedomino` | No | #1025; the Android application id the invite link domain is associated with (`docs/friend-lobby.md` 2, Room link) |
+| `HD_APP_LINKS_ANDROID_CERT_SHA256` | With the package | server | empty | `14:6D:E9:...:44:E5` (32 colon separated hex bytes), comma separated | No | #1025; SHA-256 fingerprints of the certificates that sign the installed app: the Play app signing key from Play Console, App integrity, and the upload key for builds installed outside Play |
+| `HD_APP_LINKS_APPLE_TEAM_ID` | With the bundle id | server | empty (`/.well-known/apple-app-site-association` answers 404) | `ABCDE12345` | No | #1025; the Apple developer team id, 10 uppercase letters or digits |
+| `HD_APP_LINKS_APPLE_BUNDLE_ID` | With the team id | server | empty | `com.example.hypedomino` | No | #1025; the iOS bundle id, so the app id is `<team id>.<bundle id>` |
 | `HD_INTEGRITY_FAILURE_ACTION` | No | server | `flag` | `flag` | No | from #205 |
 | `HD_DEVICE_RISK_ACTION` | No | server | `flag` | `flag` | No | from #205 |
 | `HD_INTEGRITY_MIN_DEVICE_LEVEL` | No | server | `device` | `device` | No | from #205 |
@@ -175,6 +179,8 @@ Today no code on `main` reads an environment variable. The server variables belo
 | `HD_PROMO_SPIKE_WINDOW_MINUTES` | No | server | `60` | `60` | No | from #211 |
 | `HD_SENTRY_DSN` | No | server, admin-api | empty (panics are logged and counted only, nothing leaves the node) | `https://<public-key>@o<org-id>.ingest.de.sentry.io/<project-id>` | Yes | #182; only a Sentry EU data region DSN (host ending in `.ingest.de.sentry.io`) is accepted (`docs/privacy.md` section 2), any other value stops the start without echoing it |
 | `HD_SENTRY_ENVIRONMENT` | No | server, admin-api | empty | `staging` | No | #182; the environment name of section 1 the reports are filed under |
+
+The four `HD_APP_LINKS_*` variables are public values: they appear in the files the server answers at `GET /.well-known/assetlinks.json` (Android App Links) and `GET /.well-known/apple-app-site-association` (iOS Universal Links), served as `application/json` without a redirect and cached for an hour (`server/README.md`, Packages, `internal/applinks`). The platforms read those files from the invite link domain (`https://<domain>/r/<CODE>`, owner decision 2026-12-05, #852 tenth set item 3), so that domain must route `/.well-known/` to the game server. The domain itself is not chosen yet; until then nothing is set and both paths answer 404.
 
 The gateway limits and the reconnect grace are environment variables only until admin config serves them (#210, `docs/penalties.md` section 8); then the admin value wins and the variable is removed in the same PR.
 

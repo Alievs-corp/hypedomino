@@ -14,6 +14,7 @@ import (
 
 	"github.com/coder/websocket"
 
+	"github.com/Alievs-corp/hypedomino/server/internal/applinks"
 	"github.com/Alievs-corp/hypedomino/server/internal/bot"
 	"github.com/Alievs-corp/hypedomino/server/internal/botclient"
 	"github.com/Alievs-corp/hypedomino/server/internal/gateway"
@@ -339,5 +340,22 @@ func TestReadyzWaitsForEveryAwaitedLoad(t *testing.T) {
 	a.ready.Store(false)
 	if status, body := readyz(); status != http.StatusServiceUnavailable || body != "draining\n" {
 		t.Fatalf("readyz while draining: %d %q", status, body)
+	}
+}
+
+func TestAppLinkFilesAreServedOnlyForConfiguredPlatforms(t *testing.T) {
+	config := DefaultConfig()
+	config.AppLinks = applinks.Config{AndroidPackage: "com.example.hypedomino", AndroidCertDigests: []string{"14:6D:E9:83:C5:73:06:50:D8:EE:B9:95:2F:34:FC:64:16:A0:83:42:E6:1D:BE:A8:8A:04:96:B2:3F:CF:44:E5"}}
+	server := httptest.NewServer(New(config, NewLogger(&bytes.Buffer{}, "info"), &seatHandler{}).Handler())
+	defer server.Close()
+	for path, want := range map[string]int{applinks.AssetLinksPath: http.StatusOK, applinks.AppleAssociationPath: http.StatusNotFound} {
+		resp, err := http.Get(server.URL + path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+		if resp.StatusCode != want {
+			t.Fatalf("%s answered %d, want %d", path, resp.StatusCode, want)
+		}
 	}
 }
