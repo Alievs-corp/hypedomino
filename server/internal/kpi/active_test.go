@@ -27,3 +27,21 @@ func TestActiveDaysDivideCompletedMatchesByActiveAccounts(t *testing.T) {
 		t.Fatalf("active days %+v, want %+v", days, want)
 	}
 }
+
+func TestRevenueDaysDivideEachCurrencyByTheActiveAccountsOfItsDay(t *testing.T) {
+	sums := []kpi.RevenueDay{
+		{Day: "2026-11-02", Currency: "EUR", Purchases: 2, AmountMicros: 3980000},
+		{Day: "2026-11-02", Currency: "TRY", Purchases: 1, AmountMicros: 59990000},
+		{Day: "2026-11-03", Currency: "EUR", Purchases: 1, AmountMicros: 1990000},
+	}
+	days := kpi.RevenueDays(sums, map[string]int64{"2026-11-02": 3})
+	eur, try := int64(1326667), int64(19996667)
+	want := []kpi.RevenueDay{
+		{Day: "2026-11-02", Currency: "EUR", Purchases: 2, AmountMicros: 3980000, ArpdauMicros: &eur},
+		{Day: "2026-11-02", Currency: "TRY", Purchases: 1, AmountMicros: 59990000, ArpdauMicros: &try},
+		{Day: "2026-11-03", Currency: "EUR", Purchases: 1, AmountMicros: 1990000},
+	}
+	if !reflect.DeepEqual(days, want) {
+		t.Fatalf("revenue days %+v, want %+v", days, want)
+	}
+}
