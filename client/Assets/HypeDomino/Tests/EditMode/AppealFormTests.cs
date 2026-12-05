@@ -41,6 +41,7 @@ namespace HypeDomino.Tests.EditMode
         {
             api = new Api();
             form = new AppealForm(new AppealSender(api));
+            changes = 0;
             form.Changed += () => changes++;
         }
 
