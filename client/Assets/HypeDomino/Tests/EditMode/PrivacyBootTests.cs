@@ -145,7 +145,7 @@ namespace HypeDomino.Tests.EditMode
             Assert.AreEqual("2026-10-01", versions.Terms);
             Assert.AreEqual("POST", Last.Method);
             Assert.AreEqual(FirstLaunchConsents.Path, Last.PathAndQuery);
-            Assert.AreEqual("{\"choices\":[{\"purpose\":\"promotional_push\",\"granted\":true},{\"purpose\":\"diagnostics\",\"granted\":false}],\"policyVersion\":\"2026-11-01\",\"appVersion\":\"0.4.2\"}", Last.Body);
+            Assert.AreEqual("{\"choices\":[{\"purpose\":\"promotional_push\",\"granted\":true},{\"purpose\":\"diagnostics\",\"granted\":false}],\"policyVersion\":\"2026-11-01\",\"appVersion\":\"0.4.2\",\"source\":\"first_launch\"}", Last.Body);
         }
 
         [Test]

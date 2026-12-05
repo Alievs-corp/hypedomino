@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import type { ConfigResult } from "@/config/result";
 import { useTranslator } from "@/i18n/client";
-import { agesField, badFields, clearsPolicyVersion, configFromFields, fieldsFromConfig, linkFields, retentionField, versionFields, type PrivacyConfig } from "@/privacy/config";
+import { agesField, badFields, clearsPolicyVersion, configFromFields, editorialField, fieldsFromConfig, linkFields, retentionField, versionFields, type PrivacyConfig } from "@/privacy/config";
 import { publishPrivacy } from "./actions";
 
 const fieldClass = "rounded-md bg-surface px-3 py-1 text-text-primary";
@@ -34,6 +34,10 @@ export function PrivacyEditor({ published, canPublish }: { published: PrivacyCon
         <label className={labelClass}>
           <span className="font-mono">{retentionField}</span>
           <input inputMode="numeric" readOnly={!canPublish} placeholder={t("privacy.retention_default")} value={fields[retentionField]} onChange={(event) => set(retentionField, event.target.value)} className={fieldClass} />
+        </label>
+        <label className={`${labelClass} sm:col-span-2`}>
+          <span className="font-mono">{editorialField}</span>
+          <input readOnly={!canPublish} placeholder={t("privacy.editorial_material")} value={fields[editorialField]} onChange={(event) => set(editorialField, event.target.value)} className={`${fieldClass} font-mono`} />
         </label>
         <label className={`${labelClass} sm:col-span-2`}>
           <span className="font-mono">{agesField}</span>

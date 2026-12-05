@@ -28,6 +28,8 @@ func TestParseReadsThePublishedPrivacyConfig(t *testing.T) {
 		{"legal links", `{"PrivacyPolicyUrl":"https://hypedomino.example/privacy?lang=az","TermsOfUseUrl":"https://hypedomino.example/terms#top"}`, privacy.Config{PrivacyPolicyURL: "https://hypedomino.example/privacy?lang=az", TermsOfUseURL: "https://hypedomino.example/terms#top"}, 3},
 		{"minimum account ages", `{"MinAccountAgeByCountry":{"default":13,"DE":16,"XK":0,"AZ":21}}`, privacy.Config{MinAccountAges: map[string]int{"default": 13, "DE": 16, "XK": 0, "AZ": 21}}, 3},
 		{"no minimum account ages", `{"MinAccountAgeByCountry":{}}`, privacy.Config{MinAccountAges: map[string]int{}}, 3},
+		{"editorial change of earlier versions", `{"PrivacyPolicyVersion":"2026-12-01","PrivacyPolicyEditorialOf":["2026-11-01","2026-11-15"]}`, privacy.Config{PrivacyPolicyVersion: "2026-12-01", PrivacyPolicyEditorialOf: []string{"2026-11-01", "2026-11-15"}}, 3},
+		{"material change", `{"PrivacyPolicyEditorialOf":[]}`, privacy.Config{PrivacyPolicyEditorialOf: []string{}}, 3},
 		{"longest link", `{"TermsOfUseUrl":"https://a.example/` + strings.Repeat("x", privacy.MaxURLLength-18) + `"}`, privacy.Config{TermsOfUseURL: "https://a.example/" + strings.Repeat("x", privacy.MaxURLLength-18)}, 3},
 	}
 	for _, test := range tests {
@@ -80,6 +82,12 @@ func TestParseRefusesAnInvalidPrivacyConfig(t *testing.T) {
 		`{"TermsOfUseUrl":null}`,
 		`{"TermsOfUseUrl":"https://a.example/` + strings.Repeat("x", privacy.MaxURLLength-17) + `"}`,
 		`{"privacyPolicyUrl":"https://hypedomino.example/privacy"}`,
+		`{"PrivacyPolicyEditorialOf":null}`,
+		`{"PrivacyPolicyEditorialOf":"2026-11-01"}`,
+		`{"PrivacyPolicyEditorialOf":["2026 11"]}`,
+		`{"PrivacyPolicyEditorialOf":[""]}`,
+		`{"PrivacyPolicyEditorialOf":[2026]}`,
+		`{"PrivacyPolicyEditorialOf":[` + strings.Repeat(`"v",`, privacy.MaxEditorialVersions) + `"v"]}`,
 	} {
 		if _, err := privacy.Parse([]byte(raw)); !errors.Is(err, privacy.ErrInvalid) {
 			t.Fatalf("%s: got %v, want ErrInvalid", raw, err)
@@ -97,6 +105,10 @@ func TestVersionsCarryThePublishedVersionsForTheHello(t *testing.T) {
 		{
 			privacy.Config{PrivacyPolicyVersion: "2026-11-01", PrivacyPolicyURL: "https://hypedomino.example/privacy", TermsOfUseURL: "https://hypedomino.example/terms"},
 			&pb.PrivacyVersions{PrivacyPolicyVersion: "2026-11-01", PrivacyPolicyUrl: "https://hypedomino.example/privacy", TermsOfUseUrl: "https://hypedomino.example/terms"},
+		},
+		{
+			privacy.Config{PrivacyPolicyVersion: "2026-12-01", PrivacyPolicyEditorialOf: []string{"2026-11-01"}},
+			&pb.PrivacyVersions{PrivacyPolicyVersion: "2026-12-01", PrivacyPolicyEditorialOf: []string{"2026-11-01"}},
 		},
 	}
 	for _, test := range tests {

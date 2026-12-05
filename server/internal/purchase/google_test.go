@@ -27,7 +27,26 @@ func newPlayServer(t *testing.T) *playServer {
 	p := &playServer{Server: googleauthtest.New(t, googleScope)}
 	p.Mux.HandleFunc("GET /androidpublisher/v3/applications/com.example.hypedomino/purchases/products/{product}/tokens/{token}", p.purchase)
 	p.Mux.HandleFunc("POST /androidpublisher/v3/applications/com.example.hypedomino/purchases/products/{product}/tokens/{token}", p.consume)
+	p.Mux.HandleFunc("GET /androidpublisher/v3/applications/com.example.hypedomino/orders/{order}", p.order)
 	return p
+}
+
+func (p *playServer) order(w http.ResponseWriter, r *http.Request) {
+	if !googleauthtest.Authorized(r) {
+		http.Error(w, "unauthorized", http.StatusUnauthorized)
+		return
+	}
+	bodies := map[string]string{
+		"GPA.1234": `{"orderId":"GPA.1234","state":"PROCESSED","total":{"currencyCode":"EUR","units":"1","nanos":990000000},"tax":{"currencyCode":"EUR","units":"0","nanos":330000000}}`,
+		"GPA.1237": `{"orderId":"GPA.1237","total":{"currencyCode":"eur","units":"-5"}}`,
+	}
+	body, ok := bodies[r.PathValue("order")]
+	if !ok {
+		http.Error(w, `{"error":{"code":403}}`, http.StatusForbidden)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Write([]byte(body))
 }
 
 func (p *playServer) purchase(w http.ResponseWriter, r *http.Request) {
@@ -36,8 +55,9 @@ func (p *playServer) purchase(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	bodies := map[string]string{
-		"tok-ok":        `{"purchaseState":0,"consumptionState":0,"orderId":"GPA.1234","purchaseTimeMillis":"` + millis() + `","obfuscatedExternalAccountId":"0000000A-0000-4000-8000-00000000000B","productId":"crystals_tier1","acknowledgementState":0,"priceAmountMicros":"1990000","priceCurrencyCode":"EUR"}`,
-		"tok-odd-price": `{"purchaseState":0,"orderId":"GPA.1237","purchaseTimeMillis":"` + millis() + `","obfuscatedExternalAccountId":"a","priceAmountMicros":"-5","priceCurrencyCode":"eur"}`,
+		"tok-ok":        `{"purchaseState":0,"consumptionState":0,"orderId":"GPA.1234","purchaseTimeMillis":"` + millis() + `","obfuscatedExternalAccountId":"0000000A-0000-4000-8000-00000000000B","productId":"crystals_tier1","acknowledgementState":0}`,
+		"tok-odd-price": `{"purchaseState":0,"orderId":"GPA.1237","purchaseTimeMillis":"` + millis() + `","obfuscatedExternalAccountId":"a"}`,
+		"tok-no-order":  `{"purchaseState":0,"orderId":"GPA.1238","purchaseTimeMillis":"` + millis() + `","obfuscatedExternalAccountId":"a"}`,
 		"tok-pending":   `{"purchaseState":2,"orderId":"GPA.1235","purchaseTimeMillis":"` + millis() + `","obfuscatedExternalAccountId":"a"}`,
 		"tok-cancelled": `{"purchaseState":1,"orderId":"GPA.1236","purchaseTimeMillis":"` + millis() + `","obfuscatedExternalAccountId":"a"}`,
 		"tok-test":      `{"purchaseState":0,"orderId":"","purchaseTimeMillis":"` + millis() + `","obfuscatedExternalAccountId":"a","purchaseType":0}`,
@@ -107,6 +127,9 @@ func TestGooglePurchasesAreLookedUpWithAServiceAccountToken(t *testing.T) {
 	}
 	if receipt, err := g.Verify(ctx, "crystals_tier1", "tok-odd-price"); err != nil || receipt.Price != (Price{}) {
 		t.Fatalf("receipt with an unusable price %+v %v", receipt, err)
+	}
+	if receipt, err := g.Verify(ctx, "crystals_tier1", "tok-no-order"); err != nil || receipt.State != StatePurchased || receipt.OrderID != "GPA.1238" || receipt.Price != (Price{}) {
+		t.Fatalf("receipt whose order cannot be read %+v %v", receipt, err)
 	}
 	if receipt, err := g.Verify(ctx, "crystals_tier1", "tok-cancelled"); err != nil || receipt.State != StateCancelled {
 		t.Fatalf("cancelled %+v %v", receipt, err)
@@ -206,6 +229,28 @@ func TestGoogleDeveloperNotificationsAreDecoded(t *testing.T) {
 	for name, body := range map[string][]byte{"empty": []byte(``), "no id": []byte(`{"message":{"data":"e30="}}`), "bad base64": []byte(`{"message":{"data":"!!","messageId":"m"}}`), "not json": []byte(`{"message":{"data":"e30","messageId":"m"}}`)} {
 		if _, err := g.Notice(body); !errors.Is(err, ErrMalformed) {
 			t.Fatalf("%s: %v", name, err)
+		}
+	}
+}
+
+func TestGoogleOrderTotalsBecomeMicros(t *testing.T) {
+	cases := map[string]struct {
+		money playMoney
+		want  Price
+	}{
+		"units and nanos": {playMoney{CurrencyCode: "TRY", Units: "59", Nanos: 990000000}, Price{Micros: 59990000, Currency: "TRY"}},
+		"nanos only":      {playMoney{CurrencyCode: "USD", Nanos: 990000000}, Price{Micros: 990000, Currency: "USD"}},
+		"sub micro nanos": {playMoney{CurrencyCode: "USD", Units: "2", Nanos: 999}, Price{Micros: 2000000, Currency: "USD"}},
+		"not a number":    {playMoney{CurrencyCode: "USD", Units: "1.5"}, Price{}},
+		"negative units":  {playMoney{CurrencyCode: "USD", Units: "-1"}, Price{}},
+		"negative nanos":  {playMoney{CurrencyCode: "USD", Units: "1", Nanos: -1}, Price{}},
+		"nanos too large": {playMoney{CurrencyCode: "USD", Units: "1", Nanos: 1000000000}, Price{}},
+		"overflow":        {playMoney{CurrencyCode: "USD", Units: "9223372036854775807"}, Price{}},
+		"no currency":     {playMoney{Units: "1"}, Price{}},
+	}
+	for name, c := range cases {
+		if got := moneyPrice(c.money); got != c.want {
+			t.Fatalf("%s: %+v", name, got)
 		}
 	}
 }

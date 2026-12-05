@@ -13,6 +13,7 @@ const (
 	Diagnostics     Purpose = "diagnostics"
 	PromotionalPush Purpose = "promotional_push"
 	Terms           Purpose = "terms"
+	PrivacyPolicy   Purpose = "privacy_policy"
 )
 
 var (
@@ -67,7 +68,7 @@ func (f FirstLaunch) Known() bool {
 	if f.Source != "" && f.Source != SourceFirstLaunch && f.Source != SourceSignIn {
 		return false
 	}
-	if f.TermsVersion != "" && !privacy.ValidVersion(f.TermsVersion) {
+	if !optionalVersion(f.TermsVersion) || !optionalVersion(f.PolicyVersion) {
 		return false
 	}
 	for _, choice := range f.Choices {
@@ -76,6 +77,10 @@ func (f FirstLaunch) Known() bool {
 		}
 	}
 	return true
+}
+
+func optionalVersion(text string) bool {
+	return text == "" || privacy.ValidVersion(text)
 }
 
 func (f FirstLaunch) Promotional() (granted, chosen bool) {
