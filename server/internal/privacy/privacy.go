@@ -20,9 +20,11 @@ const (
 	ConsentRecordRetentionYears        = "ConsentRecordRetentionYears"
 	PrivacyPolicyURL                   = "PrivacyPolicyUrl"
 	TermsOfUseURL                      = "TermsOfUseUrl"
+	PrivacyPolicyEditorialOf           = "PrivacyPolicyEditorialOf"
 	MaxURLLength                       = 512
 	DefaultConsentRecordRetentionYears = 3
 	MaxConsentRecordRetentionYears     = 10
+	MaxEditorialVersions               = 32
 )
 
 var ErrInvalid = errors.New("privacy: invalid privacy snapshot")
@@ -35,6 +37,7 @@ type Config struct {
 	ConsentRecordRetentionYears int
 	PrivacyPolicyURL            string
 	TermsOfUseURL               string
+	PrivacyPolicyEditorialOf    []string
 	MinAccountAges              map[string]int
 }
 
@@ -71,6 +74,8 @@ func (c *Config) set(name string, field json.RawMessage) error {
 		return link(name, field, &c.TermsOfUseURL)
 	case MinAccountAgeByCountry:
 		return ages(name, field, &c.MinAccountAges)
+	case PrivacyPolicyEditorialOf:
+		return versions(name, field, &c.PrivacyPolicyEditorialOf)
 	}
 	return fmt.Errorf("%w: unknown key %s", ErrInvalid, name)
 }
@@ -86,6 +91,24 @@ func version(name string, field json.RawMessage, target *string) error {
 	}
 	*target = text
 	return nil
+}
+
+func versions(name string, field json.RawMessage, target *[]string) error {
+	var list []string
+	if err := json.Unmarshal(field, &list); err != nil || list == nil || len(list) > MaxEditorialVersions || !allVersions(list) {
+		return fmt.Errorf("%w: %s must be a list of at most %d versions, got %s", ErrInvalid, name, MaxEditorialVersions, field)
+	}
+	*target = list
+	return nil
+}
+
+func allVersions(list []string) bool {
+	for _, text := range list {
+		if !ValidVersion(text) {
+			return false
+		}
+	}
+	return true
 }
 
 func link(name string, field json.RawMessage, target *string) error {
@@ -116,9 +139,10 @@ func (c Config) RetentionYears() int {
 
 func (c Config) Versions() *pb.PrivacyVersions {
 	return &pb.PrivacyVersions{
-		PrivacyPolicyVersion: c.PrivacyPolicyVersion,
-		TermsVersion:         c.TermsVersion,
-		PrivacyPolicyUrl:     c.PrivacyPolicyURL,
-		TermsOfUseUrl:        c.TermsOfUseURL,
+		PrivacyPolicyVersion:     c.PrivacyPolicyVersion,
+		TermsVersion:             c.TermsVersion,
+		PrivacyPolicyUrl:         c.PrivacyPolicyURL,
+		TermsOfUseUrl:            c.TermsOfUseURL,
+		PrivacyPolicyEditorialOf: c.PrivacyPolicyEditorialOf,
 	}
 }

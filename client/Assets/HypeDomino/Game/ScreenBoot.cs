@@ -1,4 +1,5 @@
 using HypeDomino.Content;
+using HypeDomino.Game.Privacy;
 using HypeDomino.Game.Tutorial;
 using HypeDomino.UI.Screens;
 using UnityEngine;
@@ -22,6 +23,7 @@ namespace HypeDomino.Game
             motion.Changed += () => stack.ReduceMotion = motion.ReduceMotion;
             Host = new ScreenHost(stack, LanguageBoot.Strings, Settings(), TutorialBoot.Offer, ContentBoot.Flags);
             Host.ScreenShown += AnalyticsBoot.ScreenShown;
+            root.AddComponent<PolicyPromptFlow>().Configure(Host);
             Host.Follow(AppBoot.Flow.State);
             AppBoot.Flow.Changed += Host.Follow;
         }

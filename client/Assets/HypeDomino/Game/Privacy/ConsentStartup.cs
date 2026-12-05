@@ -24,18 +24,24 @@ namespace HypeDomino.Game.Privacy
 
         public string AppliedAccount { get; private set; }
 
+        public string AcceptedPolicy { get; private set; } = string.Empty;
+
+        public event Action Applied;
+
         public void Hold(FirstLaunchConsents choices) => firstLaunch = choices ?? throw new ArgumentNullException(nameof(choices));
 
         public bool SignedIn(string accountId)
         {
             if (Busy || string.IsNullOrEmpty(accountId)) return false;
-            if (firstLaunch != null && firstLaunch.Held > 0 && Write(accountId)) return true;
+            if (firstLaunch != null && firstLaunch.Pending && Write(accountId)) return true;
             if (accountId == AppliedAccount) return false;
             Busy = true;
             signingIn = accountId;
             api.Get(PrivacySettings.Path, loaded);
             return true;
         }
+
+        public bool WriteHeld() => SignedIn(AppliedAccount);
 
         bool Write(string accountId)
         {
@@ -50,7 +56,8 @@ namespace HypeDomino.Game.Privacy
         {
             Busy = false;
             if (result.Outcome != FirstLaunchConsentsOutcome.Written) return;
-            if (firstLaunch.Held == 0) firstLaunch = null;
+            if (!string.IsNullOrEmpty(firstLaunch.WrittenPolicy)) AcceptedPolicy = firstLaunch.WrittenPolicy;
+            if (!firstLaunch.Pending) firstLaunch = null;
             Apply(result.Choices);
         }
 
@@ -58,13 +65,16 @@ namespace HypeDomino.Game.Privacy
         {
             Busy = false;
             var result = PrivacySettingsResult.From(reply);
-            if (result.Outcome == PrivacySettingsOutcome.Done) Apply(result.Choices);
+            if (result.Outcome != PrivacySettingsOutcome.Done) return;
+            AcceptedPolicy = result.Choices.policyVersion ?? string.Empty;
+            Apply(result.Choices);
         }
 
         void Apply(ConsentChoicesReply choices)
         {
             gates.Apply(choices);
             AppliedAccount = signingIn;
+            Applied?.Invoke();
         }
     }
 }

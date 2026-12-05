@@ -677,6 +677,7 @@ type integrityLog struct {
 	mu      sync.Mutex
 	allow   bool
 	started []string
+	proofs  []string
 }
 
 func (l *integrityLog) SessionStart(_ context.Context, account, session string, _ *pb.IntegrityProof) bool {
@@ -711,10 +712,11 @@ func TestOnlyANewSessionIsCheckedForDeviceIntegrity(t *testing.T) {
 	}
 }
 
-func (l *integrityLog) MatchStart(_ context.Context, account, session string, queue pb.QueueKind, _ *pb.IntegrityProof) pb.QueueRefusal {
+func (l *integrityLog) MatchStart(_ context.Context, account, session string, queue pb.QueueKind, proof *pb.IntegrityProof) pb.QueueRefusal {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	l.started = append(l.started, account+"/"+session+"/"+queue.String())
+	l.proofs = append(l.proofs, proof.GetPlayIntegrityToken())
 	if l.allow {
 		return pb.QueueRefusal_QUEUE_REFUSAL_UNSPECIFIED
 	}

@@ -893,13 +893,14 @@ func (x *RarityTierConfig) GetFlow() bool {
 }
 
 type PrivacyVersions struct {
-	state                protoimpl.MessageState `protogen:"open.v1"`
-	PrivacyPolicyVersion string                 `protobuf:"bytes,1,opt,name=privacy_policy_version,json=privacyPolicyVersion,proto3" json:"privacy_policy_version,omitempty"`
-	TermsVersion         string                 `protobuf:"bytes,2,opt,name=terms_version,json=termsVersion,proto3" json:"terms_version,omitempty"`
-	PrivacyPolicyUrl     string                 `protobuf:"bytes,3,opt,name=privacy_policy_url,json=privacyPolicyUrl,proto3" json:"privacy_policy_url,omitempty"`
-	TermsOfUseUrl        string                 `protobuf:"bytes,4,opt,name=terms_of_use_url,json=termsOfUseUrl,proto3" json:"terms_of_use_url,omitempty"`
-	unknownFields        protoimpl.UnknownFields
-	sizeCache            protoimpl.SizeCache
+	state                    protoimpl.MessageState `protogen:"open.v1"`
+	PrivacyPolicyVersion     string                 `protobuf:"bytes,1,opt,name=privacy_policy_version,json=privacyPolicyVersion,proto3" json:"privacy_policy_version,omitempty"`
+	TermsVersion             string                 `protobuf:"bytes,2,opt,name=terms_version,json=termsVersion,proto3" json:"terms_version,omitempty"`
+	PrivacyPolicyUrl         string                 `protobuf:"bytes,3,opt,name=privacy_policy_url,json=privacyPolicyUrl,proto3" json:"privacy_policy_url,omitempty"`
+	TermsOfUseUrl            string                 `protobuf:"bytes,4,opt,name=terms_of_use_url,json=termsOfUseUrl,proto3" json:"terms_of_use_url,omitempty"`
+	PrivacyPolicyEditorialOf []string               `protobuf:"bytes,5,rep,name=privacy_policy_editorial_of,json=privacyPolicyEditorialOf,proto3" json:"privacy_policy_editorial_of,omitempty"`
+	unknownFields            protoimpl.UnknownFields
+	sizeCache                protoimpl.SizeCache
 }
 
 func (x *PrivacyVersions) Reset() {
@@ -958,6 +959,13 @@ func (x *PrivacyVersions) GetTermsOfUseUrl() string {
 		return x.TermsOfUseUrl
 	}
 	return ""
+}
+
+func (x *PrivacyVersions) GetPrivacyPolicyEditorialOf() []string {
+	if x != nil {
+		return x.PrivacyPolicyEditorialOf
+	}
+	return nil
 }
 
 type FeatureFlagSet struct {
@@ -1193,12 +1201,13 @@ const file_hypedomino_v1_hello_proto_rawDesc = "" +
 	"\n" +
 	"glow_scale\x18\t \x01(\x02R\tglowScale\x12\x12\n" +
 	"\x04flow\x18\n" +
-	" \x01(\bR\x04flow\"\xc3\x01\n" +
+	" \x01(\bR\x04flow\"\x82\x02\n" +
 	"\x0fPrivacyVersions\x124\n" +
 	"\x16privacy_policy_version\x18\x01 \x01(\tR\x14privacyPolicyVersion\x12#\n" +
 	"\rterms_version\x18\x02 \x01(\tR\ftermsVersion\x12,\n" +
 	"\x12privacy_policy_url\x18\x03 \x01(\tR\x10privacyPolicyUrl\x12'\n" +
-	"\x10terms_of_use_url\x18\x04 \x01(\tR\rtermsOfUseUrl\"B\n" +
+	"\x10terms_of_use_url\x18\x04 \x01(\tR\rtermsOfUseUrl\x12=\n" +
+	"\x1bprivacy_policy_editorial_of\x18\x05 \x03(\tR\x18privacyPolicyEditorialOf\"B\n" +
 	"\x0eFeatureFlagSet\x120\n" +
 	"\x05flags\x18\x01 \x03(\v2\x1a.hypedomino.v1.FeatureFlagR\x05flags\"S\n" +
 	"\vFeatureFlag\x12\x10\n" +

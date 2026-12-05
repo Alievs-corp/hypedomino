@@ -133,3 +133,52 @@ func TestARunningTrainingMatchBlocksTheQueueAndAnotherStart(t *testing.T) {
 		t.Fatalf("queue left %v joined %v", queue.left, queue.joined)
 	}
 }
+
+func TestATrainingStartIsCheckedForDeviceIntegrityLikeACasualEntry(t *testing.T) {
+	tab, trainer, queue := trainingTable(t)
+	checks := &integrityLog{}
+	tab.manager.CheckIntegrity(checks)
+	token := tab.manager.Create("ana")
+	p := tab.connect(token, true)
+	start := startTraining(pb.Mode_MODE_1V1, pb.BotLevel_BOT_LEVEL_MEDIUM)
+	start.GetStartTrainingIntent().Integrity = &pb.IntegrityProof{Proof: &pb.IntegrityProof_PlayIntegrityToken{PlayIntegrityToken: "proof"}}
+	p.write(start)
+	if state := p.trainingState(); state.GetRefusal() != pb.TrainingRefusal_TRAINING_REFUSAL_INTEGRITY_FAILED || state.GetLevel() != pb.BotLevel_BOT_LEVEL_MEDIUM {
+		t.Fatalf("a refused device answered %v", state)
+	}
+	if got := trainer.calls(); len(got) != 0 {
+		t.Fatalf("training started for a refused device: %v", got)
+	}
+	checks.setAllow(true)
+	p.write(start)
+	if view := p.view(); view.GetState() != pb.MatchState_MATCH_STATE_LOADING {
+		t.Fatalf("an allowed device answered %v", view)
+	}
+	checks.mu.Lock()
+	defer checks.mu.Unlock()
+	casual := "ana/" + token + "/QUEUE_KIND_CASUAL"
+	if !slices.Equal(checks.started, []string{casual, casual}) || !slices.Equal(checks.proofs, []string{"proof", "proof"}) {
+		t.Fatalf("checked %v with proofs %v", checks.started, checks.proofs)
+	}
+	queue.mu.Lock()
+	defer queue.mu.Unlock()
+	if !slices.Equal(queue.left, []string{"ana"}) {
+		t.Fatalf("queue left %v", queue.left)
+	}
+}
+
+func TestAnInvalidTrainingStartIsRefusedBeforeTheIntegrityCheck(t *testing.T) {
+	tab, _, _ := trainingTable(t)
+	checks := &integrityLog{}
+	tab.manager.CheckIntegrity(checks)
+	p := tab.member("ana")
+	p.write(startTraining(pb.Mode_MODE_UNSPECIFIED, pb.BotLevel_BOT_LEVEL_EASY))
+	if state := p.trainingState(); state.GetRefusal() != pb.TrainingRefusal_TRAINING_REFUSAL_INVALID_MODE {
+		t.Fatalf("an invalid start answered %v", state)
+	}
+	checks.mu.Lock()
+	defer checks.mu.Unlock()
+	if len(checks.started) != 0 {
+		t.Fatalf("an invalid start was checked: %v", checks.started)
+	}
+}

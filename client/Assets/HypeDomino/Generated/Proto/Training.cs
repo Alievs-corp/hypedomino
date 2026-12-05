@@ -25,29 +25,32 @@ namespace Hypedomino.V1 {
       byte[] descriptorData = global::System.Convert.FromBase64String(
           string.Concat(
             "ChxoeXBlZG9taW5vL3YxL3RyYWluaW5nLnByb3RvEg1oeXBlZG9taW5vLnYx",
-            "GhloeXBlZG9taW5vL3YxL21hdGNoLnByb3RvIm0KE1N0YXJ0VHJhaW5pbmdJ",
-            "bnRlbnQSJwoEbW9kZRgBIAEoDjITLmh5cGVkb21pbm8udjEuTW9kZVIEbW9k",
-            "ZRItCgVsZXZlbBgCIAEoDjIXLmh5cGVkb21pbm8udjEuQm90TGV2ZWxSBWxl",
-            "dmVsIqEBCg1UcmFpbmluZ1N0YXRlEjgKB3JlZnVzYWwYASABKA4yHi5oeXBl",
-            "ZG9taW5vLnYxLlRyYWluaW5nUmVmdXNhbFIHcmVmdXNhbBInCgRtb2RlGAIg",
-            "ASgOMhMuaHlwZWRvbWluby52MS5Nb2RlUgRtb2RlEi0KBWxldmVsGAMgASgO",
-            "MhcuaHlwZWRvbWluby52MS5Cb3RMZXZlbFIFbGV2ZWwqYwoIQm90TGV2ZWwS",
-            "GQoVQk9UX0xFVkVMX1VOU1BFQ0lGSUVEEAASEgoOQk9UX0xFVkVMX0VBU1kQ",
-            "ARIUChBCT1RfTEVWRUxfTUVESVVNEAISEgoOQk9UX0xFVkVMX0hBUkQQAyra",
-            "AQoPVHJhaW5pbmdSZWZ1c2FsEiAKHFRSQUlOSU5HX1JFRlVTQUxfVU5TUEVD",
-            "SUZJRUQQABIgChxUUkFJTklOR19SRUZVU0FMX1VOQVZBSUxBQkxFEAESHQoZ",
-            "VFJBSU5JTkdfUkVGVVNBTF9JTl9NQVRDSBACEh0KGVRSQUlOSU5HX1JFRlVT",
-            "QUxfSU5fTE9CQlkQAxIhCh1UUkFJTklOR19SRUZVU0FMX0lOVkFMSURfTU9E",
-            "RRAEEiIKHlRSQUlOSU5HX1JFRlVTQUxfSU5WQUxJRF9MRVZFTBAFQsgBChFj",
-            "b20uaHlwZWRvbWluby52MUINVHJhaW5pbmdQcm90b1ABWk9naXRodWIuY29t",
-            "L0FsaWV2cy1jb3JwL2h5cGVkb21pbm8vc2VydmVyL2ludGVybmFsL3BiL2h5",
-            "cGVkb21pbm8vdjE7aHlwZWRvbWlub3YxogIDSFhYqgINSHlwZWRvbWluby5W",
-            "McoCDUh5cGVkb21pbm9cVjHiAhlIeXBlZG9taW5vXFYxXEdQQk1ldGFkYXRh",
-            "6gIOSHlwZWRvbWlubzo6VjFiBnByb3RvMw=="));
+            "GhloeXBlZG9taW5vL3YxL2hlbGxvLnByb3RvGhloeXBlZG9taW5vL3YxL21h",
+            "dGNoLnByb3RvIqoBChNTdGFydFRyYWluaW5nSW50ZW50EicKBG1vZGUYASAB",
+            "KA4yEy5oeXBlZG9taW5vLnYxLk1vZGVSBG1vZGUSLQoFbGV2ZWwYAiABKA4y",
+            "Fy5oeXBlZG9taW5vLnYxLkJvdExldmVsUgVsZXZlbBI7CglpbnRlZ3JpdHkY",
+            "AyABKAsyHS5oeXBlZG9taW5vLnYxLkludGVncml0eVByb29mUglpbnRlZ3Jp",
+            "dHkioQEKDVRyYWluaW5nU3RhdGUSOAoHcmVmdXNhbBgBIAEoDjIeLmh5cGVk",
+            "b21pbm8udjEuVHJhaW5pbmdSZWZ1c2FsUgdyZWZ1c2FsEicKBG1vZGUYAiAB",
+            "KA4yEy5oeXBlZG9taW5vLnYxLk1vZGVSBG1vZGUSLQoFbGV2ZWwYAyABKA4y",
+            "Fy5oeXBlZG9taW5vLnYxLkJvdExldmVsUgVsZXZlbCpjCghCb3RMZXZlbBIZ",
+            "ChVCT1RfTEVWRUxfVU5TUEVDSUZJRUQQABISCg5CT1RfTEVWRUxfRUFTWRAB",
+            "EhQKEEJPVF9MRVZFTF9NRURJVU0QAhISCg5CT1RfTEVWRUxfSEFSRBADKoEC",
+            "Cg9UcmFpbmluZ1JlZnVzYWwSIAocVFJBSU5JTkdfUkVGVVNBTF9VTlNQRUNJ",
+            "RklFRBAAEiAKHFRSQUlOSU5HX1JFRlVTQUxfVU5BVkFJTEFCTEUQARIdChlU",
+            "UkFJTklOR19SRUZVU0FMX0lOX01BVENIEAISHQoZVFJBSU5JTkdfUkVGVVNB",
+            "TF9JTl9MT0JCWRADEiEKHVRSQUlOSU5HX1JFRlVTQUxfSU5WQUxJRF9NT0RF",
+            "EAQSIgoeVFJBSU5JTkdfUkVGVVNBTF9JTlZBTElEX0xFVkVMEAUSJQohVFJB",
+            "SU5JTkdfUkVGVVNBTF9JTlRFR1JJVFlfRkFJTEVEEAZCyAEKEWNvbS5oeXBl",
+            "ZG9taW5vLnYxQg1UcmFpbmluZ1Byb3RvUAFaT2dpdGh1Yi5jb20vQWxpZXZz",
+            "LWNvcnAvaHlwZWRvbWluby9zZXJ2ZXIvaW50ZXJuYWwvcGIvaHlwZWRvbWlu",
+            "by92MTtoeXBlZG9taW5vdjGiAgNIWFiqAg1IeXBlZG9taW5vLlYxygINSHlw",
+            "ZWRvbWlub1xWMeICGUh5cGVkb21pbm9cVjFcR1BCTWV0YWRhdGHqAg5IeXBl",
+            "ZG9taW5vOjpWMWIGcHJvdG8z"));
       descriptor = pbr::FileDescriptor.FromGeneratedCode(descriptorData,
-          new pbr::FileDescriptor[] { global::Hypedomino.V1.MatchReflection.Descriptor, },
+          new pbr::FileDescriptor[] { global::Hypedomino.V1.HelloReflection.Descriptor, global::Hypedomino.V1.MatchReflection.Descriptor, },
           new pbr::GeneratedClrTypeInfo(new[] {typeof(global::Hypedomino.V1.BotLevel), typeof(global::Hypedomino.V1.TrainingRefusal), }, null, new pbr::GeneratedClrTypeInfo[] {
-            new pbr::GeneratedClrTypeInfo(typeof(global::Hypedomino.V1.StartTrainingIntent), global::Hypedomino.V1.StartTrainingIntent.Parser, new[]{ "Mode", "Level" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::Hypedomino.V1.StartTrainingIntent), global::Hypedomino.V1.StartTrainingIntent.Parser, new[]{ "Mode", "Level", "Integrity" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Hypedomino.V1.TrainingState), global::Hypedomino.V1.TrainingState.Parser, new[]{ "Refusal", "Mode", "Level" }, null, null, null, null)
           }));
     }
@@ -69,6 +72,7 @@ namespace Hypedomino.V1 {
     [pbr::OriginalName("TRAINING_REFUSAL_IN_LOBBY")] InLobby = 3,
     [pbr::OriginalName("TRAINING_REFUSAL_INVALID_MODE")] InvalidMode = 4,
     [pbr::OriginalName("TRAINING_REFUSAL_INVALID_LEVEL")] InvalidLevel = 5,
+    [pbr::OriginalName("TRAINING_REFUSAL_INTEGRITY_FAILED")] IntegrityFailed = 6,
   }
 
   #endregion
@@ -111,6 +115,7 @@ namespace Hypedomino.V1 {
     public StartTrainingIntent(StartTrainingIntent other) : this() {
       mode_ = other.mode_;
       level_ = other.level_;
+      integrity_ = other.integrity_ != null ? other.integrity_.Clone() : null;
       _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
     }
 
@@ -144,6 +149,18 @@ namespace Hypedomino.V1 {
       }
     }
 
+    /// <summary>Field number for the "integrity" field.</summary>
+    public const int IntegrityFieldNumber = 3;
+    private global::Hypedomino.V1.IntegrityProof integrity_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::Hypedomino.V1.IntegrityProof Integrity {
+      get { return integrity_; }
+      set {
+        integrity_ = value;
+      }
+    }
+
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public override bool Equals(object other) {
@@ -161,6 +178,7 @@ namespace Hypedomino.V1 {
       }
       if (Mode != other.Mode) return false;
       if (Level != other.Level) return false;
+      if (!object.Equals(Integrity, other.Integrity)) return false;
       return Equals(_unknownFields, other._unknownFields);
     }
 
@@ -170,6 +188,7 @@ namespace Hypedomino.V1 {
       int hash = 1;
       if (Mode != global::Hypedomino.V1.Mode.Unspecified) hash ^= Mode.GetHashCode();
       if (Level != global::Hypedomino.V1.BotLevel.Unspecified) hash ^= Level.GetHashCode();
+      if (integrity_ != null) hash ^= Integrity.GetHashCode();
       if (_unknownFields != null) {
         hash ^= _unknownFields.GetHashCode();
       }
@@ -196,6 +215,10 @@ namespace Hypedomino.V1 {
         output.WriteRawTag(16);
         output.WriteEnum((int) Level);
       }
+      if (integrity_ != null) {
+        output.WriteRawTag(26);
+        output.WriteMessage(Integrity);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(output);
       }
@@ -214,6 +237,10 @@ namespace Hypedomino.V1 {
         output.WriteRawTag(16);
         output.WriteEnum((int) Level);
       }
+      if (integrity_ != null) {
+        output.WriteRawTag(26);
+        output.WriteMessage(Integrity);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(ref output);
       }
@@ -229,6 +256,9 @@ namespace Hypedomino.V1 {
       }
       if (Level != global::Hypedomino.V1.BotLevel.Unspecified) {
         size += 1 + pb::CodedOutputStream.ComputeEnumSize((int) Level);
+      }
+      if (integrity_ != null) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(Integrity);
       }
       if (_unknownFields != null) {
         size += _unknownFields.CalculateSize();
@@ -247,6 +277,12 @@ namespace Hypedomino.V1 {
       }
       if (other.Level != global::Hypedomino.V1.BotLevel.Unspecified) {
         Level = other.Level;
+      }
+      if (other.integrity_ != null) {
+        if (integrity_ == null) {
+          Integrity = new global::Hypedomino.V1.IntegrityProof();
+        }
+        Integrity.MergeFrom(other.Integrity);
       }
       _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
     }
@@ -275,6 +311,13 @@ namespace Hypedomino.V1 {
             Level = (global::Hypedomino.V1.BotLevel) input.ReadEnum();
             break;
           }
+          case 26: {
+            if (integrity_ == null) {
+              Integrity = new global::Hypedomino.V1.IntegrityProof();
+            }
+            input.ReadMessage(Integrity);
+            break;
+          }
         }
       }
     #endif
@@ -300,6 +343,13 @@ namespace Hypedomino.V1 {
           }
           case 16: {
             Level = (global::Hypedomino.V1.BotLevel) input.ReadEnum();
+            break;
+          }
+          case 26: {
+            if (integrity_ == null) {
+              Integrity = new global::Hypedomino.V1.IntegrityProof();
+            }
+            input.ReadMessage(Integrity);
             break;
           }
         }
