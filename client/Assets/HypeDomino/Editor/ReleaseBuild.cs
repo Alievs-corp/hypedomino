@@ -24,7 +24,9 @@ namespace HypeDomino.Editor
         public const string HttpTimeoutArgument = "-httpTimeoutSeconds";
         public const string TlsPinsArgument = "-tlsPins";
         public const string CrashReportingArgument = "-crashReporting";
+        public const string InviteDomainArgument = "-inviteDomain";
         public const string EndpointFolder = "Assets/HypeDomino/Net/Resources";
+        public const string InviteDomainPath = EndpointFolder + "/" + InviteDomain.ResourceName + ".json";
         public const string AndroidRemoteFolder = "ServerData/Android";
         public const int MaxAndroidVersionCode = 2100000000;
         public const string BuildHashFile = "build-hash.txt";
@@ -51,6 +53,7 @@ namespace HypeDomino.Editor
             public AndroidSigning Signing;
             public ServerEndpoint Endpoint;
             public CrashReportSettings CrashReporting;
+            public string InviteDomain = string.Empty;
         }
 
         public static void BuildAndroid() => EditorMethod.Run(() => BuildAndroid(Argument(CatalogVersionArgument), Argument(OutputPathArgument) ?? DefaultAndroidOutput, ReleaseFromArguments()));
@@ -69,6 +72,7 @@ namespace HypeDomino.Editor
                 Apply(release);
                 WriteEndpoint(release.Endpoint);
                 WriteCrashReporting(release.CrashReporting);
+                WriteInviteDomain(release.InviteDomain);
                 if (Directory.Exists(AndroidRemoteFolder)) Directory.Delete(AndroidRemoteFolder, true);
                 Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(output)));
                 var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
@@ -83,7 +87,7 @@ namespace HypeDomino.Editor
                 if (!File.Exists(catalog)) throw new BuildFailedException($"{catalog} was not built");
                 var buildHash = BuildHash.Of(false, report.summary.guid.ToString());
                 File.WriteAllText(BuildHashPath(output), buildHash);
-                Debug.Log($"ReleaseBuild buildHash={buildHash} version={PlayerSettings.bundleVersion} versionCode={PlayerSettings.Android.bundleVersionCode} catalog={catalogVersion} signed={PlayerSettings.Android.useCustomKeystore} server={release.Endpoint?.serverUrl ?? "none"} pins={release.Endpoint?.tlsPins?.Length ?? 0} crashReports={release.CrashReporting != null}");
+                Debug.Log($"ReleaseBuild buildHash={buildHash} version={PlayerSettings.bundleVersion} versionCode={PlayerSettings.Android.bundleVersionCode} catalog={catalogVersion} signed={PlayerSettings.Android.useCustomKeystore} server={release.Endpoint?.serverUrl ?? "none"} pins={release.Endpoint?.tlsPins?.Length ?? 0} crashReports={release.CrashReporting != null} inviteDomain={(release.InviteDomain.Length > 0 ? release.InviteDomain : "none")}");
             }
             finally
             {
@@ -143,11 +147,32 @@ namespace HypeDomino.Editor
             release.Endpoint = ParseEndpoint(Argument(ServerUrlArgument), Argument(HttpTimeoutArgument), Argument(TlsPinsArgument));
             var crashReportingFile = Argument(CrashReportingArgument);
             release.CrashReporting = crashReportingFile == null ? null : ParseCrashReporting(File.ReadAllText(crashReportingFile));
+            release.InviteDomain = ParseInviteDomain(Argument(InviteDomainArgument));
             return release;
         }
 
         public static CrashReportSettings ParseCrashReporting(string json) =>
             CrashReportSettings.FromJson(json) ?? throw new ArgumentException($"{CrashReportingArgument} has no dsn; leave the argument out to build without crash reports");
+
+        public static string ParseInviteDomain(string domain)
+        {
+            try
+            {
+                return InviteDomain.Parse(domain);
+            }
+            catch (ArgumentException error)
+            {
+                throw new ArgumentException($"{InviteDomainArgument}: {error.Message}");
+            }
+        }
+
+        static void WriteInviteDomain(string domain)
+        {
+            if (string.IsNullOrEmpty(domain)) return;
+            Directory.CreateDirectory(EndpointFolder);
+            File.WriteAllText(InviteDomainPath, InviteDomain.ToJson(domain));
+            AssetDatabase.ImportAsset(InviteDomainPath);
+        }
 
         static void WriteCrashReporting(CrashReportSettings settings)
         {

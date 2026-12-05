@@ -26,14 +26,14 @@ namespace HypeDomino.Game.FriendLobby
         bool inRoom;
         int wheelSlots;
 
-        public FriendLobbyLink(FriendRoom room, LobbyCommands commands, ApiClient api, Func<long> clockMs)
+        public FriendLobbyLink(FriendRoom room, LobbyCommands commands, ApiClient api, Func<long> clockMs, string inviteDomain = "")
         {
             this.room = room ?? throw new ArgumentNullException(nameof(room));
             if (commands == null) throw new ArgumentNullException(nameof(commands));
             if (api == null) throw new ArgumentNullException(nameof(api));
             this.clockMs = clockMs ?? throw new ArgumentNullException(nameof(clockMs));
             Members = new RoomMembers(api);
-            Invites = new InvitePanel(room, commands, api);
+            Invites = new InvitePanel(room, commands, api, inviteDomain);
             Incoming = new InvitePrompt(invites, api);
             inventory = new InventoryRetry(new InventoryLoader(api), this.clockMs, Loaded);
             onHello = Hello;

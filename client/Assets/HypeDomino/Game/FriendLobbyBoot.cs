@@ -12,9 +12,9 @@ namespace HypeDomino.Game
     {
         public static FriendLobbyLink Link { get; private set; }
 
-        public static void Start(Session session, FriendRoom room, LobbyCommands commands, ApiClient api, AuthSession auth)
+        public static void Start(Session session, FriendRoom room, LobbyCommands commands, ApiClient api, AuthSession auth, string inviteDomain)
         {
-            Link = new FriendLobbyLink(room, commands, api, ClockMs);
+            Link = new FriendLobbyLink(room, commands, api, ClockMs, inviteDomain);
             Link.InventoryLoaded += InventoryLoaded;
             Link.FriendsLoaded += FriendsLoaded;
             auth.AccountSignedIn += Link.SignedIn;

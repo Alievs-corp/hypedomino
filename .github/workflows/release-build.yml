@@ -45,6 +45,7 @@ jobs:
           SERVER_URL: ${{ vars.CLIENT_SERVER_URL }}
           HTTP_TIMEOUT_SECONDS: ${{ vars.CLIENT_HTTP_TIMEOUT_SECONDS || '10' }}
           TLS_PINS: ${{ vars.CLIENT_TLS_PINS }}
+          INVITE_DOMAIN: ${{ vars.CLIENT_INVITE_DOMAIN }}
           CRASH_REPORTING: ${{ secrets.CLIENT_SENTRY_DSN != '' }}
         run: |
           parameters="-buildNumber $BUILD_NUMBER"
@@ -57,6 +58,12 @@ jobs:
             [[ "$TLS_PINS" =~ ^[A-Za-z0-9+/]{43}=(,[A-Za-z0-9+/]{43}=)+$ ]] || { echo "set the repository variable CLIENT_TLS_PINS to the live and backup SPKI SHA-256 pins, base64, comma separated (docs/environments.md 2.5)"; exit 1; }
             catalog="$version-$BUILD_NUMBER"
             parameters="$parameters -appVersion $version -applicationId $APPLICATION_ID -androidSigning Signing/signing.json -serverUrl $SERVER_URL -httpTimeoutSeconds $HTTP_TIMEOUT_SECONDS -tlsPins $TLS_PINS"
+            if [ -n "$INVITE_DOMAIN" ]; then
+              [[ "$INVITE_DOMAIN" =~ ^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$ ]] || { echo "the repository variable CLIENT_INVITE_DOMAIN must be a lowercase host name such as play.example.com, or unset (docs/environments.md 2.5)"; exit 1; }
+              parameters="$parameters -inviteDomain $INVITE_DOMAIN"
+            else
+              echo "::warning::CLIENT_INVITE_DOMAIN is not set, so this build shares only the room code and opens no https invite links (docs/environments.md 2.5)"
+            fi
             if [ "$CRASH_REPORTING" = true ]; then
               parameters="$parameters -crashReporting Signing/crash-reporting.json"
               echo "crash_reporting=true" >> "$GITHUB_OUTPUT"

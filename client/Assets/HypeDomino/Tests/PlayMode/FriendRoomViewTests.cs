@@ -384,14 +384,15 @@ namespace HypeDomino.Tests.PlayMode
         }
 
         [Test]
-        public void TheInvitePanelShowsTheRoomLinkAndSharesTheLinkWithTheCode()
+        public void WithoutAnInviteDomainTheInvitePanelHidesTheLinkAndSharesTheCode()
         {
             Lobby();
 
             invite.onClick.Invoke();
 
-            Assert.AreEqual("hypedomino://room/" + Code, inviteLink.text);
-            Assert.AreEqual("HypeDomino otağıma qoşul: hypedomino://room/" + Code + " (otaq kodu " + Code + ")", invites.ShareText());
+            Assert.AreEqual(string.Empty, inviteLink.text);
+            Assert.IsFalse(inviteLink.gameObject.activeSelf);
+            Assert.AreEqual("HypeDomino otağıma otaq kodu " + Code + " ilə qoşul", invites.ShareText());
             Assert.DoesNotThrow(() => copyInvite.onClick.Invoke());
         }
 
