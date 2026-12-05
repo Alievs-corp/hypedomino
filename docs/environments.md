@@ -146,7 +146,7 @@ Today no code on `main` reads an environment variable. The server variables belo
 | `HD_DATA_EXPORT_COOLDOWN` | No | server | `168h` | `168h` | No | from #63; `DataExportCooldownDays` of `docs/privacy.md` section 11 |
 | `HD_DUPLICATE_COMPENSATION_PERCENT` | No | server | `20` | `20` | No | from #104 |
 | `HD_PLAY_PACKAGE` | No | server | empty (Google purchases off) | `com.example.hypedomino` | No | from #106 |
-| `HD_PLAY_SERVICE_ACCOUNT` | With `HD_PLAY_PACKAGE` | server | empty | `/run/secrets/play-service-account.json` | Yes, the file it names | from #106 |
+| `HD_PLAY_SERVICE_ACCOUNT` | With `HD_PLAY_PACKAGE` | server | empty | `/run/secrets/play-service-account.json` | Yes, the file it names | from #106; the account also needs the Play Console permission to view financial data, for the order price of `docs/analytics.md` 5 (#1038) |
 | `HD_PLAY_NOTIFICATION_TOKEN` | With `HD_PLAY_PACKAGE` | server | empty | `<random-32-bytes>` | Yes | from #106 |
 | `HD_APPLE_BUNDLE_ID` | No | server | empty (Apple purchases off) | `com.example.hypedomino` | No | from #106 |
 | `HD_STORE_SANDBOX` | No | server | `false` (`true` in dev and staging) | `false` | No | from #106 |
