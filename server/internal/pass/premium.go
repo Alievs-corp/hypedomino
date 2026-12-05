@@ -17,6 +17,7 @@ const SourcePremiumPlus = "pass_premium_plus"
 
 type PremiumState struct {
 	Season     string
+	Products   Products
 	Premium    bool
 	Level      int
 	Levels     int
@@ -32,6 +33,14 @@ func (s *Store) ActiveSeason(at time.Time) (string, bool) {
 	return season.ID, ok
 }
 
+func (s *Store) SeasonSelling(product string) (Season, bool) {
+	current, _, err := s.current()
+	if err != nil {
+		return Season{}, false
+	}
+	return current.Selling(product)
+}
+
 func (s *Store) Premium(ctx context.Context, account string, now time.Time) (PremiumState, error) {
 	current, _, err := s.current()
 	if err != nil {
@@ -41,7 +50,7 @@ func (s *Store) Premium(ctx context.Context, account string, now time.Time) (Pre
 	if !ok {
 		return PremiumState{}, ErrNoSeason
 	}
-	state := PremiumState{Season: season.ID, Level: 1, Levels: season.Curve.Levels, PlusLevels: current.PremiumPlusLevels}
+	state := PremiumState{Season: season.ID, Products: season.Products, Level: 1, Levels: season.Curve.Levels, PlusLevels: current.PremiumPlusLevels}
 	var xp int64
 	err = s.pool.QueryRow(ctx, `select xp_total, premium_ref is not null from pass_progress where account_id = $1 and season_id = $2`, account, season.ID).Scan(&xp, &state.Premium)
 	if errors.Is(err, pgx.ErrNoRows) {

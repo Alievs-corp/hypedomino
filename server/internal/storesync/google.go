@@ -88,6 +88,19 @@ func (g *Google) Sync(ctx context.Context, targets []storeprice.Target, write bo
 	return rows
 }
 
+func (g *Google) Status(ctx context.Context, product string) ProductStatus {
+	listing, found, err := g.product(ctx, product)
+	switch {
+	case err != nil:
+		return ProductStatus{Status: StatusError, Detail: err.Error()}
+	case !found:
+		return ProductStatus{Status: StatusNotInStore, Detail: "product not found"}
+	}
+	var state string
+	json.Unmarshal(listing["status"], &state)
+	return stateStatus(state, googleActive)
+}
+
 func (g *Google) syncProduct(ctx context.Context, product string, targets []storeprice.Target, conversions map[int64]conversion, write bool) []Row {
 	listing, found, err := g.product(ctx, product)
 	if err != nil {

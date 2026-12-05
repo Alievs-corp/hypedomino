@@ -26,16 +26,39 @@ var (
 	ErrInvalidConfig = errors.New("pass: invalid config")
 	ErrFrozen        = errors.New("pass: running season changed")
 	seasonID         = regexp.MustCompile(`^season_[1-9][0-9]*$`)
+	productID        = regexp.MustCompile(`^[a-z0-9_]+$`)
 )
 
+type Products struct {
+	Premium     string `json:"premium"`
+	PremiumPlus string `json:"premiumPlus"`
+}
+
+func (p Products) Bound() bool {
+	return p.Premium != "" && p.PremiumPlus != ""
+}
+
+func (p Products) Sells(product string) bool {
+	return product != "" && (product == p.Premium || product == p.PremiumPlus)
+}
+
+func (p Products) Plus(product string) bool {
+	return product != "" && product == p.PremiumPlus
+}
+
+func (p Products) List() []string {
+	return []string{p.Premium, p.PremiumPlus}
+}
+
 type Season struct {
-	ID      string                `json:"id"`
-	NameKey string                `json:"nameKey,omitempty"`
-	Start   time.Time             `json:"start"`
-	End     time.Time             `json:"end"`
-	Curve   Curve                 `json:"curve"`
-	Free    map[int]reward.Bundle `json:"free"`
-	Premium map[int]reward.Bundle `json:"premium"`
+	ID       string                `json:"id"`
+	NameKey  string                `json:"nameKey,omitempty"`
+	Start    time.Time             `json:"start"`
+	End      time.Time             `json:"end"`
+	Curve    Curve                 `json:"curve"`
+	Free     map[int]reward.Bundle `json:"free"`
+	Premium  map[int]reward.Bundle `json:"premium"`
+	Products Products              `json:"products,omitzero"`
 }
 
 func (s Season) Running(at time.Time) bool {
@@ -112,6 +135,25 @@ func (s *Snapshot) Season(id string) (Season, bool) {
 	return Season{}, false
 }
 
+func (s *Snapshot) Selling(product string) (Season, bool) {
+	for _, season := range s.Seasons {
+		if season.Products.Sells(product) {
+			return season, true
+		}
+	}
+	return Season{}, false
+}
+
+func (s *Snapshot) Unbound() []string {
+	var ids []string
+	for _, season := range s.Seasons {
+		if !season.Products.Bound() {
+			ids = append(ids, season.ID)
+		}
+	}
+	return ids
+}
+
 func (s *Snapshot) Unnamed() []string {
 	var ids []string
 	for _, season := range s.Seasons {
@@ -161,7 +203,38 @@ func (s *Snapshot) Validate() error {
 			return fail("season %s: %v", season.ID, err)
 		}
 	}
+	if err := s.validateProductOwners(fail); err != nil {
+		return err
+	}
 	return s.validateWindows(fail)
+}
+
+func (s *Snapshot) validateProductOwners(fail func(string, ...any) error) error {
+	owners := map[string]string{}
+	for _, season := range s.Seasons {
+		for _, product := range season.Products.List() {
+			if product == "" {
+				continue
+			}
+			if owner, taken := owners[product]; taken {
+				return fail("product %s is bound to %s and %s", product, owner, season.ID)
+			}
+			owners[product] = season.ID
+		}
+	}
+	return nil
+}
+
+func validateProducts(products Products) error {
+	if products == (Products{}) {
+		return nil
+	}
+	for _, product := range products.List() {
+		if !productID.MatchString(product) {
+			return fmt.Errorf("product id %q", product)
+		}
+	}
+	return nil
 }
 
 func (s *Snapshot) validateWindows(fail func(string, ...any) error) error {
@@ -188,6 +261,9 @@ func (s *Snapshot) validateSeason(season Season) error {
 		return errors.New("xpMax must be at least xpBase")
 	case curve.Levels <= s.PremiumPlusLevels:
 		return errors.New("levels must be above premiumPlusLevels")
+	}
+	if err := validateProducts(season.Products); err != nil {
+		return err
 	}
 	for level := 1; level <= curve.Levels; level++ {
 		if _, ok := season.Premium[level]; !ok {
@@ -231,7 +307,22 @@ func validateTrack(track map[int]reward.Bundle, levels int, currency wallet.Curr
 
 type Replaces func(disabled, replacement string) bool
 
+func checkProductsKept(published, next *Snapshot, now time.Time) error {
+	for _, started := range published.Seasons {
+		if now.Before(started.Start) || started.Products == (Products{}) {
+			continue
+		}
+		if changed, ok := next.Season(started.ID); ok && changed.Products != started.Products {
+			return fmt.Errorf("%w: season %s products", ErrFrozen, started.ID)
+		}
+	}
+	return nil
+}
+
 func CheckFrozen(published, next *Snapshot, now time.Time, replaces Replaces) (bool, error) {
+	if err := checkProductsKept(published, next, now); err != nil {
+		return false, err
+	}
 	replaced := false
 	for _, running := range published.Seasons {
 		if !running.Running(now) {

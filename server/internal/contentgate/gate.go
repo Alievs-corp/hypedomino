@@ -18,6 +18,7 @@ import (
 	"github.com/Alievs-corp/hypedomino/server/internal/rating"
 	"github.com/Alievs-corp/hypedomino/server/internal/rules"
 	"github.com/Alievs-corp/hypedomino/server/internal/shop"
+	"github.com/Alievs-corp/hypedomino/server/internal/storesync"
 	"github.com/Alievs-corp/hypedomino/server/internal/tablecontrast"
 	"github.com/Alievs-corp/hypedomino/server/internal/wallet"
 )
@@ -87,6 +88,7 @@ type Inputs struct {
 	TableContrast     map[string]tablecontrast.Ratios
 	ContrastMinimum   tablecontrast.Thresholds
 	Bundles           map[gamestrings.Language]map[string]bool
+	StoreStatus       map[string]map[string]storesync.ProductStatus
 }
 
 var (
@@ -98,9 +100,6 @@ var (
 	MedalGaps      = []Gap{
 		{Rule: "MR-3", Reason: "live events are not modelled yet, so an event mission's event is not checked for being published"},
 		{Rule: "MR-4", Reason: "the admin API does not read the Addressables catalog active in production; only the static upload checks are read"},
-	}
-	PassGaps = []Gap{
-		{Rule: "PS-4", Reason: "store products carry no season binding or store status yet"},
 	}
 )
 
@@ -709,7 +708,6 @@ func (g *gate) rankedSeason() (rating.Season, bool) {
 
 func (g *gate) passCheck() Check {
 	check := newCheck("CG-10")
-	check.leaves(PassGaps...)
 	if g.passConfig == nil {
 		check.fail(g.passFailure.Object, g.passFailure.Rule, g.passFailure.Detail)
 		return check.settle()
@@ -732,6 +730,7 @@ func (g *gate) passCheck() Check {
 	} else if missing := g.missingLanguages(season.NameKey); len(missing) > 0 {
 		check.fail(season.ID, "PS-5", season.NameKey+" missing in "+strings.Join(missing, ", "))
 	}
+	g.passProductsReady(check, season)
 	for level := 1; level <= season.Curve.Levels; level++ {
 		if _, ok := season.Premium[level]; !ok {
 			check.fail(season.ID, "PS-3", fmt.Sprintf("premium level %d has no bundle", level))
@@ -746,6 +745,32 @@ func (g *gate) passCheck() Check {
 		}
 	}
 	return check.settle()
+}
+
+func (g *gate) passProductsReady(check *Check, season pass.Season) {
+	if !season.Products.Bound() {
+		check.fail(season.ID, "PS-4", "products must name the premium and premium plus store products")
+		return
+	}
+	for _, product := range season.Products.List() {
+		g.passProductSold(check, product)
+		for _, store := range []string{storesync.GooglePlay, storesync.AppStore} {
+			status := g.in.StoreStatus[product][store]
+			if status.Status != storesync.StatusActive {
+				check.fail(product, "PS-4", strings.TrimSpace(fmt.Sprintf("%s storeStatus %q %s", store, status.Status, status.Detail)))
+			}
+		}
+	}
+}
+
+func (g *gate) passProductSold(check *Check, product string) {
+	if g.shop == nil {
+		check.fail(product, "PS-4", g.shopError.Error())
+		return
+	}
+	if offer, ok := g.shop.Selling(product); !ok || offer.Kind != shop.KindPass {
+		check.fail(product, "PS-4", "no pass offer in the published shop sells it")
+	}
 }
 
 func stamp(at time.Time) string {

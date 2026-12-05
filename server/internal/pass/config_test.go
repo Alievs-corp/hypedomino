@@ -82,6 +82,14 @@ func TestPublishRulesRefuseBrokenSeasons(t *testing.T) {
 			s.Seasons = append(s.Seasons, again)
 		}},
 		{"unknown schema", func(s *Snapshot) { s.Schema = 2 }},
+		{"bad product id", func(s *Snapshot) { s.Seasons[0].Products.Premium = "Pass Premium" }},
+		{"only one product", func(s *Snapshot) { s.Seasons[0].Products.PremiumPlus = "" }},
+		{"one product for both", func(s *Snapshot) { s.Seasons[0].Products.PremiumPlus = "pass_premium" }},
+		{"product bound to two seasons", func(s *Snapshot) {
+			next := laterSeason(s.Seasons[0])
+			next.Products.PremiumPlus = "pass_premium_plus"
+			s.Seasons = append(s.Seasons, next)
+		}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -120,10 +128,7 @@ func TestASeasonWithoutANameKeyIsListedAsUnnamed(t *testing.T) {
 
 func TestAGapBetweenSeasonsIsAllowed(t *testing.T) {
 	snapshot := example(t)
-	next := snapshot.Seasons[0]
-	next.ID = "season_2"
-	next.Start = snapshot.Seasons[0].End.Add(24 * time.Hour)
-	next.End = next.Start.Add(90 * 24 * time.Hour)
+	next := laterSeason(snapshot.Seasons[0])
 	snapshot.Seasons = append(snapshot.Seasons, next)
 	if err := snapshot.Validate(); err != nil {
 		t.Fatal(err)
@@ -244,5 +249,90 @@ func TestTrackCosmeticsMustListTheirLevelAndNeverBeMythic(t *testing.T) {
 	err = snapshot.CheckSources(func(string, cosmetics.Source) bool { return true }, func(id string) bool { return id == "avatar.s1_sea_queen" })
 	if !errors.Is(err, ErrInvalidConfig) || !strings.Contains(err.Error(), "mythic item avatar.s1_sea_queen") {
 		t.Fatalf("mythic: %v", err)
+	}
+}
+
+func laterSeason(season Season) Season {
+	season.ID = "season_2"
+	season.Start = season.End.Add(24 * time.Hour)
+	season.End = season.Start.Add(90 * 24 * time.Hour)
+	season.Products = Products{Premium: "pass_premium_s2", PremiumPlus: "pass_premium_plus_s2"}
+	return season
+}
+
+func TestAProductFindsTheSeasonThatSellsIt(t *testing.T) {
+	snapshot := example(t)
+	snapshot.Seasons = append(snapshot.Seasons, laterSeason(snapshot.Seasons[0]))
+	if err := snapshot.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	cases := []struct {
+		product string
+		season  string
+		plus    bool
+	}{
+		{"pass_premium", "season_1", false},
+		{"pass_premium_plus", "season_1", true},
+		{"pass_premium_s2", "season_2", false},
+		{"pass_premium_plus_s2", "season_2", true},
+		{"crystals_tier1", "", false},
+		{"", "", false},
+	}
+	for _, c := range cases {
+		t.Run(c.product, func(t *testing.T) {
+			season, ok := snapshot.Selling(c.product)
+			if ok != (c.season != "") || season.ID != c.season || season.Products.Plus(c.product) != c.plus {
+				t.Fatalf("Selling(%q) = %s, %v, plus %v", c.product, season.ID, ok, season.Products.Plus(c.product))
+			}
+		})
+	}
+}
+
+func TestASeasonWithoutBothProductsIsListedAsUnbound(t *testing.T) {
+	cases := []struct {
+		name     string
+		products Products
+		unbound  bool
+	}{
+		{"both", Products{Premium: "pass_premium", PremiumPlus: "pass_premium_plus"}, false},
+		{"none", Products{}, true},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			config := example(t)
+			config.Seasons[0].Products = c.products
+			if err := config.Validate(); err != nil {
+				t.Fatal(err)
+			}
+			if got := len(config.Unbound()) == 1; got != c.unbound {
+				t.Fatalf("Unbound() = %v", config.Unbound())
+			}
+		})
+	}
+}
+
+func TestAStartedSeasonKeepsItsProducts(t *testing.T) {
+	start := example(t).Seasons[0].Start
+	cases := []struct {
+		name      string
+		published Products
+		next      Products
+		at        time.Time
+		frozen    bool
+	}{
+		{"running and changed", Products{Premium: "pass_premium", PremiumPlus: "pass_premium_plus"}, Products{Premium: "pass_premium_x", PremiumPlus: "pass_premium_plus"}, start.Add(time.Hour), true},
+		{"ended and changed", Products{Premium: "pass_premium", PremiumPlus: "pass_premium_plus"}, Products{}, start.Add(400 * 24 * time.Hour), true},
+		{"running and set for the first time", Products{}, Products{Premium: "pass_premium", PremiumPlus: "pass_premium_plus"}, start.Add(time.Hour), false},
+		{"planned and changed", Products{Premium: "pass_premium", PremiumPlus: "pass_premium_plus"}, Products{Premium: "pass_premium_x", PremiumPlus: "pass_premium_plus"}, start.Add(-time.Hour), false},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			published, next := example(t), example(t)
+			published.Seasons[0].Products, next.Seasons[0].Products = c.published, c.next
+			_, err := CheckFrozen(published, next, c.at, nil)
+			if errors.Is(err, ErrFrozen) != c.frozen {
+				t.Fatalf("CheckFrozen() = %v", err)
+			}
+		})
 	}
 }
