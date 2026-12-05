@@ -92,7 +92,7 @@ The behaviour at B is defined by `docs/ranking.md` 7 and 8.3, `docs/pass-mission
 | 5 | Season 2 runs: placement from the reset rank, MMR carried; pass at level 1 with 0 XP, level 1 rewards on entry | `docs/ranking.md` 5, 7.2; `docs/pass-missions-medals.md` 2.1, 2.4 |
 
 - A ranked match counts toward the season it started in (`docs/ranking.md` 1); its pass XP goes to the season active when it ends (`docs/pass-missions-medals.md` 2.3).
-- A pass purchase validated after B is still granted on the season bound at the store's purchase time (`docs/pass-missions-medals.md` 2.5).
+- A pass purchase validated after B is still granted on the season whose `products` lists its product (`docs/economy.md` 7.2, `docs/pass-missions-medals.md` 2.5).
 - Boundary window B - 1d to B + 72h (*default*): primary and secondary on-call both on shift, no server deploy, client rollout step or unrelated config publish. The season-end jobs' progress is watched in admin (`docs/admin.md` 5.12); a failure is an incident (`docs/launch-runbook.md` section 6).
 - Player notice: banner and push from the live-ops calendar (`docs/admin.md` 5.13); promotional sends only with `promotional_push` consent (`docs/privacy.md` 6.2).
 

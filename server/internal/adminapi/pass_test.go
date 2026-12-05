@@ -44,7 +44,8 @@ func premiumLevel(config map[string]any, season int, level string) map[string]an
 
 func withSecondSeason(config map[string]any) map[string]any {
 	first := config["seasons"].([]any)[0].(map[string]any)
-	second := map[string]any{"id": "season_2", "nameKey": "pass.season_2.name", "start": "2027-03-01T00:00:00Z", "end": "2027-06-01T00:00:00Z", "curve": first["curve"], "free": first["free"], "premium": map[string]any{}}
+	second := map[string]any{"id": "season_2", "nameKey": "pass.season_2.name", "start": "2027-03-01T00:00:00Z", "end": "2027-06-01T00:00:00Z", "curve": first["curve"], "free": first["free"], "premium": map[string]any{},
+		"products": map[string]any{"premium": "pass_premium_s2", "premiumPlus": "pass_premium_plus_s2"}}
 	for level, bundle := range first["premium"].(map[string]any) {
 		copied := map[string]any{}
 		for key, value := range bundle.(map[string]any) {
@@ -236,6 +237,41 @@ func TestAPassSeasonIsPublishedOnlyWithANameKeyApprovedInEnglish(t *testing.T) {
 			delete(config["seasons"].([]any)[0].(map[string]any), "nameKey")
 			if c.nameKey != nil {
 				config["seasons"].([]any)[0].(map[string]any)["nameKey"] = c.nameKey
+			}
+			status, body := a.call("PUT", "/admin/config/pass", a.signIn("leyla"), map[string]any{"catalog": config, "reason": "season 1"})
+			if c.code == http.StatusOK {
+				expect(t, status, body, http.StatusOK, "")
+				return
+			}
+			if status != c.code || body["error"] != "invalid" || !strings.HasSuffix(body["detail"].(string), c.detail) {
+				t.Fatalf("%d %v", status, body)
+			}
+		})
+	}
+}
+
+func TestAPassSeasonIsPublishedOnlyWithItsStoreProducts(t *testing.T) {
+	cases := []struct {
+		name     string
+		products any
+		code     int
+		detail   string
+	}{
+		{"no products", nil, http.StatusBadRequest, "no premium and premium plus products for season_1"},
+		{"only premium", map[string]any{"premium": "pass_premium"}, http.StatusBadRequest, `season season_1: product id ""`},
+		{"one product for both", map[string]any{"premium": "pass_premium", "premiumPlus": "pass_premium"}, http.StatusBadRequest, "product pass_premium is bound to season_1 and season_1"},
+		{"both products", map[string]any{"premium": "pass_premium", "premiumPlus": "pass_premium_plus"}, http.StatusOK, ""},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			a := newAPI(t)
+			a.publishExampleCatalog()
+			a.create("leyla@example.com", rbac.LiveOps)
+			a.namePassSeasons()
+			config := passWithListedCosmetics(t)
+			delete(config["seasons"].([]any)[0].(map[string]any), "products")
+			if c.products != nil {
+				config["seasons"].([]any)[0].(map[string]any)["products"] = c.products
 			}
 			status, body := a.call("PUT", "/admin/config/pass", a.signIn("leyla"), map[string]any{"catalog": config, "reason": "season 1"})
 			if c.code == http.StatusOK {

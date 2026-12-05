@@ -18,6 +18,7 @@ import (
 	"github.com/Alievs-corp/hypedomino/server/internal/rating"
 	"github.com/Alievs-corp/hypedomino/server/internal/reward"
 	"github.com/Alievs-corp/hypedomino/server/internal/shop"
+	"github.com/Alievs-corp/hypedomino/server/internal/storesync"
 	"github.com/Alievs-corp/hypedomino/server/internal/tablecontrast"
 )
 
@@ -29,6 +30,11 @@ var (
 )
 
 const rewardItem = "frame.reward"
+
+var passShop = []byte(`{"schema": 1, "offers": [
+	{"id": "offer.pass_premium", "kind": "pass", "section": "pass", "productId": "pass_premium", "window": {"start": "2026-01-01T00:00:00Z"}, "limitPerAccount": 1, "nameKey": "shop.offer.pass_premium"},
+	{"id": "offer.pass_premium_plus", "kind": "pass", "section": "pass", "productId": "pass_premium_plus", "window": {"start": "2026-01-01T00:00:00Z"}, "limitPerAccount": 1, "nameKey": "shop.offer.pass_premium_plus"}
+]}`)
 
 type fixture struct {
 	items            []map[string]any
@@ -47,6 +53,7 @@ type fixture struct {
 	tableContrast    map[string]tablecontrast.Ratios
 	withoutContrast  []string
 	withoutName      map[gamestrings.Language][]string
+	storeStatus      map[string]map[string]storesync.ProductStatus
 	now              time.Time
 }
 
@@ -105,8 +112,14 @@ func complete() *fixture {
 	f.passConfig = pass.Default()
 	f.passConfig.PremiumPlusLevels = 0
 	f.passConfig.Seasons = []pass.Season{{ID: "season_1", NameKey: "pass.season_1.name", Start: seasonStart, End: seasonEnd, Curve: pass.Curve{Levels: 1, XpBase: 100, XpStep: 10, XpMax: 200},
-		Free:    map[int]reward.Bundle{1: {ID: "bundle.free_1", Revision: 1, Coins: 5, Cosmetics: []string{rewardItem}}},
-		Premium: map[int]reward.Bundle{1: {ID: "bundle.premium_1", Revision: 1, Crystals: 5}}}}
+		Free:     map[int]reward.Bundle{1: {ID: "bundle.free_1", Revision: 1, Coins: 5, Cosmetics: []string{rewardItem}}},
+		Premium:  map[int]reward.Bundle{1: {ID: "bundle.premium_1", Revision: 1, Crystals: 5}},
+		Products: pass.Products{Premium: "pass_premium", PremiumPlus: "pass_premium_plus"}}}
+	f.shopRaw = passShop
+	f.storeStatus = map[string]map[string]storesync.ProductStatus{}
+	for _, product := range f.passConfig.Seasons[0].Products.List() {
+		f.storeStatus[product] = map[string]storesync.ProductStatus{storesync.GooglePlay: {Status: storesync.StatusActive}, storesync.AppStore: {Status: storesync.StatusActive}}
+	}
 	f.ranking = rating.Default()
 	f.ranking.LeaderboardRegions = map[string][]string{"caucasus": {"AZ"}}
 	f.ranking.Modes.OneVsOne.RankRewards = rankRewards("1v1")
@@ -209,7 +222,7 @@ func (f *fixture) inputs(t *testing.T) contentgate.Inputs {
 	}
 	return contentgate.Inputs{LaunchAt: launch, Now: f.now, Snapshots: snapshots, Shop: shop.DefaultConfig(), Thresholds: f.thresholds, RankedSeasons: f.seasons,
 		Templates: f.templates, TemplatesReadable: !f.unreadablePromos, Campaigns: campaigns, PromoCoinsLimit: 2000, PassedStatics: statics,
-		TableContrast: contrast, ContrastMinimum: tablecontrast.Thresholds{Median: 7, P90: 4.5}, Bundles: bundles}
+		TableContrast: contrast, ContrastMinimum: tablecontrast.Thresholds{Median: 7, P90: 4.5}, Bundles: bundles, StoreStatus: f.storeStatus}
 }
 
 func checkOf(t *testing.T, result contentgate.Result, id string) contentgate.Check {
@@ -247,6 +260,9 @@ func TestACompleteCatalogueFailsNoCheckAndLeavesOnlyTheUncheckableRules(t *testi
 		if check := checkOf(t, result, id); check.Result != contentgate.ResultUnchecked || len(check.Unchecked) == 0 {
 			t.Fatalf("%s should stay unchecked: %v", id, check)
 		}
+	}
+	if slices.ContainsFunc(checkOf(t, result, "CG-10").Unchecked, func(gap contentgate.Gap) bool { return gap.Rule == "PS-4" }) {
+		t.Fatalf("PS-4 is checked: %v", checkOf(t, result, "CG-10").Unchecked)
 	}
 	if result.Verdict != contentgate.VerdictRed {
 		t.Fatalf("an unchecked rule never gives green: %s", result.Verdict)
@@ -327,6 +343,16 @@ func TestEachCheckFailsOnOneMissingCondition(t *testing.T) {
 		{"CG-10 season without a Turkish name", func(f *fixture) {
 			f.withoutName[gamestrings.Turkish] = []string{"pass.season_1.name"}
 		}, "CG-10", "PS-5", "missing in tr"},
+		{"CG-10 season without products", func(f *fixture) { f.passConfig.Seasons[0].Products = pass.Products{} }, "CG-10", "PS-4", "products must name"},
+		{"CG-10 product not approved in the App Store", func(f *fixture) {
+			f.storeStatus["pass_premium_plus"][storesync.AppStore] = storesync.ProductStatus{Status: storesync.StatusInactive, Detail: "store state READY_TO_SUBMIT"}
+		}, "CG-10", "PS-4", `app_store storeStatus "inactive" store state READY_TO_SUBMIT`},
+		{"CG-10 product status not read", func(f *fixture) { delete(f.storeStatus, "pass_premium") }, "CG-10", "PS-4", `google_play storeStatus ""`},
+		{"CG-10 product no pass offer sells", func(f *fixture) {
+			f.passConfig.Seasons[0].Products.PremiumPlus = "pass_premium_plus_s1"
+			f.storeStatus["pass_premium_plus_s1"] = f.storeStatus["pass_premium_plus"]
+		}, "CG-10", "PS-4", "no pass offer"},
+		{"CG-10 without a published shop", func(f *fixture) { f.unpublished = []string{shop.Domain} }, "CG-10", "PS-4", "not published"},
 		{"CG-11 without a ranked season at launch", func(f *fixture) { f.seasons = nil }, "CG-11", "CG-11", "no ranked season"},
 		{"CG-11 season closed", func(f *fixture) {
 			closed := launch
@@ -424,6 +450,8 @@ func TestEveryItemSourceResolvesToItsRecord(t *testing.T) {
 			f := complete()
 			if c.shop {
 				f.shopRaw = shopExample
+			} else {
+				f.shopRaw = nil
 			}
 			f.items = append(f.items, item("frame.probe", "rare", false, c.source))
 			check := checkOf(t, contentgate.Run(f.inputs(t)), "CG-8")

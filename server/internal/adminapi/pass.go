@@ -60,6 +60,9 @@ func (h *Handler) passDomain(rollback, noted bool) configDomain {
 			if unnamed := next.Unnamed(); len(unnamed) > 0 {
 				return nil, fmt.Errorf("%w: no nameKey for %s", pass.ErrInvalidConfig, strings.Join(unnamed, ", "))
 			}
+			if unbound := next.Unbound(); len(unbound) > 0 {
+				return nil, fmt.Errorf("%w: no premium and premium plus products for %s", pass.ErrInvalidConfig, strings.Join(unbound, ", "))
+			}
 			return kept, h.keysApprovedInEnglish(ctx, tx, pass.ErrInvalidConfig, next.NameKeys())
 		},
 		accept: func(_, after []byte) error {

@@ -406,3 +406,57 @@ func TestHistoryListsOnlyTheAccountsPurchasesNewestFirst(t *testing.T) {
 		t.Fatalf("history of an account without purchases %v, %v", none, err)
 	}
 }
+
+func (f *fixture) price(t *testing.T, token string) purchase.Price {
+	t.Helper()
+	var micros *int64
+	var currency *string
+	if err := f.pool.QueryRow(context.Background(), `select price_micros, currency from purchases where platform = 'google' and transaction_id = $1`, token).Scan(&micros, &currency); err != nil {
+		t.Fatal(err)
+	}
+	if micros == nil || currency == nil {
+		return purchase.Price{}
+	}
+	return purchase.Price{Micros: *micros, Currency: *currency}
+}
+
+func (f *fixture) pricedReceipt(token, product, account string, state purchase.State, price purchase.Price) {
+	f.receipt(token, product, account, state)
+	receipt := f.google.receipts[token]
+	receipt.Price = price
+	f.google.receipts[token] = receipt
+}
+
+func TestTheReceiptPriceIsKeptOnThePurchase(t *testing.T) {
+	f := newFixture(t, purchase.DefaultConfig())
+	ctx := context.Background()
+	ayla := f.account(t)
+	euros := purchase.Price{Micros: 1990000, Currency: "EUR"}
+	f.pricedReceipt("tok-1", "crystals_tier1", ayla, purchase.StatePurchased, euros)
+	if _, err := f.store.Complete(ctx, ayla, "offer.crystals_tier1", purchase.PlatformGoogle, "tok-1", now); err != nil {
+		t.Fatal(err)
+	}
+	if price := f.price(t, "tok-1"); price != euros {
+		t.Fatalf("stored price %+v", price)
+	}
+	f.receipt("tok-2", "crystals_tier1", ayla, purchase.StatePurchased)
+	if _, err := f.store.Complete(ctx, ayla, "offer.crystals_tier1", purchase.PlatformGoogle, "tok-2", now); err != nil {
+		t.Fatal(err)
+	}
+	if price := f.price(t, "tok-2"); price != (purchase.Price{}) {
+		t.Fatalf("receipt without a price stored %+v", price)
+	}
+	f.receipt("tok-p", "crystals_tier1", ayla, purchase.StatePending)
+	if _, err := f.store.Complete(ctx, ayla, "offer.crystals_tier1", purchase.PlatformGoogle, "tok-p", now); err != nil {
+		t.Fatal(err)
+	}
+	lira := purchase.Price{Micros: 59990000, Currency: "TRY"}
+	f.pricedReceipt("tok-p", "crystals_tier1", ayla, purchase.StatePurchased, lira)
+	notice := purchase.Notice{ID: "m-1", Kind: purchase.KindPurchased, TransactionID: "tok-p", ProductID: "crystals_tier1"}
+	if handled, err := f.store.Notice(ctx, purchase.PlatformGoogle, notice, now); err != nil || !handled {
+		t.Fatalf("purchased notice %v %v", handled, err)
+	}
+	if price := f.price(t, "tok-p"); price != lira {
+		t.Fatalf("price of the settled pending purchase %+v", price)
+	}
+}

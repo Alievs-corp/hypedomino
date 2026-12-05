@@ -20,6 +20,10 @@
       "id": "season_1",
       "start": "2026-12-01T00:00:00Z",
       "end": "2027-03-01T00:00:00Z",
+      "products": {
+        "premium": "pass_premium",
+        "premiumPlus": "pass_premium_plus"
+      },
       "curve": {
         "levels": 100,
         "xpBase": 300,

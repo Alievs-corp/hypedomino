@@ -17,10 +17,12 @@ import (
 	"github.com/Alievs-corp/hypedomino/server/internal/cosmetics"
 	"github.com/Alievs-corp/hypedomino/server/internal/gamestrings"
 	"github.com/Alievs-corp/hypedomino/server/internal/liveops"
+	"github.com/Alievs-corp/hypedomino/server/internal/pass"
 	"github.com/Alievs-corp/hypedomino/server/internal/promo"
 	"github.com/Alievs-corp/hypedomino/server/internal/rating"
 	"github.com/Alievs-corp/hypedomino/server/internal/rbac"
 	"github.com/Alievs-corp/hypedomino/server/internal/snapshot"
+	"github.com/Alievs-corp/hypedomino/server/internal/storesync"
 	"github.com/Alievs-corp/hypedomino/server/internal/tablecontrast"
 )
 
@@ -144,16 +146,29 @@ func (h *Handler) gateReport(ctx context.Context, tx pgx.Tx, p principal, launch
 	if err != nil {
 		return gateReport{}, err
 	}
+	storeStatus := h.passStoreStatus(ctx, snapshots[pass.Domain], launchAt)
 	if manifest, err := publishedManifest(snapshots[cosmetics.Domain]); err == nil {
 		versions.ManifestVersion = manifest.ManifestVersion
 	}
 	result := contentgate.Run(contentgate.Inputs{
 		LaunchAt: launchAt, Now: now, Snapshots: snapshots, Shop: h.config.Shop, Thresholds: thresholds, RankedSeasons: seasons,
 		Templates: templates, TemplatesReadable: readable, Campaigns: campaigns, PromoCoinsLimit: h.config.Promo.CoinsApprovalThreshold,
-		PassedStatics: statics, TableContrast: contrast, ContrastMinimum: contrastMinimum, Bundles: bundles,
+		PassedStatics: statics, TableContrast: contrast, ContrastMinimum: contrastMinimum, Bundles: bundles, StoreStatus: storeStatus,
 	})
 	return gateReport{ID: uuid.NewString(), Environment: h.config.Environment, LaunchAt: launchAt, RanAt: now, Runner: p.account.ID,
 		Versions: versions, Thresholds: thresholds, ContrastMinimum: contrastMinimum, Result: result}, nil
+}
+
+func (h *Handler) passStoreStatus(ctx context.Context, raw []byte, launchAt time.Time) map[string]map[string]storesync.ProductStatus {
+	config, err := pass.Parse(raw)
+	if err != nil {
+		return nil
+	}
+	season, ok := config.Active(launchAt)
+	if !ok || !season.Products.Bound() {
+		return nil
+	}
+	return h.config.Stores.ProductStatus(ctx, season.Products.List())
 }
 
 func gateSnapshots(ctx context.Context, tx pgx.Tx) (gateVersions, map[string][]byte, error) {
