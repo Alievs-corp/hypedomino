@@ -175,10 +175,10 @@ namespace HypeDomino.Tests.EditMode
             versions.Read(Hello(HelloStatus.Accepted, Announced("2026-12-01", "2026-10-01")));
 
             Assert.IsTrue(privacy.SetAnalytics(true, _ => { }));
-            Assert.AreEqual("{\"analytics\":true,\"diagnostics\":false,\"policyVersion\":\"2026-12-01\",\"appVersion\":\"0.4.2\",\"source\":\"first_launch\"}", Last.Body);
+            Assert.AreEqual("{\"analytics\":true,\"diagnostics\":false,\"policyVersion\":\"2026-12-01\",\"appVersion\":\"0.4.2\"}", Last.Body);
             Last.Done(new HttpReply(200, "{\"analytics\":true,\"diagnostics\":false}"));
             Assert.IsTrue(push.SetPromotional(true, _ => { }));
-            Assert.AreEqual("{\"gameplay\":true,\"promotional\":true,\"policyVersion\":\"2026-12-01\",\"appVersion\":\"0.4.2\",\"source\":\"first_launch\"}", Last.Body);
+            Assert.AreEqual("{\"gameplay\":true,\"promotional\":true,\"policyVersion\":\"2026-12-01\",\"appVersion\":\"0.4.2\"}", Last.Body);
         }
     }
 }
