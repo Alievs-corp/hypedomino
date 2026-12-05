@@ -12,6 +12,7 @@ import {
   droppedSeasons,
   newSeason,
   passTextKeys,
+  productsFrozen,
   rankedWindow,
   removeSeason,
   replaceSeason,
@@ -22,6 +23,7 @@ import {
   trackTotal,
   withCurve,
   withLevel,
+  withProducts,
   xpTable,
   type Curve,
   type MatchXp,
@@ -324,6 +326,7 @@ function SeasonFields({ config, season, published, state, onChange, onRemove }: 
         <input value={season.nameKey ?? ""} onChange={(event) => onChange({ ...season, nameKey: event.target.value })} className={`${fieldClass} self-start font-mono`} />
         <span className="text-text-muted">{t("pass.name_key_hint")}</span>
       </label>
+      <ProductFields season={season} disabled={productsFrozen(published, state)} onChange={onChange} />
       <div className="flex flex-wrap items-end gap-3">
         <label className={labelClass}>
           {t("pass.start")}
@@ -374,6 +377,27 @@ function SeasonFields({ config, season, published, state, onChange, onRemove }: 
       <Levels config={config} season={season} published={published} frozen={frozen} itemsFrozen={state === "ended"} onChange={onChange} />
       <Issues keys={seasonIssues(config, season)} />
     </section>
+  );
+}
+
+function ProductFields({ season, disabled, onChange }: { season: Season; disabled: boolean; onChange: (season: Season) => void }) {
+  const t = useTranslator();
+  const products = season.products ?? { premium: "", premiumPlus: "" };
+  return (
+    <fieldset className="flex flex-col gap-3 rounded-md border border-surface p-3">
+      <legend className="text-sm text-text-secondary">{t("pass.products")}</legend>
+      <div className="flex flex-wrap items-end gap-3">
+        <label className={labelClass}>
+          {t("pass.product_premium")}
+          <input value={products.premium} disabled={disabled} onChange={(event) => onChange(withProducts(season, { ...products, premium: event.target.value }))} className={`${fieldClass} font-mono`} />
+        </label>
+        <label className={labelClass}>
+          {t("pass.product_premium_plus")}
+          <input value={products.premiumPlus} disabled={disabled} onChange={(event) => onChange(withProducts(season, { ...products, premiumPlus: event.target.value }))} className={`${fieldClass} font-mono`} />
+        </label>
+      </div>
+      <p className="text-sm text-text-muted">{t("pass.products_hint")}</p>
+    </fieldset>
   );
 }
 

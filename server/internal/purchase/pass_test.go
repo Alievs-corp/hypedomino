@@ -22,11 +22,16 @@ import (
 
 func withPass(t *testing.T, f *fixture) *pass.Store {
 	t.Helper()
+	return withPassSelling(t, f, pass.Products{Premium: "pass_premium", PremiumPlus: "pass_premium_plus"})
+}
+
+func withPassSelling(t *testing.T, f *fixture, products pass.Products) *pass.Store {
+	t.Helper()
 	watcher := pass.NewWatcher(f.pool, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	passes := pass.NewStore(f.pool, watcher)
 	passes.SetRewards(f.engine)
 	passes.SetWallet(f.wallet)
-	season := pass.Season{ID: "season_1", Start: now.Add(-24 * time.Hour), End: now.Add(60 * 24 * time.Hour), Curve: pass.Curve{Levels: 30, XpBase: 100, XpStep: 1, XpMax: 100}, Free: map[int]reward.Bundle{}, Premium: map[int]reward.Bundle{}}
+	season := pass.Season{ID: "season_1", Start: now.Add(-24 * time.Hour), End: now.Add(60 * 24 * time.Hour), Curve: pass.Curve{Levels: 30, XpBase: 100, XpStep: 1, XpMax: 100}, Free: map[int]reward.Bundle{}, Premium: map[int]reward.Bundle{}, Products: products}
 	for level := 1; level <= 30; level++ {
 		if level%2 == 1 {
 			season.Free[level] = reward.Bundle{ID: "bundle.test_free", Revision: level, Coins: 20}
@@ -122,4 +127,21 @@ func balances(t *testing.T, f *fixture, account string) (int64, int64) {
 		t.Fatal(err)
 	}
 	return coins, crystals
+}
+
+func TestAPassProductNoSeasonSellsIsNeitherOfferedNorGranted(t *testing.T) {
+	f := newFixture(t, purchase.Config{RefundsBeforePurchaseBlock: 2, RefundWindowDays: 30})
+	passes := withPassSelling(t, f, pass.Products{Premium: "pass_premium_s1", PremiumPlus: "pass_premium_plus_s1"})
+	ctx := context.Background()
+	ayla := f.account(t)
+	if _, err := f.shop.Begin(ctx, ayla, "offer.pass_premium", now); !errors.Is(err, shop.ErrNotEligible) {
+		t.Fatalf("checkout of a product no season sells: %v", err)
+	}
+	f.receipt("tok-unbound", "pass_premium", ayla, purchase.StatePurchased)
+	if _, err := f.store.Complete(ctx, ayla, "offer.pass_premium", purchase.PlatformGoogle, "tok-unbound", now); !errors.Is(err, purchase.ErrNoPassSeason) {
+		t.Fatalf("complete of a product no season sells: %v", err)
+	}
+	if state, err := passes.Premium(ctx, ayla, now); err != nil || state.Premium {
+		t.Fatalf("premium state %+v, %v", state, err)
+	}
 }

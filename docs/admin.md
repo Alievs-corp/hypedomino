@@ -285,11 +285,11 @@ A/B variants (owner decision O-14): a variant may change only the offer's `nameK
 
 | Field | Rule |
 |---|---|
-| `productId` | `crystals_tier1` to `crystals_tier5`, `pass_premium`, `pass_premium_plus`, `offer_starter` (`docs/economy.md` section 7). Created in both store consoles first. Sold by one offer only: the admin API (400 `invalid`) and `cmd/config-publish` refuse a catalog in which two offers carry the same `productId`, and the reason names both offers and the product. Offers are never removed from a published catalog, so a product stays with its offer; a new offer for the same store item needs a new product id in both consoles |
+| `productId` | `crystals_tier1` to `crystals_tier5`, `pass_premium`, `pass_premium_plus`, `offer_starter` (`docs/economy.md` section 7). Later pass seasons add their own pass product pair (5.7). Created in both store consoles first. Sold by one offer only: the admin API (400 `invalid`) and `cmd/config-publish` refuse a catalog in which two offers carry the same `productId`, and the reason names both offers and the product. Offers are never removed from a published catalog, so a product stays with its offer; a new offer for the same store item needs a new product id in both consoles |
 | `crystals` | For crystal packs, entry of `CrystalPackCrystals` |
 | `usdReference` | The store base price point, held as `referenceUsd` in `store_prices` (below); the price itself is set only in the store consoles |
 | `offer` | The one offer that sells it |
-| `storeStatus` | Server: product found and active in each store |
+| `storeStatus` | Server: product found and active in each store, read live from the store APIs with the credentials of the store push below: Google Play `inappproducts.get`, active when `status` is `active`; App Store Connect `inAppPurchasesV2` of the app filtered by product id, active when `state` is `APPROVED`. Each store answers `active`, `inactive` (with the store state), `not_in_store`, `error` or `not_configured` (no credentials). Read for the products of the launch pass season by the content gate (PS-4, `docs/launch-content-gate.md`) |
 
 Store prices (`/store-prices`, the `store_prices` domain, `docs/economy.md` 7.4) are edited under the store products permissions:
 
@@ -314,7 +314,7 @@ Rules: `docs/pass-missions-medals.md` section 2.
 | `levels`, `curve` | Server: `PassLevels`, `PassXpBase`, `PassXpStep`, `PassXpMax` of the published config when the season is created |
 | `xpTable` | Server: XP to next level and XP total per level from the curve (`docs/pass-missions-medals.md` 2.2) |
 | `freeTrack`, `premiumTrack` | Per level 1 to `levels`: a bundle id; a free level may be empty, a premium level may not. Track bundles carry `coins` and `cosmetics` only, never `medals`, `passXp` or a `mythic` item; each cosmetic lists the source `pass.<seasonId>.<track>.level_<n>` |
-| `products` | `pass_premium`, `pass_premium_plus` bound to the season (`docs/economy.md` 7.2) |
+| `products` | `premium` and `premiumPlus`: the store product ids that sell this season's premium track and premium track plus levels, `pass_premium` and `pass_premium_plus` for season 1 (`docs/economy.md` 7.2). A purchase is bound to the season by its product. Product ids are lowercase letters, digits and underscores, the two differ, and no product is listed by two seasons. Required: a publish or rollback is refused (400 `invalid`, with the seasons) while a season lacks either. Once the season has started, products that are set never change (`pass: running season changed`); a started season without them may still get them |
 | `budget` | Server: free track coins against `PassFreeTrackCoins`, premium track crystals against `PassPremiumTrackCrystals` |
 
 Lifecycle: create or clone a past season (#140), publish before its start. While it runs, `levels`, `curve` and the level-to-bundle tables are frozen; the only track change is replacing a `disabled` cosmetic with a `live` item of the same type and rarity, with an audited reason. The admin API accepts it when the rest of the level's bundle is unchanged and its revision goes up by one, and answers `reason_required` without a reason; `cmd/config-publish` accepts no replacement. XP source values (`docs/pass-missions-medals.md` 2.3) are config keys (5.14) and may change at any time.

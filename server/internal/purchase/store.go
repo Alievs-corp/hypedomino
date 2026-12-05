@@ -13,6 +13,7 @@ import (
 
 	"github.com/Alievs-corp/hypedomino/server/internal/analytics"
 	"github.com/Alievs-corp/hypedomino/server/internal/cosmetics"
+	"github.com/Alievs-corp/hypedomino/server/internal/pass"
 	"github.com/Alievs-corp/hypedomino/server/internal/reward"
 	"github.com/Alievs-corp/hypedomino/server/internal/risk"
 	"github.com/Alievs-corp/hypedomino/server/internal/shop"
@@ -467,7 +468,7 @@ func (s *Store) evidence(ctx context.Context, account string, receipt Receipt, n
 }
 
 type Pass interface {
-	ActiveSeason(at time.Time) (string, bool)
+	SeasonSelling(product string) (pass.Season, bool)
 	UnlockPremiumIn(ctx context.Context, tx pgx.Tx, account, season, ref string, now time.Time) (int, error)
 	AddPremiumPlusIn(ctx context.Context, tx pgx.Tx, account, season, key string, now time.Time) (int64, error)
 	RevokePremiumIn(ctx context.Context, tx pgx.Tx, account, season, ref, revokeKey string, now time.Time) error
@@ -495,18 +496,18 @@ func (s *Store) grantGoods(ctx context.Context, tx pgx.Tx, r record, version int
 }
 
 func (s *Store) grantPass(ctx context.Context, tx pgx.Tx, r record, offer shop.Offer, now time.Time) error {
-	season, ok := s.pass.ActiveSeason(r.PurchasedAt)
+	season, ok := s.pass.SeasonSelling(r.Product)
 	if !ok {
 		return ErrNoPassSeason
 	}
 	key := purchaseKey(r)
-	if _, err := s.pass.UnlockPremiumIn(ctx, tx, r.Account, season, key, now); err != nil {
+	if _, err := s.pass.UnlockPremiumIn(ctx, tx, r.Account, season.ID, key, now); err != nil {
 		return err
 	}
-	if offer.ProductID != shop.ProductPassPremiumPlus {
+	if !season.Products.Plus(r.Product) {
 		return nil
 	}
-	crystals, err := s.pass.AddPremiumPlusIn(ctx, tx, r.Account, season, key, now)
+	crystals, err := s.pass.AddPremiumPlusIn(ctx, tx, r.Account, season.ID, key, now)
 	if err != nil || crystals == 0 {
 		return err
 	}
@@ -528,14 +529,14 @@ func (s *Store) revokePass(ctx context.Context, tx pgx.Tx, r record, revokeKey s
 	if !ok || offer.Kind != shop.KindPass {
 		return nil
 	}
-	season, ok := s.pass.ActiveSeason(r.PurchasedAt)
+	season, ok := s.pass.SeasonSelling(r.Product)
 	if !ok {
 		return nil
 	}
-	if err := s.pass.RevokePremiumIn(ctx, tx, r.Account, season, purchaseKey(r), revokeKey, now); err != nil {
+	if err := s.pass.RevokePremiumIn(ctx, tx, r.Account, season.ID, purchaseKey(r), revokeKey, now); err != nil {
 		return err
 	}
-	if offer.ProductID != shop.ProductPassPremiumPlus {
+	if !season.Products.Plus(r.Product) {
 		return nil
 	}
 	_, err := s.engine.RevokeIn(ctx, tx, r.Account, purchaseKey(r)+":levels", wallet.RefundRevoke, revokeKey+":levels", now)

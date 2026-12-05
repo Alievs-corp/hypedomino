@@ -16,6 +16,14 @@ import (
 type fakeStore struct {
 	pushed map[string]bool
 	writes int
+	active map[string]bool
+}
+
+func (f *fakeStore) Status(_ context.Context, product string) storesync.ProductStatus {
+	if f.active[product] {
+		return storesync.ProductStatus{Status: storesync.StatusActive}
+	}
+	return storesync.ProductStatus{Status: storesync.StatusNotInStore}
 }
 
 func (f *fakeStore) Sync(_ context.Context, targets []storeprice.Target, write bool) []storesync.Row {

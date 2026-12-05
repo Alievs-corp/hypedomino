@@ -202,9 +202,11 @@ func (s *Store) status(offer Offer, st standing, now time.Time) (status, error) 
 		out.refusal = ErrUnsupported
 	case offer.Kind == KindPass && st.noSeason:
 		out.refusal = ErrNotEligible
+	case offer.Kind == KindPass && !st.premium.Products.Sells(offer.ProductID):
+		out.refusal = ErrNotEligible
 	case offer.Kind == KindPass && st.premium.Premium:
 		out.refusal = ErrOwned
-	case offer.Kind == KindPass && offer.ProductID == ProductPassPremiumPlus && st.premium.Level > st.premium.Levels-st.premium.PlusLevels:
+	case offer.Kind == KindPass && st.premium.Products.Plus(offer.ProductID) && st.premium.Level > st.premium.Levels-st.premium.PlusLevels:
 		out.refusal = ErrNotEligible
 	case offer.ProductID != "" && st.blocked:
 		out.refusal = ErrBlocked
