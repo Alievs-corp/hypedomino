@@ -23,19 +23,21 @@ namespace HypeDomino.Game.FriendLobby
         readonly FriendListLoader loader;
         readonly Action<FriendListLoadOutcome> onLoaded;
         readonly List<string> invited = new(FriendRoom.Capacity);
+        readonly string inviteDomain;
         Action<FriendListLoadOutcome> done;
 
-        public InvitePanel(FriendRoom room, LobbyCommands commands, ApiClient api)
+        public InvitePanel(FriendRoom room, LobbyCommands commands, ApiClient api, string inviteDomain = "")
         {
             this.room = room ?? throw new ArgumentNullException(nameof(room));
             this.commands = commands ?? throw new ArgumentNullException(nameof(commands));
             loader = new FriendListLoader(api);
+            this.inviteDomain = inviteDomain ?? string.Empty;
             onLoaded = Loaded;
         }
 
         public IReadOnlyList<Friend> Friends => loader.Friends;
         public string Code => room.Code;
-        public string Link => room.InRoom ? RoomLink.Of(room.Code) : string.Empty;
+        public string Link => room.InRoom ? RoomLink.Of(inviteDomain, room.Code) : string.Empty;
         public bool Loading => loader.Busy;
 
         public event Action Changed;

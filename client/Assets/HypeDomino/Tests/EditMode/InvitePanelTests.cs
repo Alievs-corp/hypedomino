@@ -5,6 +5,7 @@ using HypeDomino.Game.Friends;
 using HypeDomino.Net;
 using HypeDomino.Net.Api;
 using HypeDomino.Net.Auth;
+using HypeDomino.UI.Localization;
 using Hypedomino.V1;
 using NUnit.Framework;
 
@@ -322,14 +323,39 @@ namespace HypeDomino.Tests.EditMode
         }
 
         [Test]
-        public void TheLinkIsTheRoomLinkOnlyInARoom()
+        public void WithoutAnInviteDomainThereIsNoLinkOnlyTheCode()
         {
             Assert.AreEqual(string.Empty, panel.Link);
 
             EnterRoom();
 
-            Assert.AreEqual("hypedomino://room/" + Code, panel.Link);
+            Assert.AreEqual(string.Empty, panel.Link);
             Assert.AreEqual(Code, panel.Code);
+        }
+
+        [Test]
+        public void WithAnInviteDomainTheLinkIsTheHttpsRoomLinkOnlyInARoom()
+        {
+            panel = new InvitePanel(room, new LobbyCommands(), client, "play.example.com");
+            Assert.AreEqual(string.Empty, panel.Link);
+
+            EnterRoom();
+
+            Assert.AreEqual("https://play.example.com/r/" + Code, panel.Link);
+            Assert.AreEqual(Code, panel.Code);
+        }
+
+        [Test]
+        public void TheShareTextCarriesTheLinkWhenThereIsOneAndOtherwiseOnlyTheCode()
+        {
+            var strings = new GameStrings(BuiltinStrings.Load(), LanguageChoice.Load("en", () => System.Array.Empty<string>()), true);
+            var args = new Dictionary<string, object> { [InvitePanelView.LinkArgument] = "https://play.example.com/r/" + Code, [InvitePanelView.CodeArgument] = Code };
+
+            Assert.AreEqual(InvitePanelView.ShareKey, InvitePanelView.ShareKeyFor("https://play.example.com/r/" + Code));
+            Assert.AreEqual(InvitePanelView.ShareCodeKey, InvitePanelView.ShareKeyFor(string.Empty));
+            Assert.AreEqual("Join my HypeDomino room: https://play.example.com/r/" + Code + " (room code " + Code + ")", strings.Text(InvitePanelView.ShareKey, args));
+            args[InvitePanelView.LinkArgument] = string.Empty;
+            Assert.AreEqual("Join my HypeDomino room with the room code " + Code, strings.Text(InvitePanelView.ShareCodeKey, args));
         }
 
         [Test]

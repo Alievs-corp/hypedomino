@@ -13,6 +13,7 @@ namespace HypeDomino.Game.FriendLobby
     public sealed class InvitePanelView : MonoBehaviour, IRowBinder
     {
         public const string ShareKey = "lobby.invite.share";
+        public const string ShareCodeKey = "lobby.invite.share_code";
         public const string LinkArgument = "link";
         public const string CodeArgument = "code";
 
@@ -65,10 +66,13 @@ namespace HypeDomino.Game.FriendLobby
 
         public string ShareText()
         {
-            shareArgs[LinkArgument] = link.Invites.Link;
+            var roomLinkText = link.Invites.Link;
+            shareArgs[LinkArgument] = roomLinkText;
             shareArgs[CodeArgument] = link.Invites.Code;
-            return strings.Text(ShareKey, shareArgs);
+            return strings.Text(ShareKeyFor(roomLinkText), shareArgs);
         }
+
+        public static string ShareKeyFor(string roomLink) => string.IsNullOrEmpty(roomLink) ? ShareCodeKey : ShareKey;
 
         void IRowBinder.Bind(RectTransform row, int index)
         {
@@ -108,6 +112,7 @@ namespace HypeDomino.Game.FriendLobby
             if (!panel.activeSelf) return;
             code.text = link.Invites.Code;
             roomLink.text = link.Invites.Link;
+            roomLink.gameObject.SetActive(roomLink.text.Length > 0);
             friends.Show(link.Invites.Friends.Count, this);
         }
     }
