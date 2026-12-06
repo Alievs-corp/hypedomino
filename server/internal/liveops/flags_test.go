@@ -27,7 +27,7 @@ func testFlags() []Flag {
 	}
 }
 
-func TestTheShippedFlagsAreTheSixKillSwitchesAndConsistent(t *testing.T) {
+func TestTheShippedFlagsAreTheSevenKillSwitchesAndConsistent(t *testing.T) {
 	var names []string
 	for _, flag := range Flags() {
 		names = append(names, flag.Name)
@@ -35,7 +35,7 @@ func TestTheShippedFlagsAreTheSixKillSwitchesAndConsistent(t *testing.T) {
 			t.Errorf("flag %s is %+v, every kill switch is boolean with default true (owner decision 2026-11-29)", flag.Name, flag)
 		}
 	}
-	if want := []string{"shop.enabled", "ranked.enabled", "friend_rooms.enabled", "promo_codes.enabled", "pass.enabled", "tutorial.enabled"}; !slices.Equal(names, want) {
+	if want := []string{"shop.enabled", "ranked.enabled", "friend_rooms.enabled", "promo_codes.enabled", "pass.enabled", "tutorial.enabled", "training.enabled"}; !slices.Equal(names, want) {
 		t.Fatalf("flags %v, want %v", names, want)
 	}
 	for _, catalog := range [][]Flag{Flags(), testFlags()} {
@@ -107,7 +107,7 @@ func TestTheShippedCatalogTakesTheKillSwitchesOnly(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := &pb.FeatureFlagSet{Flags: []*pb.FeatureFlag{{Key: FlagShop, Enabled: false}, {Key: FlagRanked, Enabled: true}, {Key: FlagFriendRooms, Enabled: true}, {Key: FlagPromoCodes, Enabled: true}, {Key: FlagPass, Enabled: true}, {Key: FlagTutorial, Enabled: false}}}
+	want := &pb.FeatureFlagSet{Flags: []*pb.FeatureFlag{{Key: FlagShop, Enabled: false}, {Key: FlagRanked, Enabled: true}, {Key: FlagFriendRooms, Enabled: true}, {Key: FlagPromoCodes, Enabled: true}, {Key: FlagPass, Enabled: true}, {Key: FlagTutorial, Enabled: false}, {Key: FlagTraining, Enabled: true}}}
 	if got := config.FeatureFlags(pb.Platform_PLATFORM_IOS, "1.0.0"); !proto.Equal(got, want) {
 		t.Errorf("ios hello flags %v, want %v", got, want)
 	}

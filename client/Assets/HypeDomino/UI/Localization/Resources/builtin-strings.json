@@ -275,6 +275,8 @@
     { "key": "ui.plain.privacy.policy", "en": "Privacy policy", "az": "Məxfilik siyasəti" },
     { "key": "ui.plain.privacy.terms", "en": "Terms of use", "az": "İstifadə şərtləri" },
     { "key": "ui.plain.privacy.continue", "en": "Continue", "az": "Davam et" },
+    { "key": "ui.plain.privacy.choices", "en": "Choose what you allow. Each one stays off until you turn it on, and you can change it any time in Settings.", "az": "İcazə verdiklərini seç. Hər biri sən açana qədər bağlı qalır və onu Ayarlarda istənilən vaxt dəyişə bilərsən." },
+    { "key": "ui.plain.privacy.updated", "en": "We updated the wording of our privacy policy. What we collect and why has not changed, and your choices stay as they are.", "az": "Məxfilik siyasətimizin mətnini yenilədik. Nəyi və niyə topladığımız dəyişməyib, seçimlərin olduğu kimi qalır." },
     { "key": "ui.plain.nav.pass", "en": "Hype Pass", "az": "Hype Pass" },
     { "key": "ui.plain.nav.promo", "en": "Promo code", "az": "Promo kod" },
     { "key": "ui.plain.nav.shop", "en": "Shop", "az": "Mağaza" },

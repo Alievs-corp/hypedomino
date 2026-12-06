@@ -35,18 +35,19 @@ namespace Hypedomino.V1 {
             "KA4yEy5oeXBlZG9taW5vLnYxLk1vZGVSBG1vZGUSLQoFbGV2ZWwYAyABKA4y",
             "Fy5oeXBlZG9taW5vLnYxLkJvdExldmVsUgVsZXZlbCpjCghCb3RMZXZlbBIZ",
             "ChVCT1RfTEVWRUxfVU5TUEVDSUZJRUQQABISCg5CT1RfTEVWRUxfRUFTWRAB",
-            "EhQKEEJPVF9MRVZFTF9NRURJVU0QAhISCg5CT1RfTEVWRUxfSEFSRBADKoEC",
+            "EhQKEEJPVF9MRVZFTF9NRURJVU0QAhISCg5CT1RfTEVWRUxfSEFSRBADKp4C",
             "Cg9UcmFpbmluZ1JlZnVzYWwSIAocVFJBSU5JTkdfUkVGVVNBTF9VTlNQRUNJ",
             "RklFRBAAEiAKHFRSQUlOSU5HX1JFRlVTQUxfVU5BVkFJTEFCTEUQARIdChlU",
             "UkFJTklOR19SRUZVU0FMX0lOX01BVENIEAISHQoZVFJBSU5JTkdfUkVGVVNB",
             "TF9JTl9MT0JCWRADEiEKHVRSQUlOSU5HX1JFRlVTQUxfSU5WQUxJRF9NT0RF",
             "EAQSIgoeVFJBSU5JTkdfUkVGVVNBTF9JTlZBTElEX0xFVkVMEAUSJQohVFJB",
-            "SU5JTkdfUkVGVVNBTF9JTlRFR1JJVFlfRkFJTEVEEAZCyAEKEWNvbS5oeXBl",
-            "ZG9taW5vLnYxQg1UcmFpbmluZ1Byb3RvUAFaT2dpdGh1Yi5jb20vQWxpZXZz",
-            "LWNvcnAvaHlwZWRvbWluby9zZXJ2ZXIvaW50ZXJuYWwvcGIvaHlwZWRvbWlu",
-            "by92MTtoeXBlZG9taW5vdjGiAgNIWFiqAg1IeXBlZG9taW5vLlYxygINSHlw",
-            "ZWRvbWlub1xWMeICGUh5cGVkb21pbm9cVjFcR1BCTWV0YWRhdGHqAg5IeXBl",
-            "ZG9taW5vOjpWMWIGcHJvdG8z"));
+            "SU5JTkdfUkVGVVNBTF9JTlRFR1JJVFlfRkFJTEVEEAYSGwoXVFJBSU5JTkdf",
+            "UkVGVVNBTF9DTE9TRUQQB0LIAQoRY29tLmh5cGVkb21pbm8udjFCDVRyYWlu",
+            "aW5nUHJvdG9QAVpPZ2l0aHViLmNvbS9BbGlldnMtY29ycC9oeXBlZG9taW5v",
+            "L3NlcnZlci9pbnRlcm5hbC9wYi9oeXBlZG9taW5vL3YxO2h5cGVkb21pbm92",
+            "MaICA0hYWKoCDUh5cGVkb21pbm8uVjHKAg1IeXBlZG9taW5vXFYx4gIZSHlw",
+            "ZWRvbWlub1xWMVxHUEJNZXRhZGF0YeoCDkh5cGVkb21pbm86OlYxYgZwcm90",
+            "bzM="));
       descriptor = pbr::FileDescriptor.FromGeneratedCode(descriptorData,
           new pbr::FileDescriptor[] { global::Hypedomino.V1.HelloReflection.Descriptor, global::Hypedomino.V1.MatchReflection.Descriptor, },
           new pbr::GeneratedClrTypeInfo(new[] {typeof(global::Hypedomino.V1.BotLevel), typeof(global::Hypedomino.V1.TrainingRefusal), }, null, new pbr::GeneratedClrTypeInfo[] {
@@ -73,6 +74,7 @@ namespace Hypedomino.V1 {
     [pbr::OriginalName("TRAINING_REFUSAL_INVALID_MODE")] InvalidMode = 4,
     [pbr::OriginalName("TRAINING_REFUSAL_INVALID_LEVEL")] InvalidLevel = 5,
     [pbr::OriginalName("TRAINING_REFUSAL_INTEGRITY_FAILED")] IntegrityFailed = 6,
+    [pbr::OriginalName("TRAINING_REFUSAL_CLOSED")] Closed = 7,
   }
 
   #endregion

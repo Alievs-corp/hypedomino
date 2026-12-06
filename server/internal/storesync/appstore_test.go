@@ -405,21 +405,28 @@ func TestAnAppStoreKeyMustBeAP256PrivateKey(t *testing.T) {
 	}
 }
 
-func TestAnAppStoreProductIsActiveOnlyWhenApproved(t *testing.T) {
+func TestAnAppStoreProductIsActiveWhenApprovedOrInReview(t *testing.T) {
 	store, apple := newFakeAppStore(t)
 	store.failures["GET /v1/apps/"+testApp+"/inAppPurchasesV2"] = []int{502, 502, 502, 502}
+	store.purchases["pass_premium_plus"], store.states["pass_premium_plus"] = "iap-3", "WAITING_FOR_REVIEW"
+	store.purchases["crystals_tier2"], store.states["crystals_tier2"] = "iap-4", "IN_REVIEW"
+	store.purchases["crystals_tier3"], store.states["crystals_tier3"] = "iap-5", "DEVELOPER_ACTION_NEEDED"
 	cases := []struct {
 		product string
-		status  string
+		want    ProductStatus
 	}{
-		{"crystals_tier1", StatusError},
-		{"crystals_tier1", StatusActive},
-		{"pass_premium", StatusInactive},
-		{"offer_starter", StatusNotInStore},
+		{"crystals_tier1", ProductStatus{Status: StatusError}},
+		{"crystals_tier1", ProductStatus{Status: StatusActive}},
+		{"pass_premium_plus", ProductStatus{Status: StatusActive}},
+		{"crystals_tier2", ProductStatus{Status: StatusActive}},
+		{"pass_premium", ProductStatus{Status: StatusInactive, Detail: "store state READY_TO_SUBMIT"}},
+		{"crystals_tier3", ProductStatus{Status: StatusInactive, Detail: "store state DEVELOPER_ACTION_NEEDED"}},
+		{"offer_starter", ProductStatus{Status: StatusNotInStore, Detail: "in-app purchase not found"}},
 	}
 	for _, c := range cases {
-		if got := apple.Status(context.Background(), c.product); got.Status != c.status {
-			t.Fatalf("%s: %+v, want %s", c.product, got, c.status)
+		got := apple.Status(context.Background(), c.product)
+		if got.Status != c.want.Status || c.want.Status != StatusError && got.Detail != c.want.Detail {
+			t.Fatalf("%s: %+v, want %+v", c.product, got, c.want)
 		}
 	}
 }

@@ -75,26 +75,27 @@ namespace Hypedomino.V1 {
             "EhIKBGZpbGwYBCABKAlSBGZpbGwSDgoCb24YBSABKAlSAm9uEhIKBHRleHQY",
             "BiABKAlSBHRleHQSEgoEcGlwcxgHIAEoDVIEcGlwcxIdCgpnbG93X2FscGhh",
             "GAggASgCUglnbG93QWxwaGESHQoKZ2xvd19zY2FsZRgJIAEoAlIJZ2xvd1Nj",
-            "YWxlEhIKBGZsb3cYCiABKAhSBGZsb3ciwwEKD1ByaXZhY3lWZXJzaW9ucxI0",
+            "YWxlEhIKBGZsb3cYCiABKAhSBGZsb3ciggIKD1ByaXZhY3lWZXJzaW9ucxI0",
             "ChZwcml2YWN5X3BvbGljeV92ZXJzaW9uGAEgASgJUhRwcml2YWN5UG9saWN5",
             "VmVyc2lvbhIjCg10ZXJtc192ZXJzaW9uGAIgASgJUgx0ZXJtc1ZlcnNpb24S",
             "LAoScHJpdmFjeV9wb2xpY3lfdXJsGAMgASgJUhBwcml2YWN5UG9saWN5VXJs",
-            "EicKEHRlcm1zX29mX3VzZV91cmwYBCABKAlSDXRlcm1zT2ZVc2VVcmwiQgoO",
-            "RmVhdHVyZUZsYWdTZXQSMAoFZmxhZ3MYASADKAsyGi5oeXBlZG9taW5vLnYx",
-            "LkZlYXR1cmVGbGFnUgVmbGFncyJTCgtGZWF0dXJlRmxhZxIQCgNrZXkYASAB",
-            "KAlSA2tleRIYCgdlbmFibGVkGAIgASgIUgdlbmFibGVkEhgKB3ZhcmlhbnQY",
-            "AyABKAlSB3ZhcmlhbnQiSQoNRmFsbGJhY2tDaGFpbhIaCghsYW5ndWFnZRgB",
-            "IAEoCVIIbGFuZ3VhZ2USHAoJbGFuZ3VhZ2VzGAIgAygJUglsYW5ndWFnZXMq",
-            "TAoIUGxhdGZvcm0SGAoUUExBVEZPUk1fVU5TUEVDSUZJRUQQABIUChBQTEFU",
-            "Rk9STV9BTkRST0lEEAESEAoMUExBVEZPUk1fSU9TEAIqhgEKC0hlbGxvU3Rh",
-            "dHVzEhwKGEhFTExPX1NUQVRVU19VTlNQRUNJRklFRBAAEhkKFUhFTExPX1NU",
-            "QVRVU19BQ0NFUFRFRBABEiAKHEhFTExPX1NUQVRVU19VUERBVEVfUkVRVUlS",
-            "RUQQAhIcChhIRUxMT19TVEFUVVNfTUFJTlRFTkFOQ0UQA0LFAQoRY29tLmh5",
-            "cGVkb21pbm8udjFCCkhlbGxvUHJvdG9QAVpPZ2l0aHViLmNvbS9BbGlldnMt",
-            "Y29ycC9oeXBlZG9taW5vL3NlcnZlci9pbnRlcm5hbC9wYi9oeXBlZG9taW5v",
-            "L3YxO2h5cGVkb21pbm92MaICA0hYWKoCDUh5cGVkb21pbm8uVjHKAg1IeXBl",
-            "ZG9taW5vXFYx4gIZSHlwZWRvbWlub1xWMVxHUEJNZXRhZGF0YeoCDkh5cGVk",
-            "b21pbm86OlYxYgZwcm90bzM="));
+            "EicKEHRlcm1zX29mX3VzZV91cmwYBCABKAlSDXRlcm1zT2ZVc2VVcmwSPQob",
+            "cHJpdmFjeV9wb2xpY3lfZWRpdG9yaWFsX29mGAUgAygJUhhwcml2YWN5UG9s",
+            "aWN5RWRpdG9yaWFsT2YiQgoORmVhdHVyZUZsYWdTZXQSMAoFZmxhZ3MYASAD",
+            "KAsyGi5oeXBlZG9taW5vLnYxLkZlYXR1cmVGbGFnUgVmbGFncyJTCgtGZWF0",
+            "dXJlRmxhZxIQCgNrZXkYASABKAlSA2tleRIYCgdlbmFibGVkGAIgASgIUgdl",
+            "bmFibGVkEhgKB3ZhcmlhbnQYAyABKAlSB3ZhcmlhbnQiSQoNRmFsbGJhY2tD",
+            "aGFpbhIaCghsYW5ndWFnZRgBIAEoCVIIbGFuZ3VhZ2USHAoJbGFuZ3VhZ2Vz",
+            "GAIgAygJUglsYW5ndWFnZXMqTAoIUGxhdGZvcm0SGAoUUExBVEZPUk1fVU5T",
+            "UEVDSUZJRUQQABIUChBQTEFURk9STV9BTkRST0lEEAESEAoMUExBVEZPUk1f",
+            "SU9TEAIqhgEKC0hlbGxvU3RhdHVzEhwKGEhFTExPX1NUQVRVU19VTlNQRUNJ",
+            "RklFRBAAEhkKFUhFTExPX1NUQVRVU19BQ0NFUFRFRBABEiAKHEhFTExPX1NU",
+            "QVRVU19VUERBVEVfUkVRVUlSRUQQAhIcChhIRUxMT19TVEFUVVNfTUFJTlRF",
+            "TkFOQ0UQA0LFAQoRY29tLmh5cGVkb21pbm8udjFCCkhlbGxvUHJvdG9QAVpP",
+            "Z2l0aHViLmNvbS9BbGlldnMtY29ycC9oeXBlZG9taW5vL3NlcnZlci9pbnRl",
+            "cm5hbC9wYi9oeXBlZG9taW5vL3YxO2h5cGVkb21pbm92MaICA0hYWKoCDUh5",
+            "cGVkb21pbm8uVjHKAg1IeXBlZG9taW5vXFYx4gIZSHlwZWRvbWlub1xWMVxH",
+            "UEJNZXRhZGF0YeoCDkh5cGVkb21pbm86OlYxYgZwcm90bzM="));
       descriptor = pbr::FileDescriptor.FromGeneratedCode(descriptorData,
           new pbr::FileDescriptor[] { },
           new pbr::GeneratedClrTypeInfo(new[] {typeof(global::Hypedomino.V1.Platform), typeof(global::Hypedomino.V1.HelloStatus), }, null, new pbr::GeneratedClrTypeInfo[] {
@@ -107,7 +108,7 @@ namespace Hypedomino.V1 {
             new pbr::GeneratedClrTypeInfo(typeof(global::Hypedomino.V1.AnalyticsConfig), global::Hypedomino.V1.AnalyticsConfig.Parser, new[]{ "BatchSize", "QueueLimit", "FlushSeconds" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Hypedomino.V1.RarityTableConfig), global::Hypedomino.V1.RarityTableConfig.Parser, new[]{ "DiamondMinSize", "FlowPeriodMs", "Tiers" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Hypedomino.V1.RarityTierConfig), global::Hypedomino.V1.RarityTierConfig.Parser, new[]{ "Id", "Ordinal", "NameKey", "Fill", "On", "Text", "Pips", "GlowAlpha", "GlowScale", "Flow" }, null, null, null, null),
-            new pbr::GeneratedClrTypeInfo(typeof(global::Hypedomino.V1.PrivacyVersions), global::Hypedomino.V1.PrivacyVersions.Parser, new[]{ "PrivacyPolicyVersion", "TermsVersion", "PrivacyPolicyUrl", "TermsOfUseUrl" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::Hypedomino.V1.PrivacyVersions), global::Hypedomino.V1.PrivacyVersions.Parser, new[]{ "PrivacyPolicyVersion", "TermsVersion", "PrivacyPolicyUrl", "TermsOfUseUrl", "PrivacyPolicyEditorialOf" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Hypedomino.V1.FeatureFlagSet), global::Hypedomino.V1.FeatureFlagSet.Parser, new[]{ "Flags" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Hypedomino.V1.FeatureFlag), global::Hypedomino.V1.FeatureFlag.Parser, new[]{ "Key", "Enabled", "Variant" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Hypedomino.V1.FallbackChain), global::Hypedomino.V1.FallbackChain.Parser, new[]{ "Language", "Languages" }, null, null, null, null)
@@ -3604,6 +3605,7 @@ namespace Hypedomino.V1 {
       termsVersion_ = other.termsVersion_;
       privacyPolicyUrl_ = other.privacyPolicyUrl_;
       termsOfUseUrl_ = other.termsOfUseUrl_;
+      privacyPolicyEditorialOf_ = other.privacyPolicyEditorialOf_.Clone();
       _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
     }
 
@@ -3661,6 +3663,17 @@ namespace Hypedomino.V1 {
       }
     }
 
+    /// <summary>Field number for the "privacy_policy_editorial_of" field.</summary>
+    public const int PrivacyPolicyEditorialOfFieldNumber = 5;
+    private static readonly pb::FieldCodec<string> _repeated_privacyPolicyEditorialOf_codec
+        = pb::FieldCodec.ForString(42);
+    private readonly pbc::RepeatedField<string> privacyPolicyEditorialOf_ = new pbc::RepeatedField<string>();
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public pbc::RepeatedField<string> PrivacyPolicyEditorialOf {
+      get { return privacyPolicyEditorialOf_; }
+    }
+
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public override bool Equals(object other) {
@@ -3680,6 +3693,7 @@ namespace Hypedomino.V1 {
       if (TermsVersion != other.TermsVersion) return false;
       if (PrivacyPolicyUrl != other.PrivacyPolicyUrl) return false;
       if (TermsOfUseUrl != other.TermsOfUseUrl) return false;
+      if(!privacyPolicyEditorialOf_.Equals(other.privacyPolicyEditorialOf_)) return false;
       return Equals(_unknownFields, other._unknownFields);
     }
 
@@ -3691,6 +3705,7 @@ namespace Hypedomino.V1 {
       if (TermsVersion.Length != 0) hash ^= TermsVersion.GetHashCode();
       if (PrivacyPolicyUrl.Length != 0) hash ^= PrivacyPolicyUrl.GetHashCode();
       if (TermsOfUseUrl.Length != 0) hash ^= TermsOfUseUrl.GetHashCode();
+      hash ^= privacyPolicyEditorialOf_.GetHashCode();
       if (_unknownFields != null) {
         hash ^= _unknownFields.GetHashCode();
       }
@@ -3725,6 +3740,7 @@ namespace Hypedomino.V1 {
         output.WriteRawTag(34);
         output.WriteString(TermsOfUseUrl);
       }
+      privacyPolicyEditorialOf_.WriteTo(output, _repeated_privacyPolicyEditorialOf_codec);
       if (_unknownFields != null) {
         _unknownFields.WriteTo(output);
       }
@@ -3751,6 +3767,7 @@ namespace Hypedomino.V1 {
         output.WriteRawTag(34);
         output.WriteString(TermsOfUseUrl);
       }
+      privacyPolicyEditorialOf_.WriteTo(ref output, _repeated_privacyPolicyEditorialOf_codec);
       if (_unknownFields != null) {
         _unknownFields.WriteTo(ref output);
       }
@@ -3773,6 +3790,7 @@ namespace Hypedomino.V1 {
       if (TermsOfUseUrl.Length != 0) {
         size += 1 + pb::CodedOutputStream.ComputeStringSize(TermsOfUseUrl);
       }
+      size += privacyPolicyEditorialOf_.CalculateSize(_repeated_privacyPolicyEditorialOf_codec);
       if (_unknownFields != null) {
         size += _unknownFields.CalculateSize();
       }
@@ -3797,6 +3815,7 @@ namespace Hypedomino.V1 {
       if (other.TermsOfUseUrl.Length != 0) {
         TermsOfUseUrl = other.TermsOfUseUrl;
       }
+      privacyPolicyEditorialOf_.Add(other.privacyPolicyEditorialOf_);
       _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
     }
 
@@ -3832,6 +3851,10 @@ namespace Hypedomino.V1 {
             TermsOfUseUrl = input.ReadString();
             break;
           }
+          case 42: {
+            privacyPolicyEditorialOf_.AddEntriesFrom(input, _repeated_privacyPolicyEditorialOf_codec);
+            break;
+          }
         }
       }
     #endif
@@ -3865,6 +3888,10 @@ namespace Hypedomino.V1 {
           }
           case 34: {
             TermsOfUseUrl = input.ReadString();
+            break;
+          }
+          case 42: {
+            privacyPolicyEditorialOf_.AddEntriesFrom(ref input, _repeated_privacyPolicyEditorialOf_codec);
             break;
           }
         }

@@ -12,6 +12,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/Alievs-corp/hypedomino/server/internal/applinks"
 	"github.com/Alievs-corp/hypedomino/server/internal/cluster"
 	"github.com/Alievs-corp/hypedomino/server/internal/gateway"
 	"github.com/Alievs-corp/hypedomino/server/internal/metrics"
@@ -77,6 +78,7 @@ func New(config Config, logger *slog.Logger, handler gateway.Handler) *App {
 	a.mux.HandleFunc("GET /readyz", a.readyz)
 	a.mux.HandleFunc("GET /ws", a.ws)
 	a.mux.HandleFunc("GET /loadz", a.loadz)
+	applinks.Register(a.mux, config.AppLinks)
 	return a
 }
 

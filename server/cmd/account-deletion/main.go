@@ -172,8 +172,8 @@ func erase(ctx context.Context, accounts *account.Store, log *deletionlog.Log, c
 }
 
 func purgeAnalytics(ctx context.Context, events *analytics.Store, config settings, now time.Time, out io.Writer) error {
-	deleted, err := events.PurgeRaw(ctx, now.Add(-config.analyticsRetention))
-	fmt.Fprintf(out, "%d raw analytics events older than %s deleted\n", deleted, config.analyticsRetention)
+	days, deleted, err := events.PurgeRaw(ctx, now.Add(-config.analyticsRetention))
+	fmt.Fprintf(out, "%d analytics day(s) aggregated without ids, %d raw analytics events older than %s deleted\n", days, deleted, config.analyticsRetention)
 	return err
 }
 

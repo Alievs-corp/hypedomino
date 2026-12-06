@@ -5,6 +5,7 @@ import (
 
 	"github.com/Alievs-corp/hypedomino/server/internal/bot"
 	"github.com/Alievs-corp/hypedomino/server/internal/gateway"
+	"github.com/Alievs-corp/hypedomino/server/internal/liveops"
 	pb "github.com/Alievs-corp/hypedomino/server/internal/pb/hypedomino/v1"
 	"github.com/Alievs-corp/hypedomino/server/internal/rules"
 )
@@ -58,6 +59,8 @@ func (c *connection) startTraining(intent *pb.StartTrainingIntent) pb.TrainingRe
 		return pb.TrainingRefusal_TRAINING_REFUSAL_IN_MATCH
 	case c.manager.lobbyOf(c.session) != nil:
 		return pb.TrainingRefusal_TRAINING_REFUSAL_IN_LOBBY
+	case !c.enabled(liveops.FlagTraining):
+		return pb.TrainingRefusal_TRAINING_REFUSAL_CLOSED
 	case !modeOK:
 		return pb.TrainingRefusal_TRAINING_REFUSAL_INVALID_MODE
 	case !levelOK:
