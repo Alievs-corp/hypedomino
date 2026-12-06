@@ -121,7 +121,7 @@ func TestTheReportCountsCompletedMatchesAndRetentionFromRawEvents(t *testing.T) 
 	}
 	f.exec(`insert into activity_days (day, account_id) select distinct '2026-11-19'::date, account_id from analytics_ids limit 2`)
 
-	report, err := kpi.Build(context.Background(), pool, now, 2, kpi.DefaultFunnelDays)
+	report, err := kpi.Build(context.Background(), pool, now, time.Time{}, 2, kpi.DefaultFunnelDays)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -163,14 +163,66 @@ func TestTheReportCountsCompletedMatchesAndRetentionFromRawEvents(t *testing.T) 
 
 func TestTheReportCoversOneToThirteenWeeks(t *testing.T) {
 	for _, weeks := range []int{0, kpi.MaxWeeks + 1} {
-		if _, err := kpi.Build(context.Background(), nil, time.Now(), weeks, kpi.DefaultFunnelDays); !errors.Is(err, kpi.ErrInvalidWeeks) {
+		if _, err := kpi.Build(context.Background(), nil, time.Now(), time.Time{}, weeks, kpi.DefaultFunnelDays); !errors.Is(err, kpi.ErrInvalidWeeks) {
 			t.Errorf("%d weeks: %v", weeks, err)
 		}
 	}
 	for _, funnelDays := range []int{0, kpi.MaxFunnelDays + 1} {
-		if _, err := kpi.Build(context.Background(), nil, time.Now(), kpi.DefaultWeeks, funnelDays); !errors.Is(err, kpi.ErrInvalidFunnelDays) {
+		if _, err := kpi.Build(context.Background(), nil, time.Now(), time.Time{}, kpi.DefaultWeeks, funnelDays); !errors.Is(err, kpi.ErrInvalidFunnelDays) {
 			t.Errorf("%d funnel days: %v", funnelDays, err)
 		}
+	}
+	if _, err := kpi.Build(context.Background(), nil, at("2026-11-21", 10), day("2026-11-22"), kpi.DefaultWeeks, kpi.DefaultFunnelDays); !errors.Is(err, kpi.ErrInvalidEnd) {
+		t.Errorf("an end after today: %v", err)
+	}
+}
+
+func TestDaysCountedIntoTheDailyAggregatesComeFromThemWithoutCohortsOrFunnels(t *testing.T) {
+	_, pool := dbtest.Fresh(t)
+	f := fixture{t, pool}
+	now := at("2026-11-21", 10)
+	leftover := f.analyticsID()
+	f.event(leftover, "app_open", at("2026-11-09", 23))
+	f.exec(`insert into activity_days (day, account_id) select '2026-11-09'::date, account_id from analytics_ids`)
+	f.exec(`insert into activity_daily (day, accounts) values ('2026-11-09', 40)`)
+	f.exec(`insert into analytics_daily (day, name, label, platform, app_version, events, value_sum, analytics_id_count) values
+		('2026-11-09', 'app_open', '', 'ios', '1.0.0', 30, 0, 20),
+		('2026-11-09', 'app_open', '', 'android', '2.0.0', 12, 0, 9),
+		('2026-11-09', 'match_end', '1v1', '', '', 5, 3, 0)`)
+	raw := f.analyticsID()
+	f.event(raw, "app_open", at("2026-11-10", 8))
+	f.event(raw, "app_open", at("2026-11-10", 9))
+	f.event(raw, "screen_view", at("2026-11-10", 9))
+	f.exec(`insert into activity_days (day, account_id) select '2026-11-10'::date, account_id from analytics_ids where analytics_id = $1`, raw)
+
+	report, err := kpi.Build(context.Background(), pool, now, day("2026-11-12"), 1, kpi.DefaultFunnelDays)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if report.From != "2026-11-09" || report.To != "2026-11-12" || !reflect.DeepEqual(report.AggregateDays, []string{"2026-11-09"}) {
+		t.Fatalf("period %s to %s, aggregate days %v", report.From, report.To, report.AggregateDays)
+	}
+	accounts := map[string]int64{}
+	for _, active := range report.ActiveAccounts {
+		accounts[active.Day] = active.Accounts
+	}
+	if !reflect.DeepEqual(accounts, map[string]int64{"2026-11-09": 40, "2026-11-10": 1, "2026-11-11": 0}) {
+		t.Fatalf("active accounts %v", accounts)
+	}
+	wantEvents := []kpi.EventDay{
+		{Day: "2026-11-09", Name: "app_open", Events: 42},
+		{Day: "2026-11-09", Name: "match_end", Events: 5},
+		{Day: "2026-11-10", Name: "app_open", Events: 2},
+		{Day: "2026-11-10", Name: "screen_view", Events: 1},
+	}
+	if !reflect.DeepEqual(report.Events, wantEvents) {
+		t.Fatalf("events %+v, want %+v", report.Events, wantEvents)
+	}
+	if len(report.DailyCohorts) != 2 || report.DailyCohorts[0].Start != "2026-11-10" || report.DailyCohorts[0].Size != 1 || report.DailyCohorts[1].Start != "2026-11-11" {
+		t.Fatalf("daily cohorts %+v", report.DailyCohorts)
+	}
+	if len(report.WeeklyCohorts) != 0 || len(report.WeeklyFunnels) != 0 {
+		t.Fatalf("weekly cohorts %+v funnels %+v over an aggregate day", report.WeeklyCohorts, report.WeeklyFunnels)
 	}
 }
 
@@ -220,7 +272,7 @@ func TestTheFunnelCountsAccountsThatReachEveryStepWithinTheWindowFromTheirFirstA
 	f.matchEnd(finishesNoMatch, "ranked_1v1", "", at("2026-11-09", 15), false)
 	f.event(finishesNoMatch, "purchase_complete", at("2026-11-09", 16))
 
-	report, err := kpi.Build(context.Background(), pool, now, 2, kpi.DefaultFunnelDays)
+	report, err := kpi.Build(context.Background(), pool, now, time.Time{}, 2, kpi.DefaultFunnelDays)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -232,7 +284,7 @@ func TestTheFunnelCountsAccountsThatReachEveryStepWithinTheWindowFromTheirFirstA
 		t.Fatalf("seven day funnel %d %+v, want %+v", report.FunnelDays, report.WeeklyFunnels, want)
 	}
 
-	report, err = kpi.Build(context.Background(), pool, now, 2, 1)
+	report, err = kpi.Build(context.Background(), pool, now, time.Time{}, 2, 1)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -267,7 +319,7 @@ func TestRevenueSumsGrantedProductionPurchasesPerCurrencyNetOfRefunds(t *testing
 	f.purchase("tok-9", "production", "granted", at("2026-11-21", 1), 4990000, "EUR")
 	f.exec(`insert into activity_days (day, account_id) select '2026-11-19'::date, id from accounts limit 4`)
 
-	report, err := kpi.Build(context.Background(), pool, now, 1, kpi.DefaultFunnelDays)
+	report, err := kpi.Build(context.Background(), pool, now, time.Time{}, 1, kpi.DefaultFunnelDays)
 	if err != nil {
 		t.Fatal(err)
 	}

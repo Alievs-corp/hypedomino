@@ -4,13 +4,17 @@ export type Cohort = { start: string; size: number; d1: number | null; d7: numbe
 
 export type ActiveDay = { day: string; accounts: number; matchesPerAccount: Record<string, number> };
 
+export type EventDay = { day: string; name: string; events: number };
+
 export const totalMatches = "total";
 
 export type KpiReport = {
   from: string;
   to: string;
+  aggregateDays: string[];
   matches: MatchDay[];
   activeAccounts: ActiveDay[];
+  events: EventDay[];
   dailyCohorts: Cohort[];
   weeklyCohorts: Cohort[];
   funnelDays: number;
@@ -41,6 +45,18 @@ export function reportWeeks(value: string | undefined): number {
 
 export function reportFunnelDays(value: string | undefined): number {
   return boundedWholeNumber(value, maxFunnelDays, defaultFunnelDays);
+}
+
+export function reportEnd(value: string | undefined): string | undefined {
+  if (!value || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(value)) {
+    return undefined;
+  }
+  const parsed = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().startsWith(value) ? value : undefined;
+}
+
+export function isAggregateDay(report: Pick<KpiReport, "aggregateDays">, day: string): boolean {
+  return report.aggregateDays.includes(day);
 }
 
 function boundedWholeNumber(value: string | undefined, max: number, fallback: number): number {
@@ -100,7 +116,9 @@ const csvHeader = "table,start,mode,metric,value";
 export function kpisCsv(report: KpiReport): string {
   const lines = [
     ...report.matches.map((match) => ["matches", match.day, match.mode, "completed", String(match.completed)]),
+    ...report.aggregateDays.map((day) => ["aggregate_day", day, "", "aggregate", "1"]),
     ...report.activeAccounts.flatMap(activeLines),
+    ...report.events.map((event) => ["events", event.day, "", event.name, String(event.events)]),
     ...report.dailyCohorts.flatMap((cohort) => cohortLines("daily_cohort", cohort)),
     ...report.weeklyCohorts.flatMap((cohort) => cohortLines("weekly_cohort", cohort)),
     ...report.weeklyFunnels.flatMap((funnel) => funnelLines(report.funnelDays, funnel)),
