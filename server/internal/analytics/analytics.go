@@ -82,12 +82,16 @@ func (b Batch) Accepted() (Batch, error) {
 }
 
 func (b Batch) FromClient(header http.Header) Batch {
-	b.Platform, b.AppVersion = "", ""
+	b.Platform, b.AppVersion = "", wellFormedAppVersion(header.Get(liveops.AppVersionHeader))
 	if platform := header.Get(liveops.PlatformHeader); platform == "android" || platform == "ios" {
 		b.Platform = platform
 	}
-	if version := header.Get(liveops.AppVersionHeader); idPattern.MatchString(version) {
-		b.AppVersion = version
-	}
 	return b
+}
+
+func wellFormedAppVersion(version string) string {
+	if idPattern.MatchString(version) {
+		return version
+	}
+	return ""
 }
