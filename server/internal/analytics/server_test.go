@@ -7,6 +7,7 @@ import (
 
 	"github.com/Alievs-corp/hypedomino/server/internal/analytics"
 	"github.com/Alievs-corp/hypedomino/server/internal/consent"
+	pb "github.com/Alievs-corp/hypedomino/server/internal/pb/hypedomino/v1"
 )
 
 const (
@@ -108,5 +109,58 @@ func TestAServerEventKeepsItsLabelValueAndTheConsentedAnalyticsID(t *testing.T) 
 	}
 	if label != "shop_purchase" || value != 250 || analyticsID != id {
 		t.Fatalf("labeled event %q %d %q, want shop_purchase 250 %q", label, value, analyticsID, id)
+	}
+}
+
+func TestServerEventsCarryThePlatformAndAppVersionOfThePlayersSession(t *testing.T) {
+	w := newWorld(t)
+	ayla, bob, cem, deniz := w.stranger(), w.stranger(), w.stranger(), w.stranger()
+	builds := map[string]struct {
+		platform pb.Platform
+		version  string
+	}{
+		ayla: {pb.Platform_PLATFORM_IOS, "1.4.0"},
+		bob:  {pb.Platform_PLATFORM_ANDROID, "2.0.1-rc"},
+		cem:  {pb.Platform_PLATFORM_UNSPECIFIED, "bad version!"},
+	}
+	analytics.FollowSessions(func(account string) (pb.Platform, string) {
+		return builds[account].platform, builds[account].version
+	})
+	t.Cleanup(func() { analytics.FollowSessions(nil) })
+	want := map[string][2]string{ayla: {"ios", "1.4.0"}, bob: {"android", "2.0.1-rc"}, cem: {"", ""}, deniz: {"", ""}}
+	ctx := context.Background()
+	tx, err := w.pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback(ctx)
+	for account := range want {
+		if err := analytics.RecordServerIn(ctx, tx, analytics.MatchEnd, account, account, 0, now); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := tx.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+	for account, build := range want {
+		var platform, appVersion string
+		if err := w.pool.QueryRow(ctx, `select platform, app_version from analytics_events where name = $1 and label = $2`, analytics.MatchEnd, account).Scan(&platform, &appVersion); err != nil {
+			t.Fatal(err)
+		}
+		if platform != build[0] || appVersion != build[1] {
+			t.Fatalf("server event of %s carries %q %q, want %q %q", account, platform, appVersion, build[0], build[1])
+		}
+	}
+}
+
+func TestServerEventsWithoutFollowedSessionsLeaveThePlatformAndAppVersionEmpty(t *testing.T) {
+	w := newWorld(t)
+	w.expectServerEvents("no_sessions_followed", w.stranger(), "")
+	var platform, appVersion string
+	if err := w.pool.QueryRow(context.Background(), `select platform, app_version from analytics_events where name = 'no_sessions_followed' limit 1`).Scan(&platform, &appVersion); err != nil {
+		t.Fatal(err)
+	}
+	if platform != "" || appVersion != "" {
+		t.Fatalf("server event without sessions carries %q %q", platform, appVersion)
 	}
 }

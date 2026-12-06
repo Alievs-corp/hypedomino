@@ -256,6 +256,7 @@ func build(ctx context.Context, config app.Config, logger *slog.Logger, sessions
 	a.Handle("/consents", consentHandler)
 	a.Handle(consent.FirstLaunchPath, consentHandler)
 	enablePrivacy(ctx, a, pool, consents, signIn, config, logger)
+	analytics.FollowSessions(sessions.ClientBuild)
 	analyticsStore := analytics.NewStore(pool)
 	a.Handle("POST /analytics/events", analytics.NewHandler(tokens, analyticsStore, consents, logger, time.Now))
 	matchEnds := matchstore.NewRelay(matchstore.New(pool), analyticsStore, matchstore.TopicAnalytics, 0, time.Now)
