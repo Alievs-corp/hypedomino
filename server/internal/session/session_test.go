@@ -825,3 +825,23 @@ func TestTheRankedFlagClosesRankedEntriesForTheConnectionsPlatformAndVersion(t *
 		t.Fatalf("joined %v asked %v", queue.joined, asked)
 	}
 }
+
+func TestTheClientBuildOfAnAccountIsTheHelloOfItsNewestConnection(t *testing.T) {
+	tab := newTable(t, rules.Mode1v1)
+	tab.manager.Authenticate(fakeAuthenticator{"jwt-1": {"ayla", "sid-1"}, "jwt-2": {"ayla", "sid-2"}, "jwt-3": {"bora", "sid-3"}})
+	if platform, version := tab.manager.ClientBuild("ayla"); platform != pb.Platform_PLATFORM_UNSPECIFIED || version != "" {
+		t.Fatalf("build before any connection %v %q", platform, version)
+	}
+	tab.connectWith(&pb.ClientHello{AppVersion: "1.2.0", Platform: pb.Platform_PLATFORM_IOS, SessionToken: "jwt-1"}, true)
+	tab.connectWith(&pb.ClientHello{AppVersion: "1.3.0", Platform: pb.Platform_PLATFORM_ANDROID, SessionToken: "jwt-2"}, true)
+	tab.connectWith(&pb.ClientHello{AppVersion: "1.1.0", Platform: pb.Platform_PLATFORM_IOS, SessionToken: "jwt-3"}, true)
+	if platform, version := tab.manager.ClientBuild("ayla"); platform != pb.Platform_PLATFORM_ANDROID || version != "1.3.0" {
+		t.Fatalf("ayla's build %v %q, want the newest android 1.3.0", platform, version)
+	}
+	if platform, version := tab.manager.ClientBuild("bora"); platform != pb.Platform_PLATFORM_IOS || version != "1.1.0" {
+		t.Fatalf("bora's build %v %q", platform, version)
+	}
+	if platform, version := tab.manager.ClientBuild("cem"); platform != pb.Platform_PLATFORM_UNSPECIFIED || version != "" {
+		t.Fatalf("build of an account without a session %v %q", platform, version)
+	}
+}
