@@ -102,8 +102,9 @@ namespace HypeDomino.Game
             Lobby = new LobbyCommands(ContentBoot.Flags);
             Room = new FriendRoom();
             session.LobbyStateReceived += state => Room.Read(state, Auth.AccountId);
-            FriendLobbyBoot.Start(session, Room, Lobby, Api, Auth);
-            RoomLinkBoot.Start(AppBoot.Flow, session, Room, Lobby);
+            var inviteDomain = InviteDomain.Load();
+            FriendLobbyBoot.Start(session, Room, Lobby, Api, Auth, inviteDomain);
+            RoomLinkBoot.Start(AppBoot.Flow, session, Room, Lobby, inviteDomain);
             BuildLoaders(Api);
             BuildCheckout(Api, Integrity, session, AppBoot.Flow);
             Language = new LanguageSync(Api, LanguageBoot.Choice);

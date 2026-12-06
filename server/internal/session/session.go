@@ -84,6 +84,7 @@ type Manager struct {
 	mu        sync.Mutex
 	sessions  map[string]*Session
 	accounts  map[string]map[string]*Session
+	hellos    uint64
 }
 
 func New(config Config, clock Clock, random Random) *Manager {
@@ -321,9 +322,25 @@ func (m *Manager) connect(conn *gateway.Conn, hello *pb.ClientHello) (*connectio
 		previous.conn.Close(websocket.StatusPolicyViolation, "session replaced")
 	}
 	s.generation++
-	c := &connection{manager: m, session: s, conn: conn, platform: hello.GetPlatform(), appVersion: hello.GetAppVersion()}
+	m.hellos++
+	c := &connection{manager: m, session: s, conn: conn, hello: m.hellos, platform: hello.GetPlatform(), appVersion: hello.GetAppVersion()}
 	s.active = c
 	return c, nil
+}
+
+func (m *Manager) ClientBuild(account string) (pb.Platform, string) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	var latest *connection
+	for _, s := range m.accounts[account] {
+		if c := s.active; c != nil && (latest == nil || c.hello > latest.hello) {
+			latest = c
+		}
+	}
+	if latest == nil {
+		return pb.Platform_PLATFORM_UNSPECIFIED, ""
+	}
+	return latest.platform, latest.appVersion
 }
 
 func (m *Manager) sessionFor(token string) (*Session, bool) {
@@ -342,6 +359,7 @@ type connection struct {
 	manager    *Manager
 	session    *Session
 	conn       *gateway.Conn
+	hello      uint64
 	platform   pb.Platform
 	appVersion string
 	mu         sync.Mutex

@@ -75,6 +75,7 @@
     { "key": "lobby.room.refused.not_ready", "en": "Everyone must be ready to start the match", "az": "Matçı başlatmaq üçün hamı hazır olmalıdır" },
     { "key": "lobby.room.refused.not_seated", "en": "Take a seat to get ready", "az": "Hazır olmaq üçün oturacaqda olmalısan" },
     { "key": "lobby.invite.share", "en": "Join my HypeDomino room: {link} (room code {code})", "az": "HypeDomino otağıma qoşul: {link} (otaq kodu {code})" },
+    { "key": "lobby.invite.share_code", "en": "Join my HypeDomino room with the room code {code}", "az": "HypeDomino otağıma otaq kodu {code} ilə qoşul" },
     { "key": "lobby.queue.refused.ranked_ban", "en": "You are banned from ranked play for now. Casual matches stay open", "az": "Hələlik reytinq oyunlarından ban olunmusan. Casual matçlar açıqdır" },
     { "key": "lobby.queue.refused.in_match", "en": "You have a match that has not ended", "az": "Bitməmiş matçın var" },
     { "key": "lobby.queue.refused.matchmaking_ban", "en": "You cannot search for a match for now", "az": "Hələlik matç axtara bilməzsən" },

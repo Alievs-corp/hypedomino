@@ -20,13 +20,15 @@ namespace HypeDomino.Game.FriendLobby
         readonly FriendRoom room;
         readonly Func<string, bool> join;
         readonly Func<bool> roomsOpen;
+        readonly string inviteDomain;
 
-        public RoomLinkJoin(AppFlow flow, FriendRoom room, Func<string, bool> join, Func<bool> roomsOpen = null)
+        public RoomLinkJoin(AppFlow flow, FriendRoom room, Func<string, bool> join, Func<bool> roomsOpen = null, string inviteDomain = "")
         {
             this.flow = flow ?? throw new ArgumentNullException(nameof(flow));
             this.room = room ?? throw new ArgumentNullException(nameof(room));
             this.join = join ?? throw new ArgumentNullException(nameof(join));
             this.roomsOpen = roomsOpen ?? AlwaysOpen;
+            this.inviteDomain = inviteDomain ?? string.Empty;
             flow.Changed += FlowChanged;
         }
 
@@ -34,7 +36,7 @@ namespace HypeDomino.Game.FriendLobby
 
         public RoomLinkOutcome Open(string url)
         {
-            if (!RoomLink.TryParse(url, out var code)) return RoomLinkOutcome.Ignored;
+            if (!RoomLink.TryParse(url, inviteDomain, out var code)) return RoomLinkOutcome.Ignored;
             if (!roomsOpen())
             {
                 Held = null;
