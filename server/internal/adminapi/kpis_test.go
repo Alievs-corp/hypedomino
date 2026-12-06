@@ -36,4 +36,12 @@ func TestKpisCoverWholeEconomyWeeksUpToToday(t *testing.T) {
 		status, body = a.call("GET", "/admin/analytics/kpis?funnelDays="+funnelDays, analyst, nil)
 		expect(t, status, body, http.StatusBadRequest, "invalid")
 	}
+	status, body = a.call("GET", "/admin/analytics/kpis?weeks=1&to=2025-10-01", analyst, nil)
+	if status != http.StatusOK || body["from"] != "2025-09-29" || body["to"] != "2025-10-01" || len(body["aggregateDays"].([]any)) != 0 || len(body["events"].([]any)) != 0 {
+		t.Fatalf("an earlier end %d %v", status, body)
+	}
+	for _, end := range []string{"2026-11-02", "2026-13-01", "yesterday"} {
+		status, body = a.call("GET", "/admin/analytics/kpis?to="+end, analyst, nil)
+		expect(t, status, body, http.StatusBadRequest, "invalid")
+	}
 }

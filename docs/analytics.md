@@ -136,7 +136,7 @@ Revenue and ARPDAU (owner decision of 2026-12-05, #852 tenth set item 6, #1027),
 - ARPDAU per day and currency: that revenue divided by the daily active accounts of the same day (above), in micros rounded to a whole micro, none on a day without active accounts.
 - `revenue` in the answer lists only days and currencies with at least one counted purchase, as `{day, currency, purchases, amountMicros, arpdauMicros}`. Only counts and sums leave the query, never an account or transaction id.
 
-Not built yet: the admin KPI screen still reads only raw rows, so a day older than the raw retention shows no counts there; the daily aggregates (above and `activity_daily`) are kept for it.
+KPI history (owner decision of 2026-12-05, #852 eleventh set item 3, #1046): `GET /admin/analytics/kpis` takes an optional end day (`to`), so a window older than the raw retention can be shown. A day of the window with a row in `activity_daily` or `analytics_daily` was counted at the purge, and the report lists it in `aggregateDays`: its daily active accounts are `activity_daily.accounts` and its event counts per name are the sum of `analytics_daily.events` over label, platform and app version, never the raw rows left of that day. Every other day is counted from the raw rows (`activity_days`, `analytics_events`). Cohorts and funnels need the analytics ids of raw rows, so a daily cohort on such a day and a weekly cohort or funnel whose week covers one are left out of the answer. Completed matches and revenue come from the match and purchase records and are not affected.
 
 ## 6. Config
 

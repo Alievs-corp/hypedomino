@@ -12,12 +12,15 @@ import {
   reportWeeks,
   retentionPercent,
   revenueOn,
+  reportEnd,
+  isAggregateDay,
   type KpiReport,
 } from "./kpis.ts";
 
 const report: KpiReport = {
   from: "2026-11-09",
   to: "2026-11-11",
+  aggregateDays: ["2026-11-09"],
   matches: [
     { day: "2026-11-09", mode: "1v1", completed: 3 },
     { day: "2026-11-09", mode: "2v2", completed: 1 },
@@ -27,6 +30,10 @@ const report: KpiReport = {
   activeAccounts: [
     { day: "2026-11-09", accounts: 3, matchesPerAccount: { "1v1": 1, "2v2": 0.33, total: 1.33 } },
     { day: "2026-11-10", accounts: 0, matchesPerAccount: {} },
+  ],
+  events: [
+    { day: "2026-11-09", name: "app_open", events: 42 },
+    { day: "2026-11-10", name: "screen_view", events: 1 },
   ],
   dailyCohorts: [
     { start: "2026-11-09", size: 3, d1: 1, d7: null },
@@ -58,6 +65,22 @@ test("only a whole number of funnel days from 1 to 28 is asked for, otherwise 7"
   assert.equal(reportFunnelDays("0"), 7);
   assert.equal(reportFunnelDays("29"), 7);
   assert.equal(reportFunnelDays("1.5"), 7);
+});
+
+test("the end is a real calendar day written as YYYY-MM-DD, otherwise none", () => {
+  assert.equal(reportEnd("2025-10-01"), "2025-10-01");
+  assert.equal(reportEnd("2024-02-29"), "2024-02-29");
+  assert.equal(reportEnd(undefined), undefined);
+  assert.equal(reportEnd(""), undefined);
+  assert.equal(reportEnd("2025-02-29"), undefined);
+  assert.equal(reportEnd("2025-13-01"), undefined);
+  assert.equal(reportEnd("2025-1-01"), undefined);
+  assert.equal(reportEnd("yesterday"), undefined);
+});
+
+test("a day counted into the daily aggregates is marked", () => {
+  assert.equal(isAggregateDay(report, "2026-11-09"), true);
+  assert.equal(isAggregateDay(report, "2026-11-10"), false);
 });
 
 test("each funnel step after install is a share of the step before it", () => {
@@ -99,7 +122,7 @@ test("revenue is read per day and currency from micros", () => {
   assert.deepEqual(revenueOn(report.revenue, undefined), []);
 });
 
-test("the CSV lists the completed matches, the active accounts with matches per account, every cohort with its counts and shares, every weekly funnel and the revenue per day and currency", () => {
+test("the CSV lists the completed matches, the aggregate days, the active accounts, the event counts with matches per account, every cohort with its counts and shares, every weekly funnel and the revenue per day and currency", () => {
   assert.equal(kpisCsvFileName(report), "kpis-2026-11-09-2026-11-11.csv");
   assert.equal(
     kpisCsv(report),
@@ -109,11 +132,14 @@ test("the CSV lists the completed matches, the active accounts with matches per 
       "matches,2026-11-09,2v2,completed,1",
       "matches,2026-11-10,1v1,completed,0",
       "matches,2026-11-10,2v2,completed,2",
+      "aggregate_day,2026-11-09,,aggregate,1",
       "active,2026-11-09,,accounts,3",
       "active,2026-11-09,1v1,matches_per_account,1",
       "active,2026-11-09,2v2,matches_per_account,0.33",
       "active,2026-11-09,,matches_per_account,1.33",
       "active,2026-11-10,,accounts,0",
+      "events,2026-11-09,,app_open,42",
+      "events,2026-11-10,,screen_view,1",
       "daily_cohort,2026-11-09,,size,3",
       "daily_cohort,2026-11-09,,d1_retained,1",
       "daily_cohort,2026-11-09,,d1_percent,33.3",

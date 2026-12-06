@@ -45,7 +45,7 @@ func TestDailyCohortsShowARetentionDayOnlyOnceItHasEnded(t *testing.T) {
 		"2026-11-12": {Size: 5, D1: 3},
 		"2026-11-19": {Size: 2},
 	}
-	cohorts := kpi.DailyCohorts(counts, day("2026-11-02"), day("2026-11-21"))
+	cohorts := kpi.DailyCohorts(counts, day("2026-11-02"), day("2026-11-21"), day("2026-11-21"))
 	if len(cohorts) != 19 || cohorts[0].Start != "2026-11-02" || cohorts[18].Start != "2026-11-20" {
 		t.Fatalf("cohort days %v", cohorts)
 	}
@@ -76,7 +76,7 @@ func TestWeeklyCohortsSumTheirDaysAndWaitForTheLastOne(t *testing.T) {
 		"2026-11-09": {Size: 3, D1: 2, D7: 1},
 		"2026-11-16": {Size: 2, D1: 1},
 	}
-	cohorts := kpi.WeeklyCohorts(counts, day("2026-11-02"), day("2026-11-17"))
+	cohorts := kpi.WeeklyCohorts(counts, day("2026-11-02"), day("2026-11-17"), day("2026-11-17"))
 	if len(cohorts) != 3 {
 		t.Fatalf("weeks %v", cohorts)
 	}

@@ -1,8 +1,10 @@
 package adminapi
 
 import (
+	"errors"
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/Alievs-corp/hypedomino/server/internal/kpi"
 )
@@ -18,7 +20,16 @@ func (h *Handler) kpis(w http.ResponseWriter, r *http.Request, p principal) {
 		h.refuse(w, errMalformed)
 		return
 	}
-	report, err := kpi.Build(r.Context(), h.pool, h.now(), weeks, funnelDays)
+	end, ok := economyDayQuery(r, "to")
+	if !ok {
+		h.refuse(w, errMalformed)
+		return
+	}
+	report, err := kpi.Build(r.Context(), h.pool, h.now(), end, weeks, funnelDays)
+	if errors.Is(err, kpi.ErrInvalidEnd) {
+		h.refuse(w, errMalformed)
+		return
+	}
 	if err != nil {
 		h.refuse(w, err)
 		return
@@ -36,4 +47,13 @@ func boundedQuery(r *http.Request, name string, fallback, limit int) (int, bool)
 		return 0, false
 	}
 	return parsed, true
+}
+
+func economyDayQuery(r *http.Request, name string) (time.Time, bool) {
+	text := r.URL.Query().Get(name)
+	if text == "" {
+		return time.Time{}, true
+	}
+	parsed, err := time.Parse(time.DateOnly, text)
+	return parsed, err == nil
 }

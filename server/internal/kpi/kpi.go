@@ -24,6 +24,7 @@ const (
 
 var (
 	ErrInvalidWeeks = errors.New("kpi: weeks out of range")
+	ErrInvalidEnd   = errors.New("kpi: end after today")
 
 	Modes = []string{rules.Mode1v1.String(), rules.Mode2v2.String()}
 )
@@ -51,11 +52,19 @@ type ActiveDay struct {
 	MatchesPerAccount map[string]float64 `json:"matchesPerAccount"`
 }
 
+type EventDay struct {
+	Day    string `json:"day"`
+	Name   string `json:"name"`
+	Events int64  `json:"events"`
+}
+
 type Report struct {
 	From           string       `json:"from"`
 	To             string       `json:"to"`
+	AggregateDays  []string     `json:"aggregateDays"`
 	Matches        []MatchDay   `json:"matches"`
 	ActiveAccounts []ActiveDay  `json:"activeAccounts"`
+	Events         []EventDay   `json:"events"`
 	DailyCohorts   []Cohort     `json:"dailyCohorts"`
 	WeeklyCohorts  []Cohort     `json:"weeklyCohorts"`
 	FunnelDays     int          `json:"funnelDays"`
@@ -63,7 +72,7 @@ type Report struct {
 	Revenue        []RevenueDay `json:"revenue"`
 }
 
-func Build(ctx context.Context, db Querier, now time.Time, weeks, funnelDays int) (Report, error) {
+func Build(ctx context.Context, db Querier, now, end time.Time, weeks, funnelDays int) (Report, error) {
 	if weeks < 1 || weeks > MaxWeeks {
 		return Report{}, ErrInvalidWeeks
 	}
@@ -71,35 +80,125 @@ func Build(ctx context.Context, db Querier, now time.Time, weeks, funnelDays int
 		return Report{}, ErrInvalidFunnelDays
 	}
 	today := matchreward.EconomyDay(now)
-	from := WeekStart(today).Add(-time.Duration(weeks-1) * week)
-	report := Report{From: date(from), To: date(today), FunnelDays: funnelDays}
-	matches, err := completedMatches(ctx, db, from, today)
+	if end.IsZero() {
+		end = today
+	}
+	end = matchreward.EconomyDay(end)
+	if end.After(today) {
+		return Report{}, ErrInvalidEnd
+	}
+	from := WeekStart(end).Add(-time.Duration(weeks-1) * week)
+	report := Report{From: date(from), To: date(end), FunnelDays: funnelDays}
+	aggregated, err := aggregateDays(ctx, db, from, end)
+	if err != nil {
+		return report, err
+	}
+	report.AggregateDays = AggregateDayList(aggregated, from, end)
+	matches, err := completedMatches(ctx, db, from, end)
 	if err != nil {
 		return report, err
 	}
 	report.Matches = matches
-	accounts, err := activeAccounts(ctx, db, from, today)
+	accounts, err := activeAccounts(ctx, db, from, end)
 	if err != nil {
 		return report, err
 	}
-	report.ActiveAccounts = ActiveDays(matches, accounts, from, today)
-	revenue, err := revenueSums(ctx, db, from, today)
+	report.ActiveAccounts = ActiveDays(matches, accounts, from, end)
+	if report.Events, err = eventCounts(ctx, db, from, end); err != nil {
+		return report, err
+	}
+	revenue, err := revenueSums(ctx, db, from, end)
 	if err != nil {
 		return report, err
 	}
 	report.Revenue = RevenueDays(revenue, accounts)
-	counts, err := cohortCounts(ctx, db, from, today)
+	counts, err := cohortCounts(ctx, db, from, end)
 	if err != nil {
 		return report, err
 	}
-	report.DailyCohorts = DailyCohorts(counts, from, today)
-	report.WeeklyCohorts = WeeklyCohorts(counts, from, today)
-	funnels, err := funnelCounts(ctx, db, from, today, funnelDays)
+	report.DailyCohorts = WithRawRows(DailyCohorts(counts, from, end, today), cohortStart, 1, aggregated)
+	report.WeeklyCohorts = WithRawRows(WeeklyCohorts(counts, from, end, today), cohortStart, 7, aggregated)
+	funnels, err := funnelCounts(ctx, db, from, end, today, funnelDays)
 	if err != nil {
 		return report, err
 	}
-	report.WeeklyFunnels = WeeklyFunnels(funnels, from, today, funnelDays)
+	report.WeeklyFunnels = WithRawRows(WeeklyFunnels(funnels, from, end, today, funnelDays), funnelStart, 7, aggregated)
 	return report, nil
+}
+
+func cohortStart(cohort Cohort) string { return cohort.Start }
+
+func funnelStart(funnel Funnel) string { return funnel.Start }
+
+func WithRawRows[T any](rows []T, start func(T) string, days int, aggregated map[string]bool) []T {
+	kept := make([]T, 0, len(rows))
+	for _, row := range rows {
+		if !coversAggregateDay(start(row), days, aggregated) {
+			kept = append(kept, row)
+		}
+	}
+	return kept
+}
+
+func coversAggregateDay(start string, days int, aggregated map[string]bool) bool {
+	first, err := time.Parse(time.DateOnly, start)
+	if err != nil {
+		return false
+	}
+	for offset := range days {
+		if aggregated[date(first.Add(time.Duration(offset)*day))] {
+			return true
+		}
+	}
+	return false
+}
+
+func AggregateDayList(aggregated map[string]bool, from, end time.Time) []string {
+	days := []string{}
+	for start := from; start.Before(end); start = start.Add(day) {
+		if aggregated[date(start)] {
+			days = append(days, date(start))
+		}
+	}
+	return days
+}
+
+func aggregateDays(ctx context.Context, db Querier, from, end time.Time) (map[string]bool, error) {
+	rows, err := db.Query(ctx, `select day from activity_daily where day >= $1::date and day < $2::date
+		union select day from analytics_daily where day >= $1::date and day < $2::date`, date(from), date(end))
+	if err != nil {
+		return nil, err
+	}
+	aggregated := map[string]bool{}
+	var counted time.Time
+	_, err = pgx.ForEachRow(rows, []any{&counted}, func() error {
+		aggregated[date(counted)] = true
+		return nil
+	})
+	return aggregated, err
+}
+
+func eventCounts(ctx context.Context, db Querier, from, end time.Time) ([]EventDay, error) {
+	rows, err := db.Query(ctx, `with counted as (select distinct day from analytics_daily where day >= $1::date and day < $2::date)
+		select day, name, sum(events)::bigint from (
+			select day, name, events from analytics_daily where day >= $1::date and day < $2::date
+			union all
+			select (received_at at time zone 'UTC')::date, name, count(*) from analytics_events
+			where received_at >= $3 and received_at < $4 and (received_at at time zone 'UTC')::date not in (select day from counted)
+			group by 1, 2) e
+		group by 1, 2 order by 1, 2`, date(from), date(end), from, end)
+	if err != nil {
+		return nil, err
+	}
+	events := []EventDay{}
+	var counted time.Time
+	var event EventDay
+	_, err = pgx.ForEachRow(rows, []any{&counted, &event.Name, &event.Events}, func() error {
+		event.Day = date(counted)
+		events = append(events, event)
+		return nil
+	})
+	return events, err
 }
 
 func WeekStart(economyDay time.Time) time.Time {
@@ -111,9 +210,9 @@ type CohortCount struct {
 	Size, D1, D7 int64
 }
 
-func DailyCohorts(counts map[string]CohortCount, from, today time.Time) []Cohort {
+func DailyCohorts(counts map[string]CohortCount, from, end, today time.Time) []Cohort {
 	cohorts := []Cohort{}
-	for start := from; start.Before(today); start = start.Add(day) {
+	for start := from; start.Before(end); start = start.Add(day) {
 		count := counts[date(start)]
 		cohorts = append(cohorts, Cohort{
 			Start: date(start),
@@ -125,9 +224,9 @@ func DailyCohorts(counts map[string]CohortCount, from, today time.Time) []Cohort
 	return cohorts
 }
 
-func WeeklyCohorts(counts map[string]CohortCount, from, today time.Time) []Cohort {
+func WeeklyCohorts(counts map[string]CohortCount, from, end, today time.Time) []Cohort {
 	cohorts := []Cohort{}
-	for start := from; start.Before(today); start = start.Add(week) {
+	for start := from; start.Before(end); start = start.Add(week) {
 		var total CohortCount
 		for member := start; member.Before(start.Add(week)); member = member.Add(day) {
 			count := counts[date(member)]
@@ -200,8 +299,12 @@ func ActiveDays(matches []MatchDay, accounts map[string]int64, from, today time.
 	return days
 }
 
-func activeAccounts(ctx context.Context, db Querier, from, today time.Time) (map[string]int64, error) {
-	rows, err := db.Query(ctx, `select day, count(*) from activity_days where day >= $1::date and day < $2::date group by day`, date(from), date(today))
+func activeAccounts(ctx context.Context, db Querier, from, end time.Time) (map[string]int64, error) {
+	rows, err := db.Query(ctx, `select day, accounts from activity_daily where day >= $1::date and day < $2::date
+		union all
+		select day, count(*) from activity_days where day >= $1::date and day < $2::date
+			and day not in (select day from activity_daily where day >= $1::date and day < $2::date)
+		group by day`, date(from), date(end))
 	if err != nil {
 		return nil, err
 	}

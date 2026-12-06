@@ -35,10 +35,10 @@ type FunnelCount struct {
 	Installs, Logins, FirstMatches, Purchases int64
 }
 
-func WeeklyFunnels(counts map[string]FunnelCount, from, today time.Time, funnelDays int) []Funnel {
+func WeeklyFunnels(counts map[string]FunnelCount, from, end, today time.Time, funnelDays int) []Funnel {
 	funnels := []Funnel{}
 	window := time.Duration(funnelDays) * day
-	for start := from; start.Before(today); start = start.Add(week) {
+	for start := from; start.Before(end); start = start.Add(week) {
 		funnel := Funnel{Start: date(start), Final: !start.Add(week + window).After(today)}
 		for member := start; member.Before(start.Add(week)); member = member.Add(day) {
 			count := counts[date(member)]
@@ -52,7 +52,7 @@ func WeeklyFunnels(counts map[string]FunnelCount, from, today time.Time, funnelD
 	return funnels
 }
 
-func funnelCounts(ctx context.Context, db Querier, from, today time.Time, funnelDays int) (map[string]FunnelCount, error) {
+func funnelCounts(ctx context.Context, db Querier, from, end, today time.Time, funnelDays int) (map[string]FunnelCount, error) {
 	rows, err := db.Query(ctx, `with installs as (
 			select i.account_id, min(e.received_at) as at from analytics_events e
 			join analytics_ids i on i.analytics_id = e.analytics_id where e.name = $3 group by i.account_id),
@@ -67,14 +67,14 @@ func funnelCounts(ctx context.Context, db Querier, from, today time.Time, funnel
 			join analytics_ids i on i.account_id = m.account_id
 			join analytics_events e on e.analytics_id = i.analytics_id
 			where (e.name = any($4) or e.name = $5 or e.name = $6)
-				and e.received_at >= m.at and e.received_at < least(m.at + make_interval(days => $7), $2)
+				and e.received_at >= m.at and e.received_at < least(m.at + make_interval(days => $7), $9)
 			group by m.account_id)
 		select (m.at at time zone 'UTC')::date, count(*),
 			count(*) filter (where s.login),
 			count(*) filter (where s.login and s.first_match),
 			count(*) filter (where s.login and s.first_match and s.purchase)
 		from members m left join steps s on s.account_id = m.account_id group by 1`,
-		from, today, SessionEvent, LoginEvents, analytics.MatchEnd, analytics.PurchaseComplete, funnelDays, FirstMatchKinds)
+		from, end, SessionEvent, LoginEvents, analytics.MatchEnd, analytics.PurchaseComplete, funnelDays, FirstMatchKinds, today)
 	if err != nil {
 		return nil, err
 	}

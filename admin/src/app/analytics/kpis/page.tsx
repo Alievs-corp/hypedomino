@@ -4,6 +4,7 @@ import { currentAdmin } from "@/admin/session";
 import {
   fromMicros,
   funnelSteps,
+  isAggregateDay,
   kpisCsv,
   kpisCsvFileName,
   latestRetention,
@@ -11,6 +12,7 @@ import {
   matchRows,
   maxFunnelDays,
   maxWeeks,
+  reportEnd,
   reportFunnelDays,
   reportWeeks,
   retentionPercent,
@@ -28,7 +30,7 @@ import type { Translate } from "@/i18n/translate";
 
 export const dynamic = "force-dynamic";
 
-export default async function KpisPage({ searchParams }: { searchParams: Promise<{ weeks?: string; funnelDays?: string }> }) {
+export default async function KpisPage({ searchParams }: { searchParams: Promise<{ weeks?: string; funnelDays?: string; to?: string }> }) {
   const t = await serverTranslator();
   const admin = await currentAdmin();
   if (!admin) {
@@ -40,7 +42,8 @@ export default async function KpisPage({ searchParams }: { searchParams: Promise
   const params = await searchParams;
   const weeks = reportWeeks(params.weeks);
   const funnelDays = reportFunnelDays(params.funnelDays);
-  const response = await adminApi<KpiReport>("GET", `/admin/analytics/kpis?weeks=${weeks}&funnelDays=${funnelDays}`);
+  const end = reportEnd(params.to);
+  const response = await adminApi<KpiReport>("GET", `/admin/analytics/kpis?weeks=${weeks}&funnelDays=${funnelDays}${end ? `&to=${end}` : ""}`);
   if (response.status !== 200) {
     return <Notice text={t("kpis.load_failed")} />;
   }
@@ -60,18 +63,24 @@ export default async function KpisPage({ searchParams }: { searchParams: Promise
           {t("kpis.funnel_days")}
           <input name="funnelDays" type="number" min={1} max={maxFunnelDays} defaultValue={funnelDays} className="w-24 rounded-md bg-surface px-3 py-1 text-text-primary" />
         </label>
+        <label className="flex flex-col gap-1 text-sm text-text-secondary">
+          {t("kpis.to")}
+          <input name="to" type="date" defaultValue={end ?? ""} className="rounded-md bg-surface px-3 py-1 text-text-primary" />
+        </label>
         <button type="submit" className="rounded-md bg-primary px-4 py-2 text-on-primary">
           {t("kpis.show")}
         </button>
         <span className="text-sm text-text-secondary">
-          {report.from} – {report.to} ({t("kpis.to_excluded")})
+          {report.from} – {report.to} ({t(end ? "kpis.end_excluded" : "kpis.to_excluded")})
         </span>
       </form>
+      {report.aggregateDays.length > 0 && <p className="text-sm text-text-secondary">{t("kpis.aggregate_explain")}</p>}
       <Cards t={t} report={report} />
       <Cohorts t={t} title={t("kpis.weekly_cohorts")} cohorts={report.weeklyCohorts} />
       <Funnels t={t} report={report} />
       <Matches t={t} report={report} />
       <ActiveAccounts t={t} report={report} />
+      <Events t={t} report={report} />
       <Revenue t={t} report={report} />
       <Cohorts t={t} title={t("kpis.daily_cohorts")} cohorts={report.dailyCohorts} />
       <a
@@ -256,7 +265,9 @@ function ActiveAccounts({ t, report }: { t: Translate; report: KpiReport }) {
         <tbody>
           {report.activeAccounts.map((active) => (
             <tr key={active.day}>
-              <td className="py-1 font-mono">{active.day}</td>
+              <td className="py-1 font-mono">
+                <Day t={t} report={report} day={active.day} />
+              </td>
               <td className="py-1">{t.number(active.accounts)}</td>
               {modes.map((mode) => (
                 <td key={mode} className="py-1">
@@ -264,6 +275,44 @@ function ActiveAccounts({ t, report }: { t: Translate; report: KpiReport }) {
                 </td>
               ))}
               <td className="py-1">{perAccount(t, active, totalMatches)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
+function Day({ t, report, day }: { t: Translate; report: KpiReport; day: string }) {
+  return (
+    <>
+      {day}
+      {isAggregateDay(report, day) && <span className="ml-2 font-sans text-xs text-text-muted">{t("kpis.aggregate_day")}</span>}
+    </>
+  );
+}
+
+function Events({ t, report }: { t: Translate; report: KpiReport }) {
+  return (
+    <section className="flex flex-col gap-2">
+      <h2 className="text-lg font-semibold">{t("kpis.events")}</h2>
+      <p className="text-sm text-text-secondary">{t("kpis.events_explain")}</p>
+      <table className="w-full text-left text-sm">
+        <thead className="text-text-muted">
+          <tr>
+            <th className="py-2">{t("analytics.day")}</th>
+            <th className="py-2">{t("kpis.event_name")}</th>
+            <th className="py-2">{t("kpis.event_count")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {report.events.map((event) => (
+            <tr key={`${event.day}-${event.name}`}>
+              <td className="py-1 font-mono">
+                <Day t={t} report={report} day={event.day} />
+              </td>
+              <td className="py-1 font-mono">{event.name}</td>
+              <td className="py-1">{t.number(event.events)}</td>
             </tr>
           ))}
         </tbody>
